@@ -70,7 +70,7 @@ $csrf = csrf_token();
 <div class="wrap">
   <h1><?= L('Registrierung &amp; Zugang', 'Registration &amp; access') ?></h1>
   <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:10px">
-    <label style="font-size:14px"><?= L('Wer kann sich anmelden?', 'Who can sign up?') ?>
+    <label style="font-size:14px"><?= L('Wer darf sich registrieren?', 'Who may register?') ?>
       <select id="regMode" style="margin-left:8px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit">
         <option value="open"><?= L('Offen — jeder kann sich registrieren', 'Open — anyone can register') ?></option>
         <option value="invite"><?= L('Nur mit Einladung', 'Invitation only') ?></option>

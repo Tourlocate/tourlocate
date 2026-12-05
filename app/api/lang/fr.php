@@ -59,7 +59,6 @@ return [
     'Entfernen' => 'Retirer',
     'Öffnen' => 'Ouvrir',
     'Anlegen' => 'Créer',
-    'Erstellen' => 'Créer',
     'Umbenennen' => 'Renommer',
     'Kopieren' => 'Copier',
     'Setzen' => 'Définir',
@@ -191,7 +190,7 @@ return [
 
     // Admin
     'Registrierung &amp; Zugang' => 'Inscription &amp; accès',
-    'Wer kann sich anmelden?' => "Qui peut s'inscrire ?",
+    'Wer darf sich registrieren?' => "Qui peut s'inscrire ?",
     'Offen — jeder kann sich registrieren' => "Ouvert — tout le monde peut s'inscrire",
     'Nur mit Einladung' => 'Sur invitation uniquement',
     'Geschlossen — nur Admin legt Konten an' => "Fermé — seul l'admin crée les comptes",
