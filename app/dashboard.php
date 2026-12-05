@@ -9,11 +9,12 @@ if ($uid === null) {
     header('Location: index.php');
     exit;
 }
-$st = db()->prepare('SELECT email, is_admin FROM users WHERE id = ?');
+$st = db()->prepare('SELECT email, is_admin, is_dpo FROM users WHERE id = ?');
 $st->execute([$uid]);
 $me = $st->fetch();
 $email = (string) ($me['email'] ?? '');
 $isAdmin = (int) ($me['is_admin'] ?? 0) === 1;
+$isDpo = (int) ($me['is_dpo'] ?? 0) === 1;
 $csrf = csrf_token();
 ?>
 <!DOCTYPE html>
@@ -97,6 +98,7 @@ $csrf = csrf_token();
     <span class="lang"><?php if (tl_lang() === 'en'): ?><a href="#" data-setlang="de">DE</a> · <strong>EN</strong><?php else: ?><strong>DE</strong> · <a href="#" data-setlang="en">EN</a><?php endif; ?></span>
     <a href="hilfe.php" style="margin-right:10px;color:#2b6cb0"><?= L('Hilfe', 'Help') ?></a>
     <?php if ($isAdmin): ?><a href="admin.php" style="margin-right:10px;color:#2b6cb0"><?= L('Administration', 'Administration') ?></a><?php endif; ?>
+    <?php if ($isDpo && !$isAdmin): ?><a href="audit.php" style="margin-right:10px;color:#2b6cb0"><?= L('Audit-Log', 'Audit log') ?></a><?php endif; ?>
     <button id="logoutBtn"><?= L('Abmelden', 'Sign out') ?></button>
   </div>
 </div>
