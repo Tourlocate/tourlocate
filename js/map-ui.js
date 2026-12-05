@@ -528,9 +528,11 @@ export function setupUI(map) {
   };
   map.onPoisChanged = updateButtons;
 
+  // Sprach-Reihenfolge für den Umschaltknopf (zyklisch).
+  const LANGS = ['de', 'en', 'fr', 'es'];
   const updateLangBtn = () => {
-    // Button zeigt die Sprache, auf die umgeschaltet wird
-    $('langBtn').textContent = getLang() === 'de' ? 'EN' : 'DE';
+    // Button zeigt die AKTUELLE Sprache; ein Klick wechselt zur nächsten.
+    $('langBtn').textContent = getLang().toUpperCase();
   };
 
   const updateProfileState = () => {
@@ -596,7 +598,7 @@ export function setupUI(map) {
 
     // Sprache
     $('langBtn').onclick = () => {
-      setLang(getLang() === 'de' ? 'en' : 'de');
+      setLang(LANGS[(LANGS.indexOf(getLang()) + 1) % LANGS.length]);
       updateLangBtn();
       renumberAndRoute(map);   // Popups (Datum, Buttons) neu aufbauen
       renderRouteInfo(map);    // Distanz-Text neu formatieren
