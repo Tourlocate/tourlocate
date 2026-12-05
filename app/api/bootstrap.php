@@ -289,6 +289,23 @@ function tl_live_max_hours(): int
     return max(1, min(168, (int) $v));
 }
 
+// Verzeichnis rekursiv löschen (für Konto-/Inhaltslöschung). Robust gegen
+// fehlende Pfade; nutzt kein Shell-Kommando (disable_functions-kompatibel).
+function tl_rrmdir(string $dir): void
+{
+    if (!is_dir($dir)) {
+        return;
+    }
+    foreach (@scandir($dir) ?: [] as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+        $path = $dir . '/' . $item;
+        is_dir($path) ? tl_rrmdir($path) : @unlink($path);
+    }
+    @rmdir($dir);
+}
+
 // ---- Startseiten-Modus (nacktes „/") --------------------------------
 //
 // 'redirect' (Standard): Apache leitet „/" auf /app/ (Login) um.

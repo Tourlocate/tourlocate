@@ -23,6 +23,15 @@ if ($action === 'me') {
     json_out(['ok' => true, 'user' => $user, 'csrf' => csrf_token()]);
 }
 
+// Datenauskunft (DSGVO Art. 15): alle über das EIGENE Konto gespeicherten
+// Daten als JSON-Datei zum Download. Login nötig; kein CSRF (reiner
+// Lesezugriff auf die eigenen Daten per GET — die Antwort geht nur an den
+// angemeldeten Nutzer selbst).
+if ($action === 'exportdata') {
+    $uid = require_login();
+    export_account_data($uid); // setzt Header, gibt JSON aus, exit
+}
+
 require_post();
 $input = read_input();
 
@@ -65,6 +74,10 @@ switch ($action) {
         require_csrf($input);
         change_password($input);
         break;
+    case 'deleteaccount':
+        require_csrf($input);
+        delete_account($input);
+        break;
     case 'forgotpassword':
         require_csrf($input);
         forgot_password($input);
@@ -75,6 +88,96 @@ switch ($action) {
         break;
     default:
         json_error('Unbekannte Aktion.', 400);
+}
+
+// Datenauskunft: alle über das Konto gespeicherten Daten als JSON-Download.
+// Verschlüsselte Geheimnisse (Passwort-Hash, WebDAV-Passwort, 2FA-Secret) sind
+// bewusst NICHT enthalten.
+function export_account_data(int $uid): void
+{
+    $pdo = db();
+    $u = $pdo->prepare('SELECT id, email, created_at, lang, is_admin, blocked, (totp_secret IS NOT NULL) AS twofa FROM users WHERE id = ?');
+    $u->execute([$uid]);
+    $user = $u->fetch();
+    if (!$user) {
+        json_error('Konto nicht gefunden.', 404);
+    }
+
+    $ps = $pdo->prepare('SELECT id, title, line_mode, profile, data_json, (share_token IS NOT NULL) AS shared, created_at, updated_at FROM presentations WHERE user_id = ? ORDER BY id');
+    $ps->execute([$uid]);
+    $pres = [];
+    foreach ($ps->fetchAll() as $p) {
+        $pres[] = [
+            'id'         => (int) $p['id'],
+            'title'      => $p['title'],
+            'line_mode'  => $p['line_mode'],
+            'profile'    => $p['profile'],
+            'shared'     => (bool) $p['shared'],
+            'created_at' => $p['created_at'],
+            'updated_at' => $p['updated_at'],
+            'data'       => json_decode($p['data_json'] ?: '{}', true),
+        ];
+    }
+
+    $im = $pdo->prepare('SELECT id, presentation_id, filename, lat, lng, taken_at, created_at FROM images WHERE user_id = ? ORDER BY id');
+    $im->execute([$uid]);
+    $images = $im->fetchAll();
+
+    // WebDAV: bewusst OHNE secret_cipher/secret_nonce (verschlüsseltes Passwort)
+    $wd = $pdo->prepare('SELECT id, presentation_id, url, username, auto_poll, last_poll_at, last_error FROM webdav_connections WHERE user_id = ? ORDER BY id');
+    $wd->execute([$uid]);
+    $webdav = $wd->fetchAll();
+
+    // Live-Standort: nur Metadaten; es wird keine Bewegungshistorie gespeichert
+    $ls = $pdo->prepare('SELECT id, token, label, expires_at, active, created_at FROM live_shares WHERE user_id = ? ORDER BY id');
+    $ls->execute([$uid]);
+    $live = $ls->fetchAll();
+
+    $out = [
+        'exportedAt' => now_iso(),
+        'note' => 'Alle über dein Konto gespeicherten Daten. Verschlüsselte Geheimnisse '
+                . '(Passwort-Hash, WebDAV-Passwort, 2FA-Secret) sind aus Sicherheitsgründen nicht '
+                . 'enthalten. Die Bilddateien selbst lassen sich über die Export-Funktionen der '
+                . 'jeweiligen Präsentation herunterladen.',
+        'account' => [
+            'id'            => (int) $user['id'],
+            'email'         => $user['email'],
+            'created_at'    => $user['created_at'],
+            'lang'          => $user['lang'],
+            'is_admin'      => (bool) $user['is_admin'],
+            'blocked'       => (bool) $user['blocked'],
+            'twofa_enabled' => (bool) $user['twofa'],
+        ],
+        'presentations'      => $pres,
+        'images'             => $images,
+        'webdav_connections' => $webdav,
+        'live_shares'        => $live,
+    ];
+
+    header('Content-Type: application/json; charset=utf-8');
+    header('Content-Disposition: attachment; filename="tourlocate-meine-daten.json"');
+    echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+// Konto-Löschung (DSGVO Art. 17): löscht das EIGENE Konto mit allen Inhalten.
+// Passwort-Bestätigung Pflicht. DB-Zeilen fallen per ON DELETE CASCADE weg;
+// die Upload-Dateien werden hier zusätzlich vom Datenträger entfernt.
+function delete_account(array $input): void
+{
+    $uid = require_login();
+    $pw  = (string) ($input['password'] ?? '');
+    $st = db()->prepare('SELECT password_hash FROM users WHERE id = ?');
+    $st->execute([$uid]);
+    $hash = (string) $st->fetchColumn();
+    if ($hash === '' || !password_verify($pw, $hash)) {
+        json_error('Passwort falsch.', 403);
+    }
+    tl_rrmdir(tl_data_dir() . '/uploads/' . $uid); // Bilddateien entfernen
+    db()->prepare('DELETE FROM users WHERE id = ?')->execute([$uid]);
+    remember_clear(); // „Eingeloggt bleiben"-Token + Cookie entfernen
+    logout_user();
+    json_out(['ok' => true]);
 }
 
 // Passwort-Reset anfordern (öffentlich). Antwortet IMMER generisch, damit

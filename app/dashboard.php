@@ -232,6 +232,29 @@ $csrf = csrf_token();
       <pre id="twofaCodes" style="background:#f7f9fb;border:1px solid #e2e8f0;border-radius:8px;padding:12px;font-size:14px;user-select:all"></pre>
     </div>
   </div>
+
+  <div class="card" style="display:block" id="privacyCard">
+    <div class="title"><?= L('Meine Daten &amp; Konto', 'My data &amp; account') ?></div>
+    <p class="sub" style="margin-top:6px"><?= L(
+      'Du kannst alle über dich gespeicherten Daten als Datei herunterladen (Auskunft) oder dein Konto mit allen Inhalten endgültig löschen.',
+      'You can download all data stored about you as a file (access request) or permanently delete your account with all its content.') ?></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <a class="primary" href="api/auth.php?action=exportdata"><?= L('Meine Daten exportieren', 'Export my data') ?></a>
+      <button class="danger" id="deleteAccountBtn"><?= L('Konto löschen', 'Delete account') ?></button>
+    </div>
+    <div id="deleteAccountBox" style="display:none;margin-top:14px;border-top:1px solid #eef2f6;padding-top:14px;max-width:360px">
+      <p style="font-size:13px;color:#c0392b;margin:0 0 8px"><?= L(
+        'Das löscht dein Konto und ALLE Präsentationen, Bilder und Verbindungen unwiderruflich.',
+        'This permanently deletes your account and ALL presentations, images and connections.') ?></p>
+      <input id="deletePw" type="password" autocomplete="current-password" placeholder="<?= L('Aktuelles Passwort zur Bestätigung', 'Current password to confirm') ?>"
+             style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #cbd2d9;border-radius:7px;font:inherit">
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="danger" id="deleteConfirmBtn"><?= L('Endgültig löschen', 'Delete permanently') ?></button>
+        <button id="deleteCancelBtn"><?= L('Abbrechen', 'Cancel') ?></button>
+      </div>
+      <div id="deleteMsg" style="font-size:13px;color:#c0392b;min-height:1em;margin-top:6px"></div>
+    </div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
@@ -496,6 +519,31 @@ document.getElementById('pwSaveBtn').onclick = async () => {
   } else {
     m.textContent = d.error || T.error;
   }
+};
+
+// ==================== Konto löschen (DSGVO) ====================
+document.getElementById('deleteAccountBtn').onclick = () => {
+  const box = document.getElementById('deleteAccountBox');
+  box.style.display = box.style.display === 'none' ? 'block' : 'none';
+};
+document.getElementById('deleteCancelBtn').onclick = () => {
+  document.getElementById('deleteAccountBox').style.display = 'none';
+  document.getElementById('deletePw').value = '';
+  document.getElementById('deleteMsg').textContent = '';
+};
+document.getElementById('deleteConfirmBtn').onclick = async () => {
+  const m = document.getElementById('deleteMsg'); m.textContent = '';
+  const pw = document.getElementById('deletePw').value;
+  if (!pw) { m.textContent = <?= json_encode(L('Bitte Passwort eingeben.', 'Please enter your password.')) ?>; return; }
+  if (!confirm(<?= json_encode(L('Konto und alle Daten wirklich endgültig löschen?', 'Really delete your account and all data permanently?')) ?>)) return;
+  const res = await fetch('api/auth.php?action=deleteaccount', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+    body: JSON.stringify({ password: pw, csrf: CSRF })
+  });
+  const d = await res.json().catch(() => ({}));
+  if (d.ok) { location.href = 'index.php'; }
+  else { m.textContent = d.error || T.error; }
 };
 
 // ==================== Live-Standort teilen ====================
