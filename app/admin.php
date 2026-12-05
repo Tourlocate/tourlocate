@@ -44,6 +44,7 @@ $csrf = csrf_token();
   .badge{display:inline-block;font-size:11px;border-radius:20px;padding:1px 8px;margin-left:4px}
   .badge.admin{background:#e6f0fb;color:#2b6cb0}
   .badge.blocked{background:#fdecea;color:#c0392b}
+  .badge.dpo{background:#eaf6ec;color:#1e7d34}
   .badge.shared{background:#e8f6ec;color:#1e7d34}
   .msg{font-size:13px;color:#c0392b;min-height:1em;margin-top:10px}
   #presPanel{display:none;background:#fff;border:1px solid #e2e8f0;border-radius:10px;
@@ -222,6 +223,9 @@ const LOCALE = <?= json_encode(tl_lang() === 'en' ? 'en-GB' : 'de-DE') ?>;
 const T = {
   err:            <?= json_encode(L('Fehler.', 'Error.')) ?>,
   badgeAdmin:     <?= json_encode(L('Admin', 'Admin')) ?>,
+  badgeDpo:       <?= json_encode(L('DSB', 'DPO')) ?>,
+  btnDpoOn:       <?= json_encode(L('Zum DSB machen', 'Make DPO')) ?>,
+  btnDpoOff:      <?= json_encode(L('DSB entfernen', 'Remove DPO')) ?>,
   blocked:        <?= json_encode(L('gesperrt', 'blocked')) ?>,
   active:         <?= json_encode(L('aktiv', 'active')) ?>,
   btnContents:    <?= json_encode(L('Inhalte', 'Content')) ?>,
@@ -302,7 +306,7 @@ async function loadUsers() {
   document.querySelector('#usersTable tbody').innerHTML = d.users.map(u => `
     <tr data-id="${u.id}" data-email="${esc(u.email)}">
       <td>${u.id}</td>
-      <td>${esc(u.email)}${u.is_admin?`<span class="badge admin">${T.badgeAdmin}</span>`:''}${u.blocked?`<span class="badge blocked">${T.blocked}</span>`:''}</td>
+      <td>${esc(u.email)}${u.is_admin?`<span class="badge admin">${T.badgeAdmin}</span>`:''}${u.is_dpo?`<span class="badge dpo">${T.badgeDpo}</span>`:''}${u.blocked?`<span class="badge blocked">${T.blocked}</span>`:''}</td>
       <td>${fmt(u.created_at)}</td>
       <td>${u.pres_count}</td>
       <td>${u.image_count}</td>
@@ -310,6 +314,7 @@ async function loadUsers() {
       <td>
         <button data-act="pres">${T.btnContents}</button>
         <button data-act="setpw">${T.btnPassword}</button>
+        <button data-act="dpo">${u.is_dpo?T.btnDpoOff:T.btnDpoOn}</button>
         ${u.is_admin?'':`<button data-act="block">${u.blocked?T.btnUnblock:T.btnBlock}</button>
         <button class="danger" data-act="del">${T.btnDelete}</button>`}
       </td>
@@ -346,6 +351,10 @@ document.querySelector('#usersTable tbody').addEventListener('click', async e =>
     const blocked = btn.textContent.trim() === T.btnBlock ? 1 : 0;
     if (!confirm(fill(T.blockConfirm, { action: btn.textContent.trim(), email }))) return;
     const d = await api('block', { user_id: id, blocked });
+    if (d.ok) { loadUsers(); loadAudit(); } else msg.textContent = d.error||T.err;
+  } else if (btn.dataset.act === 'dpo') {
+    const dpo = btn.textContent.trim() === T.btnDpoOn ? 1 : 0;
+    const d = await api('setdpo', { user_id: id, dpo });
     if (d.ok) { loadUsers(); loadAudit(); } else msg.textContent = d.error||T.err;
   } else if (btn.dataset.act === 'del') {
     if (!confirm(fill(T.delUser1, { email }))) return;

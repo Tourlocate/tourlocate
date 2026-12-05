@@ -135,6 +135,22 @@ function is_admin_user(?int $uid): bool
     return (int) $st->fetchColumn() === 1;
 }
 
+// Datenschutzbeauftragte/r: darf das Audit-Log NUR LESEN (Aufsicht über das
+// Admin-Handeln, Gewaltenteilung). Keine Admin-Rechte.
+function is_dpo_user(?int $uid): bool
+{
+    if ($uid === null) {
+        return false;
+    }
+    try {
+        $st = db()->prepare('SELECT is_dpo FROM users WHERE id = ?');
+        $st->execute([$uid]);
+        return (int) $st->fetchColumn() === 1;
+    } catch (Throwable $e) {
+        return false; // Spalte evtl. noch nicht migriert
+    }
+}
+
 // Audit-Log-Eintrag (Admin-Zugriffe auf fremde Inhalte / Verwaltung)
 function tl_audit(int $adminId, string $action, ?int $targetUser = null, ?int $targetPres = null, string $detail = ''): void
 {

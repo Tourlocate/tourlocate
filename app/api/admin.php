@@ -21,7 +21,7 @@ $action = $_GET['action'] ?? '';
 switch ($action) {
     case 'users':
         $rows = db()->query(
-            'SELECT u.id, u.email, u.created_at, u.is_admin, u.blocked,
+            'SELECT u.id, u.email, u.created_at, u.is_admin, u.blocked, u.is_dpo,
                     (SELECT COUNT(*) FROM presentations p WHERE p.user_id = u.id) AS pres_count,
                     (SELECT COUNT(*) FROM images i WHERE i.user_id = u.id) AS image_count
                FROM users u ORDER BY u.id'
@@ -30,6 +30,7 @@ switch ($action) {
             $r['id'] = (int) $r['id'];
             $r['is_admin'] = (bool) $r['is_admin'];
             $r['blocked'] = (bool) $r['blocked'];
+            $r['is_dpo'] = (bool) $r['is_dpo'];
             $r['pres_count'] = (int) $r['pres_count'];
             $r['image_count'] = (int) $r['image_count'];
         }
@@ -164,6 +165,21 @@ switch ($action) {
         }
         db()->prepare('UPDATE users SET blocked = ? WHERE id = ?')->execute([$blocked, $uid]);
         tl_audit($aid, $blocked ? 'block_user' : 'unblock_user', $uid, null, (string) $email);
+        json_out(['ok' => true]);
+        break;
+
+    case 'setdpo':
+        // Rolle „Datenschutzbeauftragte/r" (nur Lese-Zugriff aufs Audit-Log) setzen/entziehen.
+        $uid = (int) ($input['user_id'] ?? 0);
+        $dpo = ((int) ($input['dpo'] ?? 0)) === 1 ? 1 : 0;
+        $st = db()->prepare('SELECT email FROM users WHERE id = ?');
+        $st->execute([$uid]);
+        $email = $st->fetchColumn();
+        if ($email === false) {
+            json_error('Konto nicht gefunden.', 404);
+        }
+        db()->prepare('UPDATE users SET is_dpo = ? WHERE id = ?')->execute([$dpo, $uid]);
+        tl_audit($aid, $dpo ? 'grant_dpo' : 'revoke_dpo', $uid, null, (string) $email);
         json_out(['ok' => true]);
         break;
 
