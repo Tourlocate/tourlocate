@@ -345,4 +345,9 @@ return [
     'Zur Anmeldung' => 'Vers la connexion',
     // Hinweis auf nicht-verbindliche Übersetzung (Serverregeln, für fr/es/en angezeigt)
     'Dieser Text ist eine unverbindliche Übersetzung. Rechtlich maßgeblich ist die deutsche Fassung dieser Regeln.' => 'Ce texte est une traduction sans valeur contractuelle. Seule la version allemande de ces règles fait foi juridiquement.',
+    'Letzte Anmeldung:' => 'Dernière connexion :',
+    'Zeitpunkt deiner vorherigen Anmeldung. Warst du das nicht, ändere bitte dein Passwort.' => 'Date de votre connexion précédente. Si ce n’était pas vous, veuillez changer votre mot de passe.',
+    'Protokollkette intakt — %d Einträge kryptografisch verkettet und geprüft.' => 'Chaîne du journal intègre — %d entrées chaînées et vérifiées cryptographiquement.',
+    'Manipulation erkannt: Eintrag #%d ist im externen Archiv belegt, fehlt aber in der Datenbank. Es wurden vermutlich Protokollzeilen gelöscht.' => 'Falsification détectée : l’entrée nº %d figure dans l’archive externe mais est absente de la base de données. Des lignes du journal ont probablement été supprimées.',
+    'Manipulation erkannt: Die Protokollkette bricht bei Eintrag #%d — ein Eintrag wurde nachträglich verändert oder entfernt.' => 'Falsification détectée : la chaîne du journal se rompt à l’entrée nº %d — une entrée a été modifiée ou supprimée après coup.',
 ];

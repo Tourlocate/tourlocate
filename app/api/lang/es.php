@@ -339,4 +339,9 @@ return [
     'Der Dienst wird ohne Gewähr für ständige Verfügbarkeit oder dauerhafte Speicherung betrieben. Bitte sichere wichtige Touren zusätzlich über die Export-Funktionen (GeoJSON, GPX, HTML/ZIP).' => 'El servicio se presta sin garantía de disponibilidad permanente ni de conservación duradera. Guarda además los recorridos importantes con las funciones de exportación (GeoJSON, GPX, HTML/ZIP).',
     'Zur Anmeldung' => 'Ir al inicio de sesión',
     'Dieser Text ist eine unverbindliche Übersetzung. Rechtlich maßgeblich ist die deutsche Fassung dieser Regeln.' => 'Este texto es una traducción sin valor vinculante. La versión jurídicamente vinculante de estas normas es la alemana.',
+    'Letzte Anmeldung:' => 'Último inicio de sesión:',
+    'Zeitpunkt deiner vorherigen Anmeldung. Warst du das nicht, ändere bitte dein Passwort.' => 'Fecha de tu inicio de sesión anterior. Si no fuiste tú, cambia tu contraseña.',
+    'Protokollkette intakt — %d Einträge kryptografisch verkettet und geprüft.' => 'Cadena de registro íntegra: %d entradas encadenadas y verificadas criptográficamente.',
+    'Manipulation erkannt: Eintrag #%d ist im externen Archiv belegt, fehlt aber in der Datenbank. Es wurden vermutlich Protokollzeilen gelöscht.' => 'Manipulación detectada: la entrada n.º %d consta en el archivo externo pero falta en la base de datos. Probablemente se eliminaron líneas del registro.',
+    'Manipulation erkannt: Die Protokollkette bricht bei Eintrag #%d — ein Eintrag wurde nachträglich verändert oder entfernt.' => 'Manipulación detectada: la cadena de registro se rompe en la entrada n.º %d: una entrada fue modificada o eliminada posteriormente.',
 ];

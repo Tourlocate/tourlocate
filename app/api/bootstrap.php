@@ -151,14 +151,142 @@ function is_dpo_user(?int $uid): bool
     }
 }
 
-// Audit-Log-Eintrag (Admin-Zugriffe auf fremde Inhalte / Verwaltung)
+// Pfad des externen Append-only-Archivs (zweite Kopie der Kette, JSON-Zeilen).
+// Liegt im data/-Verzeichnis (per .htaccess vor Web-Zugriff geschützt). Macht
+// nachträgliches Löschen von DB-Zeilen sichtbar, selbst wenn jemand die
+// DB-interne Kette komplett neu berechnet — das Archiv ist davon unabhängig.
+function tl_audit_archive_path(): string
+{
+    return tl_data_dir() . '/audit-chain.jsonl';
+}
+
+// Kanonische Darstellung der protokollierten Felder (für die Hash-Bildung).
+// MUSS in tl_audit() und tl_audit_verify() identisch gebildet werden.
+function tl_audit_canon(int $adminId, string $action, ?int $targetUser, ?int $targetPres, string $detail, string $createdAt): string
+{
+    return implode("\x1f", [
+        (string) $adminId, $action,
+        (string) ($targetUser ?? ''), (string) ($targetPres ?? ''),
+        $detail, $createdAt,
+    ]);
+}
+
+// Audit-Log-Eintrag (Admin-Zugriffe auf fremde Inhalte / Verwaltung), in eine
+// SHA-256-Hash-Kette eingebettet und zusätzlich extern mitgeschrieben.
 function tl_audit(int $adminId, string $action, ?int $targetUser = null, ?int $targetPres = null, string $detail = ''): void
 {
-    $st = db()->prepare(
-        'INSERT INTO audit_log (admin_id, action, target_user_id, target_pres_id, detail, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)'
-    );
-    $st->execute([$adminId, $action, $targetUser, $targetPres, $detail, now_iso()]);
+    $createdAt = now_iso();
+    $pdo = db();
+
+    // Read-last + Insert serialisieren, damit nebenläufige Einträge nicht auf
+    // denselben prev_hash zweigen (BEGIN IMMEDIATE nimmt die Schreibsperre
+    // sofort). Schlägt es fehl (z. B. Aufrufer hat schon eine Transaktion
+    // offen), läuft der Insert ohne eigene Transaktion — bei den seltenen,
+    // meist seriellen Admin-Aktionen unkritisch.
+    $ownTx = false;
+    try { $pdo->exec('BEGIN IMMEDIATE'); $ownTx = true; } catch (Throwable $e) { /* evtl. schon in Transaktion */ }
+
+    try {
+        $prev = $pdo->query(
+            'SELECT entry_hash FROM audit_log WHERE entry_hash IS NOT NULL ORDER BY id DESC LIMIT 1'
+        )->fetchColumn();
+        $prev = ($prev === false || $prev === null) ? 'GENESIS' : (string) $prev;
+
+        $canon = tl_audit_canon($adminId, $action, $targetUser, $targetPres, $detail, $createdAt);
+        $entryHash = hash('sha256', $prev . "\x1e" . $canon);
+
+        $st = $pdo->prepare(
+            'INSERT INTO audit_log (admin_id, action, target_user_id, target_pres_id, detail, created_at, prev_hash, entry_hash)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $st->execute([$adminId, $action, $targetUser, $targetPres, $detail, $createdAt, $prev, $entryHash]);
+        $id = (int) $pdo->lastInsertId();
+        if ($ownTx) { $pdo->exec('COMMIT'); $ownTx = false; }
+    } catch (Throwable $e) {
+        if ($ownTx) { try { $pdo->exec('ROLLBACK'); } catch (Throwable $e2) {} }
+        throw $e;
+    }
+
+    // Externes Archiv (nach dem Commit; ein Schreibfehler darf den Eintrag nicht
+    // verhindern). Fehlende Tail-Zeilen hier lösen KEINEN Fehlalarm aus — die
+    // Kreuzprüfung meldet nur im DB fehlende Archiv-Einträge.
+    $line = json_encode([
+        'id' => $id, 'admin_id' => $adminId, 'action' => $action,
+        'target_user_id' => $targetUser, 'target_pres_id' => $targetPres,
+        'detail' => $detail, 'created_at' => $createdAt,
+        'prev_hash' => $prev, 'entry_hash' => $entryHash,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($line !== false) {
+        @file_put_contents(tl_audit_archive_path(), $line . "\n", FILE_APPEND | LOCK_EX);
+    }
+}
+
+// Prüft die Unversehrtheit der Hash-Kette. Gibt zurück:
+//   ['ok' => true,  'checked' => N]
+//   ['ok' => false, 'reason' => 'chain'|'archive', 'brokenId' => int, 'checked' => N]
+// 'chain'   = ein DB-Eintrag wurde geändert/entfernt (Kette rechnet nicht auf).
+// 'archive' = ein im externen Archiv belegter Eintrag fehlt in der DB.
+function tl_audit_verify(): array
+{
+    $rows = db()->query(
+        'SELECT id, admin_id, action, target_user_id, target_pres_id, detail, created_at, prev_hash, entry_hash
+           FROM audit_log WHERE entry_hash IS NOT NULL ORDER BY id ASC'
+    )->fetchAll();
+
+    $prev = 'GENESIS';
+    $checked = 0;
+    $dbHashes = [];
+    foreach ($rows as $r) {
+        $canon = tl_audit_canon(
+            (int) $r['admin_id'], (string) $r['action'],
+            isset($r['target_user_id']) ? (int) $r['target_user_id'] : null,
+            isset($r['target_pres_id']) ? (int) $r['target_pres_id'] : null,
+            (string) ($r['detail'] ?? ''), (string) $r['created_at']
+        );
+        $calc = hash('sha256', $prev . "\x1e" . $canon);
+        if (!hash_equals($calc, (string) $r['entry_hash']) || !hash_equals($prev, (string) $r['prev_hash'])) {
+            return ['ok' => false, 'reason' => 'chain', 'brokenId' => (int) $r['id'], 'checked' => $checked];
+        }
+        $prev = (string) $r['entry_hash'];
+        $dbHashes[$prev] = true;
+        $checked++;
+    }
+
+    // Kreuzvergleich mit dem externen Archiv: jeder dort belegte entry_hash muss
+    // in der DB vorhanden sein. Zusätzliche (noch nicht archivierte) DB-Einträge
+    // sind erlaubt → kein Fehlalarm bei Schreibaussetzern des Archivs.
+    $path = tl_audit_archive_path();
+    if (is_file($path) && ($fh = @fopen($path, 'r'))) {
+        while (($ln = fgets($fh)) !== false) {
+            $ln = trim($ln);
+            if ($ln === '') continue;
+            $o = json_decode($ln, true);
+            if (!is_array($o) || !isset($o['entry_hash'])) continue;
+            if (!isset($dbHashes[(string) $o['entry_hash']])) {
+                fclose($fh);
+                return ['ok' => false, 'reason' => 'archive', 'brokenId' => (int) ($o['id'] ?? 0), 'checked' => $checked];
+            }
+        }
+        fclose($fh);
+    }
+
+    return ['ok' => true, 'checked' => $checked];
+}
+
+// Anmeldung protokollieren: die bisherige „letzte Anmeldung" nach prev schieben
+// und auf jetzt setzen. Dem Nutzer wird später prev_login_at als „letzte
+// Anmeldung" angezeigt — ein unerwarteter Zeitpunkt deutet auf Fremdzugriff.
+// Feuert pro Sitzung genau einmal (login_user bzw. remember_try_login beim
+// Wiederherstellen aus dem Cookie); DB-/Migrationsfehler blockieren den Login nicht.
+function tl_record_login(int $uid): void
+{
+    try {
+        db()->prepare(
+            'UPDATE users SET prev_login_at = last_login_at, last_login_at = ? WHERE id = ?'
+        )->execute([now_iso(), $uid]);
+    } catch (Throwable $e) {
+        // Spalten evtl. noch nicht migriert / DB nicht verfügbar — ignorieren
+    }
 }
 
 function login_user(int $uid): void
@@ -166,6 +294,7 @@ function login_user(int $uid): void
     tl_session_start();
     session_regenerate_id(true);
     $_SESSION['uid'] = $uid;
+    tl_record_login($uid);
 }
 
 function logout_user(): void
@@ -222,6 +351,7 @@ function remember_try_login(): ?int
     // hier immer vor jeglichem Output, daher unproblematisch).
     session_regenerate_id(true);
     $_SESSION['uid'] = $uid; // Session wiederherstellen
+    tl_record_login($uid);   // auch die Cookie-Wiederanmeldung ist eine Anmeldung
     return $uid;
 }
 
