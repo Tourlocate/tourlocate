@@ -324,6 +324,15 @@
     return _livePlugin;
   }
 
+  // Aktuelle App-Sprache aus den Einstellungen (localStorage 'tl-lang'), für die
+  // native Live-Standort-Benachrichtigung. Nur bekannte Codes, sonst Deutsch.
+  function currentLang() {
+    try {
+      const l = localStorage.getItem('tl-lang');
+      return (l === 'en' || l === 'fr' || l === 'es' || l === 'de') ? l : 'de';
+    } catch (e) { return 'de'; }
+  }
+
   async function startWatch() {
     // Native App: nativen Upload-Dienst anwerfen (sendet selbst an den Server).
     const LS = nativeLive();
@@ -335,7 +344,8 @@
           await LS.startSharing({
             url: new URL('api/live.php?action=push', location.href).href,
             token: token,
-            secret: uploadSecret
+            secret: uploadSecret,
+            lang: currentLang()            // für die native Benachrichtigung (de/en/fr/es)
           });
           return;
         }
