@@ -528,11 +528,18 @@ export function setupUI(map) {
   };
   map.onPoisChanged = updateButtons;
 
-  // Sprach-Reihenfolge für den Umschaltknopf (zyklisch).
+  // Sprach-Reihenfolge für den Umschaltknopf (zyklisch) + Flaggen.
   const LANGS = ['de', 'en', 'fr', 'es'];
+  const LANG_FLAGS = { de: '🇩🇪', en: '🇬🇧', fr: '🇫🇷', es: '🇪🇸' };
+  const LANG_NAMES = { de: 'Deutsch', en: 'English', fr: 'Français', es: 'Español' };
   const updateLangBtn = () => {
-    // Button zeigt die AKTUELLE Sprache; ein Klick wechselt zur nächsten.
-    $('langBtn').textContent = getLang().toUpperCase();
+    // Button zeigt die Flagge der AKTUELLEN Sprache; ein Klick wechselt zyklisch
+    // zur nächsten. Der title nennt die Sprache im Klartext (Barrierefreiheit /
+    // Fallback, wo Emoji-Flaggen nicht gerendert werden).
+    const l = getLang();
+    const b = $('langBtn');
+    b.textContent = LANG_FLAGS[l] || l.toUpperCase();
+    b.title = LANG_NAMES[l] || l;
   };
 
   const updateProfileState = () => {

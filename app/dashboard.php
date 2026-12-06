@@ -25,6 +25,12 @@ $csrf = csrf_token();
 <title>Tourlocate — <?= L('Meine Präsentationen', 'My presentations') ?></title>
 <link rel="icon" type="image/png" href="../img/logo.png">
 <script>
+// Kontosprache an die JS-Karte durchreichen (wie im Editor) — VOR der
+// Start-Ansicht-Umleitung, damit die freie Karte (../index.html?app=1) die
+// Sprache des Kontos übernimmt und nicht beim zuletzt dort gesetzten Wert bleibt.
+try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e){}
+</script>
+<script>
 // Start-Ansicht: nur beim ERSTEN Laden pro App-Start (sessionStorage-Flag)
 // gemäß Nutzer-Einstellung früh umleiten — läuft im <head>, damit das
 // Dashboard bei „Karte"/„Zuletzt" gar nicht erst aufblitzt.

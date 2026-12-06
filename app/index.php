@@ -61,13 +61,7 @@ $canRegister = $regMode === 'open' || ($regMode === 'invite' && $inviteValid);
 </head>
 <body>
 <div class="card">
-  <div class="lang">
-<?php if (tl_lang() === 'en'): ?>
-    <a href="?lang=de">DE</a> · <strong>EN</strong>
-<?php else: ?>
-    <strong>DE</strong> · <a href="?lang=en">EN</a>
-<?php endif; ?>
-  </div>
+  <div class="lang"><?= tl_lang_switcher_links() ?></div>
   <div class="brand">
     <img src="../img/logo.png" alt="" onerror="this.style.display='none'">
     <strong>Tourlocate</strong>

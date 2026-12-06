@@ -28,6 +28,19 @@ function tl_lang_names(): array
     return ['de' => 'DE', 'en' => 'EN', 'fr' => 'FR', 'es' => 'ES'];
 }
 
+// Flaggen-Symbole (Emoji) + volle Namen für den Umschalter. Hinweis: „EN" wird
+// als 🇬🇧 dargestellt (in der EU gebräuchlich); auf Windows ohne Emoji-Flaggen
+// erscheinen ersatzweise die Länderkürzel — die title-Tooltips nennen die
+// Sprache ohnehin im Klartext.
+function tl_lang_flags(): array
+{
+    return ['de' => '🇩🇪', 'en' => '🇬🇧', 'fr' => '🇫🇷', 'es' => '🇪🇸'];
+}
+function tl_lang_fullnames(): array
+{
+    return ['de' => 'Deutsch', 'en' => 'English', 'fr' => 'Français', 'es' => 'Español'];
+}
+
 // Wörterbuch einer Zusatzsprache (fr/es) laden: deutscher Quelltext → Übersetzung.
 // Datei app/api/lang/<lang>.php gibt ein Array zurück; fehlt sie, gilt ein
 // leeres Array (→ L() fällt auf Deutsch zurück). Ergebnis wird gecacht.
@@ -151,26 +164,39 @@ function tl_lang_switch_url(string $to): string
 //  - …_links():   öffentliche Seiten ohne Konto → Link mit ?lang=… (Cookie).
 //  - …_setlang(): angemeldete Seiten → data-setlang (JS → users.lang). Braucht
 //                 das data-setlang-JS auf der Seite (Dashboard/Admin haben es).
-function tl_lang_switcher_links(): string
+// Interner Renderer: eine Reihe Flaggen; die aktuelle Sprache voll sichtbar,
+// die anderen abgedunkelt und anklickbar. $linkFor(code) liefert das href/Attr.
+// Inline-Styles, damit die Helfer ohne zusätzliches CSS auf jeder Seite wirken.
+function tl_lang_switcher_render(callable $attrsFor): string
 {
     $cur = tl_lang();
+    $flags = tl_lang_flags();
+    $names = tl_lang_fullnames();
     $parts = [];
-    foreach (tl_lang_names() as $code => $label) {
-        $parts[] = $code === $cur
-            ? '<strong>' . $label . '</strong>'
-            : '<a href="' . htmlspecialchars(tl_lang_switch_url($code), ENT_QUOTES) . '">' . $label . '</a>';
+    foreach ($flags as $code => $flag) {
+        $title = htmlspecialchars($names[$code], ENT_QUOTES);
+        if ($code === $cur) {
+            $parts[] = '<span title="' . $title . '" aria-current="true" '
+                . 'style="font-size:17px;line-height:1">' . $flag . '</span>';
+        } else {
+            $parts[] = '<a ' . $attrsFor($code) . ' title="' . $title . '" '
+                . 'style="font-size:17px;line-height:1;opacity:.45;text-decoration:none">' . $flag . '</a>';
+        }
     }
-    return implode(' · ', $parts);
+    return '<span style="display:inline-flex;gap:8px;align-items:center;vertical-align:middle">'
+        . implode('', $parts) . '</span>';
 }
 
+// Öffentliche Seiten (ohne Konto): Flaggen als ?lang=…-Links (Cookie).
+function tl_lang_switcher_links(): string
+{
+    return tl_lang_switcher_render(static fn($code) =>
+        'href="' . htmlspecialchars(tl_lang_switch_url($code), ENT_QUOTES) . '"');
+}
+
+// Angemeldete Seiten: Flaggen als data-setlang (JS → users.lang). Braucht das
+// data-setlang-JS auf der Seite (Dashboard/Admin/Audit haben es).
 function tl_lang_switcher_setlang(): string
 {
-    $cur = tl_lang();
-    $parts = [];
-    foreach (tl_lang_names() as $code => $label) {
-        $parts[] = $code === $cur
-            ? '<strong>' . $label . '</strong>'
-            : '<a href="#" data-setlang="' . $code . '">' . $label . '</a>';
-    }
-    return implode(' · ', $parts);
+    return tl_lang_switcher_render(static fn($code) => 'href="#" data-setlang="' . $code . '"');
 }
