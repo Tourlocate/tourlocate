@@ -201,19 +201,7 @@ function delete_presentation(int $uid, array $input): void
     json_out(['ok' => true]);
 }
 
-// Verzeichnis rekursiv löschen (nur innerhalb von data/uploads verwendet).
-function tl_rrmdir(string $dir): void
-{
-    if (!is_dir($dir)) {
-        return;
-    }
-    $items = scandir($dir) ?: [];
-    foreach ($items as $item) {
-        if ($item === '.' || $item === '..') {
-            continue;
-        }
-        $path = $dir . '/' . $item;
-        is_dir($path) ? tl_rrmdir($path) : @unlink($path);
-    }
-    @rmdir($dir);
-}
+// tl_rrmdir() wird zentral in api/bootstrap.php bereitgestellt (geteilt mit der
+// Konto-Löschung). Früher war sie hier zusätzlich definiert — das führte nach
+// dem Hinzufügen der bootstrap-Version zu „Cannot redeclare tl_rrmdir()" und
+// legte presentations.php (Liste/Speichern/Löschen) lahm.
