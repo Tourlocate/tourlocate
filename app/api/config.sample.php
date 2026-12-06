@@ -50,4 +50,11 @@ return [
     // Öffentliche Basis-URL für Links in E-Mails (sonst aus der Anfrage
     // abgeleitet). Beispiel: 'https://tourlocate.example.org'
     //   'base_url'       => 'https://tourlocate.example.org',
+
+    // ---- Audit-Log: externer Anker -----------------------------------
+    // Adresse, an die der Cron app/cron/audit-anchor.php täglich den
+    // Tail-Hash der Audit-Hash-Kette schickt (Manipulationsnachweis außer
+    // Haus — am besten ein Postfach bei einem ANDEREN Anbieter). Braucht
+    // konfiguriertes SMTP (oben). Leer/fehlt = kein Mailversand.
+    //   'audit_anchor_email' => 'audit-archiv@example.net',
 ];

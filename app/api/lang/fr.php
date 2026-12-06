@@ -350,4 +350,5 @@ return [
     'Protokollkette intakt — %d Einträge kryptografisch verkettet und geprüft.' => 'Chaîne du journal intègre — %d entrées chaînées et vérifiées cryptographiquement.',
     'Manipulation erkannt: Eintrag #%d ist im externen Archiv belegt, fehlt aber in der Datenbank. Es wurden vermutlich Protokollzeilen gelöscht.' => 'Falsification détectée : l’entrée nº %d figure dans l’archive externe mais est absente de la base de données. Des lignes du journal ont probablement été supprimées.',
     'Manipulation erkannt: Die Protokollkette bricht bei Eintrag #%d — ein Eintrag wurde nachträglich verändert oder entfernt.' => 'Falsification détectée : la chaîne du journal se rompt à l’entrée nº %d — une entrée a été modifiée ou supprimée après coup.',
+    'Manipulation erkannt: Die Kette widerspricht einem extern verankerten Prüfwert (Stand: %1$d Einträge, verankert am %2$s). Ein früherer Protokollstand wurde nachträglich umgeschrieben.' => 'Falsification détectée : la chaîne contredit une empreinte ancrée en externe (état : %1$d entrées, ancrée le %2$s). Un état antérieur du journal a été réécrit après coup.',
 ];

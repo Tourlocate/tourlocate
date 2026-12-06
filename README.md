@@ -96,6 +96,11 @@ Details zu Architektur und Sicherheitsmodell in [app/DESIGN.md](app/DESIGN.md).
   ```
 
   Danach aktivieren mit `sudo systemctl enable --now tourlocate-webdav.timer`.
+- **Optional: externer Anker fürs Audit-Log.** Das Audit-Log ist über eine Hash-Kette manipulationssicher *erkennbar* gemacht; wer Server und Datenbank kontrolliert, könnte die Kette aber neu berechnen. Dagegen schickt ein zweiter Cron täglich nur den aktuellen Tail-Hash per Mail an eine **außer Haus** liegende Adresse (am besten ein Postfach bei einem anderen Anbieter). Dieser archivierte Prüfwert versiegelt den Protokollstand — ein nachträglich umgeschriebener alter Eintrag passt dann nicht mehr dazu (die Audit-Ansicht meldet es). Voraussetzung: konfiguriertes SMTP und `audit_anchor_email` (in `config.php` oder per `app_settings`).
+
+  ```
+  0 3 * * * php /pfad/zu/tourlocate/app/cron/audit-anchor.php
+  ```
 - In der Cloud (z. B. Nextcloud: Einstellungen → Sicherheit) ein **App-Passwort** erzeugen und dieses im Editor hinterlegen — nie das Konto-Passwort. Es wird auf dem Server verschlüsselt gespeichert, muss aber für den Cron entschlüsselbar bleiben; ein App-Passwort lässt sich im Zweifel einzeln widerrufen.
 - Nach dem ersten Start ein Konto registrieren und es auf dem Server per Kommandozeile zum Admin machen (Nutzerverwaltung/Moderation, siehe `app/admin.php`):
 

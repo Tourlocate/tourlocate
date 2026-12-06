@@ -226,6 +226,8 @@ function tl_audit(int $adminId, string $action, ?int $targetUser = null, ?int $t
 //   ['ok' => false, 'reason' => 'chain'|'archive', 'brokenId' => int, 'checked' => N]
 // 'chain'   = ein DB-Eintrag wurde geändert/entfernt (Kette rechnet nicht auf).
 // 'archive' = ein im externen Archiv belegter Eintrag fehlt in der DB.
+// 'anchor'  = die Kette widerspricht einem extern verankerten Prüfwert (ein
+//             alter Stand wurde nachträglich umgeschrieben; siehe tl_audit_write_anchor).
 function tl_audit_verify(): array
 {
     $rows = db()->query(
@@ -236,6 +238,7 @@ function tl_audit_verify(): array
     $prev = 'GENESIS';
     $checked = 0;
     $dbHashes = [];
+    $ordered = []; // entry_hash in Ketten-Reihenfolge (Position 1..N) — für die Anker-Prüfung
     foreach ($rows as $r) {
         $canon = tl_audit_canon(
             (int) $r['admin_id'], (string) $r['action'],
@@ -249,6 +252,7 @@ function tl_audit_verify(): array
         }
         $prev = (string) $r['entry_hash'];
         $dbHashes[$prev] = true;
+        $ordered[] = $prev;
         $checked++;
     }
 
@@ -270,7 +274,78 @@ function tl_audit_verify(): array
         fclose($fh);
     }
 
+    // Abgleich mit den externen Ankern: jeder Anker hält fest, dass die Kette zu
+    // einem Zeitpunkt N Einträge hatte und an Position N der Hash H stand. Weil
+    // die Kette nur wächst, MUSS der heutige N-te Eintrag denselben Hash H haben.
+    // Wurde ein alter Eintrag (Position ≤ N) geändert und die Kette neu gerechnet,
+    // ändert sich Position N → Widerspruch zum außer Haus liegenden Anker.
+    $anchors = tl_audit_anchors_path();
+    if (is_file($anchors) && ($fh = @fopen($anchors, 'r'))) {
+        while (($ln = fgets($fh)) !== false) {
+            $ln = trim($ln);
+            if ($ln === '') continue;
+            $a = json_decode($ln, true);
+            if (!is_array($a) || !isset($a['count'], $a['tail_hash'])) continue;
+            $n = (int) $a['count'];
+            if ($n < 1) continue;
+            if ($n > count($ordered) || !hash_equals((string) $a['tail_hash'], (string) $ordered[$n - 1])) {
+                fclose($fh);
+                return ['ok' => false, 'reason' => 'anchor', 'brokenId' => $n, 'checked' => $checked,
+                        'anchorAt' => (string) ($a['created_at'] ?? '')];
+            }
+        }
+        fclose($fh);
+    }
+
     return ['ok' => true, 'checked' => $checked];
+}
+
+// Lokale Anker-Datei (JSON-Zeilen) im data/-Verzeichnis. Nur ein Cache/Spiegel —
+// der eigentliche Schutz ist der per Mail außer Haus verschickte Anker.
+function tl_audit_anchors_path(): string
+{
+    return tl_data_dir() . '/audit-anchors.jsonl';
+}
+
+// Empfängeradresse für den externen Anker: app_settings → config.php → ENV.
+// Leer = kein Mailversand (es wird dann nur die lokale Anker-Datei fortgeschrieben).
+function tl_audit_anchor_email(): string
+{
+    $v = function_exists('tl_setting') ? (string) tl_setting('audit_anchor_email', '') : '';
+    if ($v === '') {
+        $cfg = function_exists('tl_config') ? tl_config() : [];
+        $v = (string) ($cfg['audit_anchor_email'] ?? (getenv('TOURLOCATE_AUDIT_ANCHOR_EMAIL') ?: ''));
+    }
+    return trim($v);
+}
+
+// Externen Anker setzen: aktuellen Ketten-Stand (Anzahl N + Tail-Hash) prüfen,
+// in die lokale Anker-Datei schreiben und als „Siegel" zurückgeben. Der Aufrufer
+// (Cron) verschickt ihn zusätzlich per Mail an eine außer Haus liegende Adresse.
+// Erst prüfen (gegen bereits vorhandene Anker), dann den neuen Anker anhängen.
+function tl_audit_write_anchor(): array
+{
+    $verify = tl_audit_verify();
+    $row = db()->query(
+        'SELECT COUNT(*) AS c FROM audit_log WHERE entry_hash IS NOT NULL'
+    )->fetch();
+    $n = (int) ($row['c'] ?? 0);
+    $tail = (string) (db()->query(
+        'SELECT entry_hash FROM audit_log WHERE entry_hash IS NOT NULL ORDER BY id DESC LIMIT 1'
+    )->fetchColumn() ?: 'GENESIS');
+
+    $anchor = [
+        'created_at' => now_iso(),
+        'count'      => $n,
+        'tail_hash'  => $tail,
+        'verify_ok'  => (bool) $verify['ok'],
+    ];
+    $line = json_encode($anchor, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($line !== false) {
+        @file_put_contents(tl_audit_anchors_path(), $line . "\n", FILE_APPEND | LOCK_EX);
+    }
+    $anchor['verify'] = $verify; // Vollstatus für den Aufrufer (nicht in der Datei)
+    return $anchor;
 }
 
 // Anmeldung protokollieren: die bisherige „letzte Anmeldung" nach prev schieben

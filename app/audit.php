@@ -82,6 +82,8 @@ $chain = tl_audit_verify();
   <div class="chain chain-ok">✓ <?= sprintf(L('Protokollkette intakt — %d Einträge kryptografisch verkettet und geprüft.', 'Log chain intact — %d entries cryptographically chained and verified.'), (int) $chain['checked']) ?></div>
 <?php elseif (($chain['reason'] ?? '') === 'archive'): ?>
   <div class="chain chain-bad">⚠ <?= sprintf(L('Manipulation erkannt: Eintrag #%d ist im externen Archiv belegt, fehlt aber in der Datenbank. Es wurden vermutlich Protokollzeilen gelöscht.', 'Tampering detected: entry #%d is recorded in the external archive but missing from the database. Log rows were likely deleted.'), (int) $chain['brokenId']) ?></div>
+<?php elseif (($chain['reason'] ?? '') === 'anchor'): ?>
+  <div class="chain chain-bad">⚠ <?= sprintf(L('Manipulation erkannt: Die Kette widerspricht einem extern verankerten Prüfwert (Stand: %1$d Einträge, verankert am %2$s). Ein früherer Protokollstand wurde nachträglich umgeschrieben.', 'Tampering detected: the chain contradicts an externally anchored checksum (state: %1$d entries, anchored on %2$s). An earlier log state was rewritten afterwards.'), (int) $chain['brokenId'], htmlspecialchars((string) ($chain['anchorAt'] ?? ''), ENT_QUOTES)) ?></div>
 <?php else: ?>
   <div class="chain chain-bad">⚠ <?= sprintf(L('Manipulation erkannt: Die Protokollkette bricht bei Eintrag #%d — ein Eintrag wurde nachträglich verändert oder entfernt.', 'Tampering detected: the log chain breaks at entry #%d — an entry was modified or removed afterwards.'), (int) $chain['brokenId']) ?></div>
 <?php endif; ?>
