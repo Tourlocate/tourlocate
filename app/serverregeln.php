@@ -52,8 +52,8 @@ try {
       <h1 style="margin:0"><?= L('Serverregeln', 'Server rules') ?></h1>
       <span style="font-size:13px;color:#888"><?= tl_lang_switcher_links() ?></span>
     </div>
-<?php if (tl_lang() === 'en'): ?>
-    <p class="note">This English text is an informal translation. The legally binding version of these rules is the German one.</p>
+<?php if (tl_lang() !== 'de'): ?>
+    <p class="note"><?= L('Dieser Text ist eine unverbindliche Übersetzung. Rechtlich maßgeblich ist die deutsche Fassung dieser Regeln.', 'This text is an informal translation. The legally binding version of these rules is the German one.') ?></p>
 <?php endif; ?>
 <?php if ($regeln !== ''): ?>
     <?= $regeln /* vom Admin gepflegt (vertrauenswürdig) */ ?>

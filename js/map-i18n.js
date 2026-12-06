@@ -394,10 +394,24 @@ const STRINGS = {
     exportTitle: 'Export Tourlocate',
     exportMapError: 'Erreur lors du chargement de la carte : ',
     exportLeafletError: 'Impossible de charger Leaflet (hors ligne ?).',
-    helpTitle: 'Aide'
+    helpTitle: 'Aide',
+    helpHtml: `
+      <h3>Utilisation</h3>
+      <p><strong>Nouveau point :</strong> double-clic ou clic droit sur la carte (mobile : appui sur un endroit libre ou appui long). Les points se déplacent par glisser ; « Modifier » dans la popup ouvre le nom, le lien et l’image.</p>
+      <h3>Export et import</h3>
+      <p><strong>GeoJSON</strong> sauvegarde l’ensemble du parcours, images comprises, et peut être réimporté ici. <strong>GPX</strong> contient les points et le tracé et fonctionne aussi dans d’autres applications (p.&nbsp;ex. Komoot). <strong>HTML (fichier unique)</strong> est une carte autonome qui fonctionne même sans Internet. <strong>HTML + images (ZIP)</strong> place les images en fichiers séparés dans un dossier — préférable pour les grands parcours.</p>
+      <h3>iPhone et iPad</h3>
+      <p>Les fichiers exportés arrivent dans l’app Fichiers. GeoJSON/GPX peuvent y être réimportés via « Partager ». Le <strong>fichier HTML</strong> exporté ne peut pas être transmis directement à Safari — l’aperçu de l’app Fichiers n’affiche la carte que de façon limitée. Conseil : utiliser une application avec navigateur intégré (p.&nbsp;ex. « Documents » de Readdle) ou déposer le fichier dans un cloud et ouvrir le lien dans Safari.</p>
+      <h3>WebDAV / Nextcloud</h3>
+      <p>Sous « Images WebDAV », vous pouvez indiquer un dossier cloud ; « Importer les images » lit toutes les photos qui s’y trouvent, crée des points aux <strong>positions GPS issues des données EXIF des images</strong> et les numérote par date de prise de vue. Les photos sans données GPS sont ignorées. Pour Nextcloud : copiez l’URL du dossier depuis les réglages de Fichiers (elle se termine par <code>/remote.php/dav/files/UTILISATEUR/Dossier/</code>) et créez un <strong>mot de passe d’application</strong> (Paramètres → Sécurité) au lieu du vrai mot de passe. <strong>Prérequis technique :</strong> le fichier <code>webdav-proxy.php</code> doit se trouver avec les autres fichiers sur un hébergement compatible PHP — il relaie la requête côté serveur vers le cloud, afin que le navigateur n’ait pas à s’y adresser directement (ce que CORS bloquerait).</p>
+      <h3>Couches de carte et métadonnées des images</h3>
+      <p>Toutes les couches de carte sont sous licence libre (OSM, CyclOSM, OpenTopoMap : CC-BY-SA ; satellite : Sentinel-2 cloudless d’EOX, <strong>CC BY-NC-SA</strong> — usage non commercial uniquement). Lors de l’export ZIP, les fichiers image reçoivent des <strong>données EXIF</strong> avec le nom du point, la date et la position GPS.</p>
+      <h3>DuckDuckGo (Android)</h3>
+      <p>Lors de l’export, une mention « Appuyer pour télécharger » apparaît en bas — c’est normal, le navigateur bloque les téléchargements automatiques.</p>
+    `
   },
 
-  // Spanisch. helpHtml ebenfalls ausgelassen → Deutsch-Fallback.
+  // Spanisch.
   es: {
     hint: 'Doble clic / clic derecho (móvil: tocar / mantener pulsado) = nuevo punto',
     undoAction: 'Deshacer',
@@ -512,7 +526,21 @@ const STRINGS = {
     exportTitle: 'Exportación de Tourlocate',
     exportMapError: 'Error al construir el mapa: ',
     exportLeafletError: 'No se pudo cargar Leaflet (¿sin conexión?).',
-    helpTitle: 'Ayuda'
+    helpTitle: 'Ayuda',
+    helpHtml: `
+      <h3>Uso</h3>
+      <p><strong>Nuevo punto:</strong> doble clic o clic derecho en el mapa (móvil: tocar en un lugar libre o mantener pulsado). Los puntos se pueden mover arrastrándolos; «Editar» en la ventana emergente abre el nombre, el enlace y la imagen.</p>
+      <h3>Exportar e importar</h3>
+      <p><strong>GeoJSON</strong> guarda todo el recorrido, imágenes incluidas, y puede reimportarse aquí. <strong>GPX</strong> contiene los puntos y el trazado y funciona también en otras aplicaciones (p. ej. Komoot). <strong>HTML (archivo único)</strong> es un mapa autónomo que funciona incluso sin Internet. <strong>HTML + imágenes (ZIP)</strong> coloca las imágenes como archivos separados en una carpeta — mejor para recorridos grandes.</p>
+      <h3>iPhone e iPad</h3>
+      <p>Los archivos exportados llegan a la app Archivos. GeoJSON/GPX pueden reimportarse desde ahí con «Compartir». El <strong>archivo HTML</strong> exportado no puede entregarse directamente a Safari — la vista previa de la app Archivos muestra el mapa solo de forma limitada. Recomendación: usa una aplicación con navegador integrado (p. ej. «Documents» de Readdle) o sube el archivo a una nube y abre el enlace en Safari.</p>
+      <h3>WebDAV / Nextcloud</h3>
+      <p>En «Imágenes WebDAV» puedes indicar una carpeta en la nube; «Importar imágenes» lee todas las fotos de ahí, crea puntos en las <strong>posiciones GPS de los datos EXIF de las imágenes</strong> y las numera por fecha de captura. Las fotos sin datos GPS se omiten. En Nextcloud: copia la URL de la carpeta desde los ajustes de Archivos (termina en <code>/remote.php/dav/files/USUARIO/Carpeta/</code>) y crea una <strong>contraseña de aplicación</strong> (Ajustes → Seguridad) en lugar de la contraseña real. <strong>Requisito técnico:</strong> el archivo <code>webdav-proxy.php</code> debe estar junto a los demás archivos en un alojamiento compatible con PHP — reenvía la petición al cloud del lado del servidor, para que el navegador no tenga que dirigirse a él directamente (lo que CORS bloquearía).</p>
+      <h3>Capas del mapa y metadatos de las imágenes</h3>
+      <p>Todas las capas del mapa tienen licencia libre (OSM, CyclOSM, OpenTopoMap: CC-BY-SA; satélite: Sentinel-2 cloudless de EOX, <strong>CC BY-NC-SA</strong> — solo para uso no comercial). En la exportación ZIP, los archivos de imagen reciben <strong>datos EXIF</strong> con el nombre del punto, la fecha y la posición GPS.</p>
+      <h3>DuckDuckGo (Android)</h3>
+      <p>Al exportar aparece abajo un aviso «Toca para descargar» — es normal, el navegador bloquea las descargas automáticas.</p>
+    `
   }
 };
 
