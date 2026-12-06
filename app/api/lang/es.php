@@ -344,4 +344,5 @@ return [
     'Protokollkette intakt — %d Einträge kryptografisch verkettet und geprüft.' => 'Cadena de registro íntegra: %d entradas encadenadas y verificadas criptográficamente.',
     'Manipulation erkannt: Eintrag #%d ist im externen Archiv belegt, fehlt aber in der Datenbank. Es wurden vermutlich Protokollzeilen gelöscht.' => 'Manipulación detectada: la entrada n.º %d consta en el archivo externo pero falta en la base de datos. Probablemente se eliminaron líneas del registro.',
     'Manipulation erkannt: Die Protokollkette bricht bei Eintrag #%d — ein Eintrag wurde nachträglich verändert oder entfernt.' => 'Manipulación detectada: la cadena de registro se rompe en la entrada n.º %d: una entrada fue modificada o eliminada posteriormente.',
+    'Manipulation erkannt: Die Kette widerspricht einem extern verankerten Prüfwert (Stand: %1$d Einträge, verankert am %2$s). Ein früherer Protokollstand wurde nachträglich umgeschrieben.' => 'Manipulación detectada: la cadena contradice una suma de verificación anclada externamente (estado: %1$d entradas, anclada el %2$s). Se reescribió posteriormente un estado anterior del registro.',
 ];
