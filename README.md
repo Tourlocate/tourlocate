@@ -96,7 +96,11 @@ Details zu Architektur und Sicherheitsmodell in [app/DESIGN.md](app/DESIGN.md).
   ```
 
   Danach aktivieren mit `sudo systemctl enable --now tourlocate-webdav.timer`.
-- **Optional: externer Anker fürs Audit-Log.** Das Audit-Log ist über eine Hash-Kette manipulationssicher *erkennbar* gemacht; wer Server und Datenbank kontrolliert, könnte die Kette aber neu berechnen. Dagegen schickt ein zweiter Cron täglich nur den aktuellen Tail-Hash per Mail an eine **außer Haus** liegende Adresse (am besten ein Postfach bei einem anderen Anbieter). Dieser archivierte Prüfwert versiegelt den Protokollstand — ein nachträglich umgeschriebener alter Eintrag passt dann nicht mehr dazu (die Audit-Ansicht meldet es). Voraussetzung: konfiguriertes SMTP und `audit_anchor_email` (in `config.php` oder per `app_settings`).
+- **Optional: externer Anker fürs Audit-Log.** Das Audit-Log ist über eine Hash-Kette manipulationssicher *erkennbar* gemacht; wer Server und Datenbank kontrolliert, könnte die Kette aber neu berechnen. Dagegen schickt ein täglicher Lauf nur den aktuellen Tail-Hash per Mail an eine **außer Haus** liegende Adresse (am besten ein Postfach bei einem anderen Anbieter). Dieser archivierte Prüfwert versiegelt den Protokollstand — ein nachträglich umgeschriebener alter Eintrag passt dann nicht mehr dazu (die Audit-Ansicht meldet es). Voraussetzung: konfiguriertes SMTP (siehe oben).
+
+  **Mit Docker (empfohlen, nichts weiter einzurichten):** in der `.env` / im Stack nur `TOURLOCATE_AUDIT_ANCHOR_EMAIL` auf die Zieladresse setzen — der Container verschickt den Anker dann **automatisch einmal täglich** (kein eigener Cron nötig). Leer lassen = aus.
+
+  **Ohne Docker (Bare-Metal):** `audit_anchor_email` in `config.php` (oder per `app_settings`) setzen und einen täglichen Cron eintragen:
 
   ```
   0 3 * * * php /pfad/zu/tourlocate/app/cron/audit-anchor.php
@@ -205,7 +209,7 @@ Für die Selfservice-Funktion „Passwort vergessen" muss ein **SMTP-Zugang** hi
 Drei gleichwertige Konfigurationswege (erster nicht-leerer gewinnt in dieser Reihenfolge):
 
 1. **Admin-Bereich → „E-Mail-Versand (SMTP)"** (empfohlen): Host/Port/Verschlüsselung/Benutzer/Passwort/Absender/Basis-URL im Browser eintragen, mit „Testmail an mich senden" prüfen. Die Werte liegen in der Datenbank (persistentes Volume, überleben Deploys), das **Passwort wird verschlüsselt** gespeichert (sodium).
-2. **Umgebungsvariablen** (`docker-compose.yml` / Portainer → „Environment variables"): `TOURLOCATE_SMTP_HOST`, `_PORT` (587 STARTTLS / 465 SSL), `_USER`, `_PASS`, `_FROM`, `_FROM_NAME`, `_SECURE` (`tls`/`ssl`/`none`), `TOURLOCATE_BASE_URL`.
+2. **Umgebungsvariablen** (`docker-compose.yml` / Portainer → „Environment variables"): `TOURLOCATE_SMTP_HOST`, `_PORT` (587 STARTTLS / 465 SSL), `_USER`, `_PASS`, `_FROM`, `_FROM_NAME`, `_SECURE` (`tls`/`ssl`/`none`), `TOURLOCATE_BASE_URL`. Optional `TOURLOCATE_AUDIT_ANCHOR_EMAIL` für den täglichen Audit-Anker (siehe oben).
 3. **`app/api/config.php`**: dieselben Werte als `smtp_*` / `base_url`.
 
 Der Reset-Link ist eine Stunde gültig und nur einmal verwendbar; die Tokens liegen nur als Hash in der Datenbank.

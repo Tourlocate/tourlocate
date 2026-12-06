@@ -68,6 +68,18 @@ fi
       chown www-data:www-data "$CRON_LOG" 2>/dev/null || true
     fi
     su -s /bin/sh -c "php /var/www/html/app/cron/poll-webdav.php >> $CRON_LOG 2>&1" www-data || true
+
+    # Einmal pro Kalendertag: externer Audit-Anker (Tail-Hash per Mail außer
+    # Haus). Datum-Marker statt Zähler → kein Drift. Das Skript selbst macht
+    # nichts, solange keine audit_anchor_email / kein SMTP konfiguriert ist.
+    TODAY=$(date -u +%F)
+    ANCHOR_MARK=/var/lib/tourlocate/.audit-anchor-last
+    if [ "$(cat "$ANCHOR_MARK" 2>/dev/null)" != "$TODAY" ]; then
+      su -s /bin/sh -c "php /var/www/html/app/cron/audit-anchor.php >> $CRON_LOG 2>&1" www-data || true
+      echo "$TODAY" > "$ANCHOR_MARK" 2>/dev/null || true
+      chown www-data:www-data "$ANCHOR_MARK" 2>/dev/null || true
+    fi
+
     sleep 300
   done
 ) &

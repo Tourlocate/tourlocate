@@ -59,6 +59,11 @@ services:
       # Öffentliche Basis-URL für die Links in den E-Mails, z. B.
       # https://tourlocate.example.org
       TOURLOCATE_BASE_URL: "${TOURLOCATE_BASE_URL:-}"
+      # Audit-Log-Anker: Adresse, an die der Container TÄGLICH automatisch den
+      # Tail-Hash der Audit-Hash-Kette schickt (Manipulationsnachweis außer
+      # Haus — am besten ein Postfach bei einem ANDEREN Anbieter). Braucht die
+      # SMTP-Angaben oben. Leer = aus (es läuft dann nur die lokale Kette).
+      TOURLOCATE_AUDIT_ANCHOR_EMAIL: "${TOURLOCATE_AUDIT_ANCHOR_EMAIL:-}"
 
     # --- Ressourcengrenzen: schützen den HOST, falls der Container einmal
     #     „explodiert" (Speicherleck, Fork-Bombe, Last-Spitze). Mit Limit kann
