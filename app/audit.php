@@ -25,6 +25,9 @@ $rows = db()->query(
        FROM audit_log a JOIN users u ON u.id = a.admin_id
       ORDER BY a.id DESC LIMIT 500'
 )->fetchAll();
+
+// Unversehrtheit der Hash-Kette prüfen (Manipulationsnachweis).
+$chain = tl_audit_verify();
 ?>
 <!DOCTYPE html>
 <html lang="<?= tl_lang() ?>">
@@ -47,6 +50,9 @@ $rows = db()->query(
   h1{font-size:20px;margin:0 0 4px}
   .note{font-size:12px;color:#8a5a00;background:#fff7e6;border:1px solid #f0d9a8;
         border-radius:8px;padding:8px 12px;margin:10px 0 18px}
+  .chain{font-size:12px;border-radius:8px;padding:8px 12px;margin:0 0 18px}
+  .chain-ok{color:#1a7a3a;background:#eafbf0;border:1px solid #b7e4c7}
+  .chain-bad{color:#9b1c1c;background:#fdecec;border:1px solid #f5c2c2;font-weight:600}
   table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2e8f0;
         border-radius:10px;overflow:hidden;font-size:13px}
   th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #eef2f6;vertical-align:top}
@@ -71,6 +77,14 @@ $rows = db()->query(
   <div class="note"><?= L(
     'Schreibgeschützte Aufsichtsansicht (Datenschutzbeauftragte/r). Jede Verwaltungsaktion und jeder Einblick in fremde Inhalte wird hier protokolliert. Angezeigt werden die letzten 500 Einträge.',
     'Read-only oversight view (data protection officer). Every administrative action and every look into other users\' content is logged here. The last 500 entries are shown.') ?></div>
+
+<?php if ($chain['ok']): ?>
+  <div class="chain chain-ok">✓ <?= sprintf(L('Protokollkette intakt — %d Einträge kryptografisch verkettet und geprüft.', 'Log chain intact — %d entries cryptographically chained and verified.'), (int) $chain['checked']) ?></div>
+<?php elseif (($chain['reason'] ?? '') === 'archive'): ?>
+  <div class="chain chain-bad">⚠ <?= sprintf(L('Manipulation erkannt: Eintrag #%d ist im externen Archiv belegt, fehlt aber in der Datenbank. Es wurden vermutlich Protokollzeilen gelöscht.', 'Tampering detected: entry #%d is recorded in the external archive but missing from the database. Log rows were likely deleted.'), (int) $chain['brokenId']) ?></div>
+<?php else: ?>
+  <div class="chain chain-bad">⚠ <?= sprintf(L('Manipulation erkannt: Die Protokollkette bricht bei Eintrag #%d — ein Eintrag wurde nachträglich verändert oder entfernt.', 'Tampering detected: the log chain breaks at entry #%d — an entry was modified or removed afterwards.'), (int) $chain['brokenId']) ?></div>
+<?php endif; ?>
 
   <table>
     <thead><tr>

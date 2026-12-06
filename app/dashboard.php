@@ -9,12 +9,13 @@ if ($uid === null) {
     header('Location: index.php');
     exit;
 }
-$st = db()->prepare('SELECT email, is_admin, is_dpo FROM users WHERE id = ?');
+$st = db()->prepare('SELECT email, is_admin, is_dpo, prev_login_at FROM users WHERE id = ?');
 $st->execute([$uid]);
 $me = $st->fetch();
 $email = (string) ($me['email'] ?? '');
 $isAdmin = (int) ($me['is_admin'] ?? 0) === 1;
 $isDpo = (int) ($me['is_dpo'] ?? 0) === 1;
+$prevLogin = (string) ($me['prev_login_at'] ?? ''); // Zeitpunkt der vorigen Anmeldung (ISO/UTC), '' bei Erstanmeldung
 $csrf = csrf_token();
 ?>
 <!DOCTYPE html>
@@ -61,6 +62,7 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
   .lang{font-size:12px;margin-right:10px}
   .lang a{color:#889;text-decoration:none}
   .wrap{max-width:820px;margin:24px auto;padding:0 16px}
+  .lastlogin{font-size:12px;color:#888;margin:-10px 0 20px;cursor:help}
   .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
   h1{font-size:20px;margin:0}
   button{padding:8px 14px;border:1px solid #cbd2d9;border-radius:7px;background:#fff;
@@ -120,6 +122,21 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
       </select>
     </label>
   </div>
+<?php if ($prevLogin !== ''): ?>
+  <p class="lastlogin" title="<?= L('Zeitpunkt deiner vorherigen Anmeldung. Warst du das nicht, ändere bitte dein Passwort.', 'Time of your previous sign-in. If that was not you, please change your password.') ?>">
+    <?= L('Letzte Anmeldung:', 'Last sign-in:') ?>
+    <time datetime="<?= htmlspecialchars($prevLogin, ENT_QUOTES) ?>"><?= htmlspecialchars(str_replace('T', ' ', rtrim($prevLogin, 'Z'))) ?> UTC</time>
+  </p>
+  <script>
+  // Serverseitig steht UTC; hier in lokale Zeit/Sprache umformen (Fallback: Rohwert).
+  (function () {
+    var el = document.querySelector('.lastlogin time');
+    if (!el) return;
+    var d = new Date(el.getAttribute('datetime'));
+    if (!isNaN(d)) el.textContent = d.toLocaleString(<?= json_encode(tl_lang()) ?>);
+  })();
+  </script>
+<?php endif; ?>
   <!-- Nur in der nativen App sichtbar (per JS eingeblendet): EXIF-Hinweis beim
        Speichern von Fotos ins Geräte-Album -->
   <div id="nativeSettings" style="display:none;margin:-10px 0 22px">

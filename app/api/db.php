@@ -100,7 +100,11 @@ function tl_migrate(PDO $pdo): void
     foreach (['is_admin INTEGER NOT NULL DEFAULT 0', 'blocked INTEGER NOT NULL DEFAULT 0',
               'totp_secret TEXT', 'totp_recovery_json TEXT',
               "lang TEXT NOT NULL DEFAULT 'de'",
-              'is_dpo INTEGER NOT NULL DEFAULT 0'] as $col) {
+              'is_dpo INTEGER NOT NULL DEFAULT 0',
+              // Anmelde-Historie: last_login_at = aktuelle Sitzung, prev_login_at =
+              // die davor. Dem Nutzer wird prev_login_at als „letzte Anmeldung"
+              // gezeigt (Hinweis auf fremden Zugriff). Nur Zeitstempel, keine IP.
+              'last_login_at TEXT', 'prev_login_at TEXT'] as $col) {
         try {
             $pdo->exec("ALTER TABLE users ADD COLUMN $col");
         } catch (PDOException $e) {
@@ -159,6 +163,18 @@ function tl_migrate(PDO $pdo): void
             created_at      TEXT NOT NULL
         );
     SQL);
+    // Manipulationsschutz: Hash-Kette. Jeder Eintrag trägt prev_hash (Hash des
+    // vorigen Eintrags) und entry_hash (SHA-256 über prev_hash + eigene Felder).
+    // Wird eine Zeile nachträglich geändert oder gelöscht, bricht die Kette und
+    // tl_audit_verify() meldet es. Altbestände (vor dieser Migration) haben NULL
+    // und bilden die „Vor-Ketten-Ära"; die Kette beginnt beim ersten neuen Eintrag.
+    foreach (['prev_hash TEXT', 'entry_hash TEXT'] as $col) {
+        try {
+            $pdo->exec("ALTER TABLE audit_log ADD COLUMN $col");
+        } catch (PDOException $e) {
+            // Spalte existiert bereits — ok
+        }
+    }
 
     // Globale Einstellungen (Key/Value), u. a. Registrierungsmodus
     $pdo->exec(<<<'SQL'
