@@ -65,11 +65,11 @@ services:
       # SMTP-Angaben oben. Leer = aus (es läuft dann nur die lokale Kette).
       TOURLOCATE_AUDIT_ANCHOR_EMAIL: "${TOURLOCATE_AUDIT_ANCHOR_EMAIL:-}"
 
-    # --- Ressourcengrenzen: schützen den HOST, falls der Container einmal
-    #     „explodiert" (Speicherleck, Fork-Bombe, Last-Spitze). Mit Limit kann
-    #     ein Amok-Prozess maximal den Container auslasten, nie den ganzen
-    #     Server. Überschreibbar per ENV (Default passt für mehrere hundert
-    #     Nutzer mit bursthafter Nutzung). ---
+    # --- Ressourcengrenzen: schützen den HOST, falls der Container
+    #     unkontrolliert Ressourcen verbraucht (Speicherleck, Fork-Bombe,
+    #     Lastspitze). Mit Limit kann ein entgleister Prozess maximal den
+    #     Container auslasten, nie den ganzen Server. Überschreibbar per ENV
+    #     (Default passt für mehrere hundert Nutzer mit bursthafter Nutzung). ---
     mem_limit: "${TOURLOCATE_MEM_LIMIT:-1g}"
     cpus: "${TOURLOCATE_CPUS:-2}"
     pids_limit: 512
