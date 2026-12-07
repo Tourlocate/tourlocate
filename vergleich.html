@@ -123,6 +123,8 @@
     <div class="lang-switch">
       <button type="button" data-lang="de" aria-pressed="true">DE</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+      <button type="button" data-lang="es" aria-pressed="false">ES</button>
     </div>
   </div>
 
@@ -151,27 +153,40 @@
   <div class="footnotes" id="footnotes"></div>
 
   <script>
-  /* Zweisprachige Daten (de/en) in EINER Quelle — die Tabelle wird daraus
-     gerendert; der DE·EN-Umschalter rendert neu. localStorage-Schlüssel
-     'tl-lang' ist derselbe wie in der App, damit die Sprache konsistent ist. */
-  var YES={de:'✓',en:'✓'}, NO={de:'✗',en:'✗'};
+  /* Viersprachige Daten (de/en/fr/es) in EINER Quelle — die Tabelle wird daraus
+     gerendert; der Sprach-Umschalter rendert neu. localStorage-Schlüssel
+     'tl-lang' ist derselbe wie in der App, damit die Sprache konsistent ist.
+     Fehlt eine Sprache zu einem Eintrag, fällt pick() auf Deutsch zurück. */
+  var YES={de:'✓',en:'✓',fr:'✓',es:'✓'}, NO={de:'✗',en:'✗',fr:'✗',es:'✗'};
+  var PART={de:'teilw.',en:'partly',fr:'partiel',es:'parcial'};
 
   var UI = {
     sub:   { de:' — Versionsvergleich, Stand November 2026',
-             en:' — version comparison, as of November 2026' },
-    back:  { de:'‹ Zur Demo', en:'‹ Back to demo' },
+             en:' — version comparison, as of November 2026',
+             fr:' — comparatif des versions, état novembre 2026',
+             es:' — comparativa de versiones, a noviembre de 2026' },
+    back:  { de:'‹ Zur Demo', en:'‹ Back to demo',
+             fr:'‹ Retour à la démo', es:'‹ Volver a la demostración' },
     cols:  {
       v1: { de:['Demo / Standalone','kein Konto nötig'],
-            en:['Demo / standalone','no account needed'] },
+            en:['Demo / standalone','no account needed'],
+            fr:['Démo / autonome','sans compte'],
+            es:['Demo / autónoma','sin cuenta'] },
       v2: { de:['Userversion','mit Konten & Serverbereich'],
-            en:['User edition','accounts & server area'] },
+            en:['User edition','accounts & server area'],
+            fr:['Version utilisateur','comptes et espace serveur'],
+            es:['Versión de usuario','cuentas y área de servidor'] },
       v3: { de:['Android-App','nativ (Capacitor)'],
-            en:['Android app','native (Capacitor)'] },
-      feat:{ de:'Funktion', en:'Feature' }
+            en:['Android app','native (Capacitor)'],
+            fr:['Application Android','native (Capacitor)'],
+            es:['Aplicación Android','nativa (Capacitor)'] },
+      feat:{ de:'Funktion', en:'Feature', fr:'Fonction', es:'Función' }
     },
     legend: {
       de:[['yes','verfügbar'],['no','nicht verfügbar'],['part','teilweise (Fußnote)']],
-      en:[['yes','available'],['no','not available'],['part','limited (footnote)']]
+      en:[['yes','available'],['no','not available'],['part','limited (footnote)']],
+      fr:[['yes','disponible'],['no','non disponible'],['part','partiel (note)']],
+      es:[['yes','disponible'],['no','no disponible'],['part','parcial (nota)']]
     }
   };
 
@@ -179,58 +194,60 @@
   function cell(v){ return { y:'yes', n:'no' }[v] ? {k:{y:'yes',n:'no'}[v],mark:''} : v; }
 
   var ROWS = [
-    { cat:{ de:'Tour-Planung & Export', en:'Tour planning & export' } },
-    { l:{de:'Stationen setzen, benennen, bearbeiten', en:'Add, name & edit stations'}, v:['y','y','y'] },
-    { l:{de:'Automatisches Routing', en:'Automatic routing'},
-      s:{de:'OSRM: Auto / Rad / zu Fuß, oder Luftlinie', en:'OSRM: car / bike / foot, or straight line'}, v:['y','y','y'] },
-    { l:{de:'Export GeoJSON / GPX', en:'Export GeoJSON / GPX'}, v:['y','y','y'] },
-    { l:{de:'Export Ein-Datei-HTML', en:'Single-file HTML export'},
-      s:{de:'offline-fähig, Karten-Snapshot eingebettet', en:'works offline, embedded map snapshot'}, v:['y','y','y'] },
-    { l:{de:'Export HTML + Bilder (ZIP)', en:'HTML + images (ZIP) export'}, v:['y','y','y'] },
-    { l:{de:'IMS/Moodle-Lernpaket', en:'IMS/Moodle learning package'}, v:['y','y','y'] },
+    { cat:{ de:'Tour-Planung & Export', en:'Tour planning & export', fr:'Planification et export', es:'Planificación y exportación' } },
+    { l:{de:'Stationen setzen, benennen, bearbeiten', en:'Add, name & edit stations', fr:'Ajouter, nommer, modifier des points', es:'Añadir, nombrar y editar puntos'}, v:['y','y','y'] },
+    { l:{de:'Automatisches Routing', en:'Automatic routing', fr:'Itinéraire automatique', es:'Rutas automáticas'},
+      s:{de:'OSRM: Auto / Rad / zu Fuß, oder Luftlinie', en:'OSRM: car / bike / foot, or straight line', fr:'OSRM : voiture / vélo / à pied, ou ligne droite', es:'OSRM: coche / bici / a pie, o línea recta'}, v:['y','y','y'] },
+    { l:{de:'Export GeoJSON / GPX', en:'Export GeoJSON / GPX', fr:'Export GeoJSON / GPX', es:'Exportar GeoJSON / GPX'}, v:['y','y','y'] },
+    { l:{de:'Export Ein-Datei-HTML', en:'Single-file HTML export', fr:'Export HTML (fichier unique)', es:'Exportar HTML (archivo único)'},
+      s:{de:'offline-fähig, Karten-Snapshot eingebettet', en:'works offline, embedded map snapshot', fr:'hors ligne, instantané de carte intégré', es:'sin conexión, instantánea del mapa integrada'}, v:['y','y','y'] },
+    { l:{de:'Export HTML + Bilder (ZIP)', en:'HTML + images (ZIP) export', fr:'Export HTML + images (ZIP)', es:'Exportar HTML + imágenes (ZIP)'}, v:['y','y','y'] },
+    { l:{de:'IMS/Moodle-Lernpaket', en:'IMS/Moodle learning package', fr:'Paquet pédagogique IMS/Moodle', es:'Paquete educativo IMS/Moodle'}, v:['y','y','y'] },
 
-    { cat:{ de:'Fotos', en:'Photos' } },
-    { l:{de:'Lokale Fotos importieren', en:'Import local photos'},
-      s:{de:'Drag & Drop, GPS aus EXIF — inkl. HEIC/HEIF', en:'drag & drop, GPS from EXIF — incl. HEIC/HEIF'}, v:['y','y','y'] },
-    { l:{de:'Foto-Import per WebDAV / Nextcloud', en:'Photo import via WebDAV / Nextcloud'},
+    { cat:{ de:'Fotos', en:'Photos', fr:'Photos', es:'Fotos' } },
+    { l:{de:'Lokale Fotos importieren', en:'Import local photos', fr:'Importer des photos locales', es:'Importar fotos locales'},
+      s:{de:'Drag & Drop, GPS aus EXIF — inkl. HEIC/HEIF', en:'drag & drop, GPS from EXIF — incl. HEIC/HEIF', fr:'glisser-déposer, GPS depuis EXIF — y compris HEIC/HEIF', es:'arrastrar y soltar, GPS de EXIF — incl. HEIC/HEIF'}, v:['y','y','y'] },
+    { l:{de:'Foto-Import per WebDAV / Nextcloud', en:'Photo import via WebDAV / Nextcloud', fr:'Import de photos via WebDAV / Nextcloud', es:'Importar fotos por WebDAV / Nextcloud'},
       s:{de:'pro Präsentation ein frei wählbarer Ordner — aus beliebigen Nextcloud-Ordnern und sogar verschiedenen Instanzen (keine „ein Album pro App"-Grenze wie bei PhotoPrism, Nextcloud Memories & Co.)',
-         en:'a freely chosen folder per presentation — from any Nextcloud folders and even different instances (no "one album per app" limit as with PhotoPrism, Nextcloud Memories & co.)'},
+         en:'a freely chosen folder per presentation — from any Nextcloud folders and even different instances (no "one album per app" limit as with PhotoPrism, Nextcloud Memories & co.)',
+         fr:'un dossier librement choisi par présentation — depuis n’importe quels dossiers Nextcloud et même différentes instances (pas de limite « un album par appli » comme chez PhotoPrism, Nextcloud Memories & co.)',
+         es:'una carpeta de libre elección por presentación — desde cualquier carpeta de Nextcloud e incluso instancias distintas (sin el límite de «un álbum por app» como en PhotoPrism, Nextcloud Memories y compañía)'},
       v:['part','y','y'], mark:['¹','',''] },
-    { l:{de:'Automatischer Hintergrund-Abruf (Cron)', en:'Automatic background fetch (cron)'},
-      s:{de:'alle 5 Min neue Fotos aus dem Ordner, opt-in je Verbindung', en:'new photos every 5 min, opt-in per connection'}, v:['n','y','y'] },
-    { l:{de:'Foto aufnehmen (Gerätekamera)', en:'Take a photo (device camera)'}, v:['y','y','y'] },
-    { l:{de:'Aufnahme in Fotobibliothek (DCIM) speichern', en:'Save capture to photo library (DCIM)'}, v:['n','n','y'] },
+    { l:{de:'Automatischer Hintergrund-Abruf (Cron)', en:'Automatic background fetch (cron)', fr:'Récupération automatique en arrière-plan (cron)', es:'Obtención automática en segundo plano (cron)'},
+      s:{de:'alle 5 Min neue Fotos aus dem Ordner, opt-in je Verbindung', en:'new photos every 5 min, opt-in per connection', fr:'nouvelles photos toutes les 5 min, activable par connexion', es:'fotos nuevas cada 5 min, opcional por conexión'}, v:['n','y','y'] },
+    { l:{de:'Foto aufnehmen (Gerätekamera)', en:'Take a photo (device camera)', fr:'Prendre une photo (caméra de l’appareil)', es:'Tomar una foto (cámara del dispositivo)'}, v:['y','y','y'] },
+    { l:{de:'Aufnahme in Fotobibliothek (DCIM) speichern', en:'Save capture to photo library (DCIM)', fr:'Enregistrer la prise dans la photothèque (DCIM)', es:'Guardar la toma en la galería (DCIM)'}, v:['n','n','y'] },
 
-    { cat:{ de:'Standort & Teilen', en:'Location & sharing' } },
-    { l:{de:'Touren auf Server speichern', en:'Store tours on the server'}, v:['n','y','y'] },
-    { l:{de:'Tour als Präsentation veröffentlichen', en:'Publish tour as a presentation'},
-      s:{de:'öffentlicher Link, Galerie-Ansicht', en:'public link, gallery view'}, v:['n','y','y'] },
-    { l:{de:'Standort live teilen', en:'Share location live'},
-      s:{de:'Teilnehmer auf der Karte verfolgen', en:'follow participants on the map'}, v:['n','y','y'], mark:['','²',''] },
-    { l:{de:'Standort-Tracking im Hintergrund', en:'Background location tracking'},
-      s:{de:'läuft weiter bei gesperrtem Display / minimierter App', en:'keeps running with screen locked / app minimized'},
+    { cat:{ de:'Standort & Teilen', en:'Location & sharing', fr:'Position et partage', es:'Ubicación y uso compartido' } },
+    { l:{de:'Touren auf Server speichern', en:'Store tours on the server', fr:'Enregistrer les parcours sur le serveur', es:'Guardar recorridos en el servidor'}, v:['n','y','y'] },
+    { l:{de:'Tour als Präsentation veröffentlichen', en:'Publish tour as a presentation', fr:'Publier un parcours en présentation', es:'Publicar un recorrido como presentación'},
+      s:{de:'öffentlicher Link, Galerie-Ansicht', en:'public link, gallery view', fr:'lien public, vue galerie', es:'enlace público, vista de galería'}, v:['n','y','y'] },
+    { l:{de:'Standort live teilen', en:'Share location live', fr:'Partager sa position en temps réel', es:'Compartir la ubicación en tiempo real'},
+      s:{de:'Teilnehmer auf der Karte verfolgen', en:'follow participants on the map', fr:'suivre les participants sur la carte', es:'seguir a los participantes en el mapa'}, v:['n','y','y'], mark:['','²',''] },
+    { l:{de:'Standort-Tracking im Hintergrund', en:'Background location tracking', fr:'Suivi de position en arrière-plan', es:'Seguimiento de ubicación en segundo plano'},
+      s:{de:'läuft weiter bei gesperrtem Display / minimierter App', en:'keeps running with screen locked / app minimized', fr:'continue écran verrouillé / appli minimisée', es:'sigue con la pantalla bloqueada / app minimizada'},
       v:['n','n','y'], mark:['','²',''] },
 
-    { cat:{ de:'Verwaltung & Betrieb (mit Konto)', en:'Administration & operation (with account)' } },
-    { l:{de:'Rollen: Admin & Teilnehmer', en:'Roles: admin & participant'}, v:['n','y','y'] },
-    { l:{de:'Anmeldung mit Passwort + 2FA (TOTP)', en:'Login with password + 2FA (TOTP)'}, v:['n','y','y'] },
-    { l:{de:'Mehrere Wege zur Aufnahme', en:'Several ways to join'},
-      s:{de:'Selbstregistrierung, Einladung, manuelle Einschreibung', en:'self-registration, invitation, manual enrolment'}, v:['n','y','y'] },
-    { l:{de:'Mail-Relay (SMTP) einrichtbar', en:'Mail relay (SMTP) configurable'},
-      s:{de:'für Einladungen & Passwort-Reset', en:'for invitations & password reset'}, v:['n','y','y'] },
-    { l:{de:'Bearbeitbare Rechtstexte', en:'Editable legal texts'},
-      s:{de:'Serverregeln, Datenschutz, Impressum', en:'server rules, privacy, imprint'}, v:['n','y','y'] },
-    { l:{de:'Inhalte melden', en:'Report content'},
-      s:{de:'Meldefunktion für geteilte Galerien', en:'reporting for shared galleries'}, v:['n','y','y'] },
+    { cat:{ de:'Verwaltung & Betrieb (mit Konto)', en:'Administration & operation (with account)', fr:'Administration et exploitation (avec compte)', es:'Administración y operación (con cuenta)' } },
+    { l:{de:'Rollen: Admin & Teilnehmer', en:'Roles: admin & participant', fr:'Rôles : admin et participant', es:'Roles: administrador y participante'}, v:['n','y','y'] },
+    { l:{de:'Anmeldung mit Passwort + 2FA (TOTP)', en:'Login with password + 2FA (TOTP)', fr:'Connexion par mot de passe + 2FA (TOTP)', es:'Inicio de sesión con contraseña + 2FA (TOTP)'}, v:['n','y','y'] },
+    { l:{de:'Mehrere Wege zur Aufnahme', en:'Several ways to join', fr:'Plusieurs façons de rejoindre', es:'Varias formas de unirse'},
+      s:{de:'Selbstregistrierung, Einladung, manuelle Einschreibung', en:'self-registration, invitation, manual enrolment', fr:'auto-inscription, invitation, inscription manuelle', es:'autorregistro, invitación, inscripción manual'}, v:['n','y','y'] },
+    { l:{de:'Mail-Relay (SMTP) einrichtbar', en:'Mail relay (SMTP) configurable', fr:'Relais mail (SMTP) configurable', es:'Relé de correo (SMTP) configurable'},
+      s:{de:'für Einladungen & Passwort-Reset', en:'for invitations & password reset', fr:'pour invitations et réinitialisation du mot de passe', es:'para invitaciones y restablecimiento de contraseña'}, v:['n','y','y'] },
+    { l:{de:'Bearbeitbare Rechtstexte', en:'Editable legal texts', fr:'Textes légaux modifiables', es:'Textos legales editables'},
+      s:{de:'Serverregeln, Datenschutz, Impressum', en:'server rules, privacy, imprint', fr:'règles du serveur, protection des données, mentions légales', es:'reglas del servidor, protección de datos, aviso legal'}, v:['n','y','y'] },
+    { l:{de:'Inhalte melden', en:'Report content', fr:'Signaler des contenus', es:'Denunciar contenidos'},
+      s:{de:'Meldefunktion für geteilte Galerien', en:'reporting for shared galleries', fr:'signalement pour les galeries partagées', es:'denuncia para galerías compartidas'}, v:['n','y','y'] },
 
-    { cat:{ de:'Plattform & Voraussetzungen', en:'Platform & requirements' } },
-    { l:{de:'Sprache Deutsch / English', en:'Language German / English'}, v:['y','y','y'] },
-    { l:{de:'Läuft ohne eigenen Server', en:'Runs without your own server'},
-      s:{de:'statisch, auch von <code>file://</code> oder GitHub Pages', en:'static, even from <code>file://</code> or GitHub Pages'},
+    { cat:{ de:'Plattform & Voraussetzungen', en:'Platform & requirements', fr:'Plateforme et prérequis', es:'Plataforma y requisitos' } },
+    { l:{de:'Sprache: Deutsch, Englisch, Französisch, Spanisch', en:'Language: German, English, French, Spanish', fr:'Langue : allemand, anglais, français, espagnol', es:'Idioma: alemán, inglés, francés, español'}, v:['y','y','y'] },
+    { l:{de:'Läuft ohne eigenen Server', en:'Runs without your own server', fr:'Fonctionne sans serveur propre', es:'Funciona sin servidor propio'},
+      s:{de:'statisch, auch von <code>file://</code> oder GitHub Pages', en:'static, even from <code>file://</code> or GitHub Pages', fr:'statique, même depuis <code>file://</code> ou GitHub Pages', es:'estático, incluso desde <code>file://</code> o GitHub Pages'},
       v:['y','n','y'], mark:['','','³'] },
-    { l:{de:'Server-Voraussetzung', en:'Server requirement'},
-      s:{de:'PHP + SQLite (Docker)', en:'PHP + SQLite (Docker)'},
-      v:[{de:'—',en:'—'},{de:'nötig',en:'required'},{de:'für Konto',en:'for account'}], free:true }
+    { l:{de:'Server-Voraussetzung', en:'Server requirement', fr:'Prérequis serveur', es:'Requisito de servidor'},
+      s:{de:'PHP + SQLite (Docker)', en:'PHP + SQLite (Docker)', fr:'PHP + SQLite (Docker)', es:'PHP + SQLite (Docker)'},
+      v:[{de:'—',en:'—',fr:'—',es:'—'},{de:'nötig',en:'required',fr:'requis',es:'requerido'},{de:'für Konto',en:'for account',fr:'pour le compte',es:'para la cuenta'}], free:true }
   ];
 
   var FOOT = {
@@ -243,6 +260,16 @@
       '¹ <strong>WebDAV in the demo/standalone version:</strong> needs <code>webdav-proxy.php</code> on your own PHP server; not available on the purely static GitHub Pages demo.',
       '² <strong>Live location in the browser:</strong> works in the foreground but pauses when the screen is locked or the tab is in the background (browser sandbox). The Android app keeps running thanks to a foreground service.',
       '³ <strong>Free map in the app:</strong> the planner runs locally without a server; only the account features (saving, sharing, administration) need the server instance — administration is possible in the app too after logging in with an admin account.'
+    ],
+    fr:[
+      '¹ <strong>WebDAV dans la version démo/autonome :</strong> nécessite <code>webdav-proxy.php</code> sur votre propre serveur PHP ; non disponible sur la démo purement statique de GitHub Pages.',
+      '² <strong>Position en temps réel dans le navigateur :</strong> fonctionne au premier plan, mais se met en pause lorsque l’écran est verrouillé ou l’onglet en arrière-plan (bac à sable du navigateur). L’application Android continue de fonctionner grâce à un service de premier plan.',
+      '³ <strong>Carte libre dans l’appli :</strong> le planificateur fonctionne localement sans serveur ; seules les fonctions de compte (enregistrement, partage, administration) nécessitent l’instance serveur — l’administration est aussi possible dans l’appli après connexion avec un compte admin.'
+    ],
+    es:[
+      '¹ <strong>WebDAV en la versión demo/autónoma:</strong> necesita <code>webdav-proxy.php</code> en tu propio servidor PHP; no disponible en la demo puramente estática de GitHub Pages.',
+      '² <strong>Ubicación en tiempo real en el navegador:</strong> funciona en primer plano, pero se pausa con la pantalla bloqueada o la pestaña en segundo plano (zona de pruebas del navegador). La aplicación Android sigue funcionando gracias a un servicio en primer plano.',
+      '³ <strong>Mapa libre en la app:</strong> el planificador funciona localmente sin servidor; solo las funciones de cuenta (guardar, compartir, administración) necesitan la instancia del servidor — la administración también es posible en la app tras iniciar sesión con una cuenta de administrador.'
     ]
   };
 
@@ -268,7 +295,7 @@
     var leg = document.getElementById('legend');
     leg.innerHTML = '';
     UI.legend[lang].forEach(function(item){
-      var sym = item[0]==='yes' ? YES[lang] : item[0]==='no' ? NO[lang] : item[0]==='part' ? (lang==='de'?'teilw.':'partly') : '';
+      var sym = item[0]==='yes' ? YES[lang] : item[0]==='no' ? NO[lang] : item[0]==='part' ? PART[lang] : '';
       var el = document.createElement('div');
       el.className = 'legend-item';
       el.innerHTML = '<span class="chip chip-'+item[0]+'">'+sym+'</span> '+item[1];
@@ -301,7 +328,7 @@
           td.innerHTML = '<span class="chip chip-'+(pick(val,lang)==='—'?'no':'yes')+'">'+pick(val,lang)+'</span>';
         } else {
           var cls = val==='y' ? 'yes' : val==='n' ? 'no' : 'part';
-          var sym = val==='y' ? YES[lang] : val==='n' ? NO[lang] : (lang==='de'?'teilw.':'partly');
+          var sym = val==='y' ? YES[lang] : val==='n' ? NO[lang] : PART[lang];
           td.innerHTML = '<span class="chip chip-'+cls+'">'+sym+mark+'</span>';
         }
         tr.appendChild(td);
@@ -320,14 +347,16 @@
   }
 
   // Startsprache: ?lang= → localStorage('tl-lang') → Browser → 'de'
+  var LANGS = ['de','en','fr','es'];
   function initialLang(){
     try {
       var q = new URLSearchParams(location.search).get('lang');
-      if (q === 'de' || q === 'en') return q;
+      if (LANGS.indexOf(q) !== -1) return q;
       var s = localStorage.getItem('tl-lang');
-      if (s === 'de' || s === 'en') return s;
+      if (LANGS.indexOf(s) !== -1) return s;
     } catch(e){}
-    return (navigator.language || 'de').slice(0,2) === 'en' ? 'en' : 'de';
+    var b = (navigator.language || 'de').slice(0,2);
+    return LANGS.indexOf(b) !== -1 ? b : 'de';
   }
 
   document.querySelectorAll('.lang-switch button').forEach(function(b){
