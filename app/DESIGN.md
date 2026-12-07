@@ -1,148 +1,214 @@
-# Tourlocate — User-Version (Design)
+# Tourlocate — User-Version (Architektur & Sicherheitsmodell)
 
-Dies ist ein **eigener, abgetrennter Bereich** neben der bestehenden statischen
-App. Die statische App (`/index.html`, `/js/…`) bleibt vollständig unberührt und
-funktioniert weiter ohne Server. Die User-Version liegt komplett unter `/app/`
-und braucht ein PHP-Backend mit SQLite-Datenbank.
+Ein **eigener, abgetrennter Bereich** neben der statischen App. Die statische
+App (`/index.html`, `/js/…`) bleibt vollständig unberührt und läuft weiter ohne
+Server. Die User-Version liegt komplett unter `/app/` und braucht ein
+PHP-Backend mit SQLite. Betrieb/Installation beschreibt die
+[Doku-Site](https://tourlocate.github.io/docs/); dieses Dokument ist die
+Architektur- und **Sicherheits**-Referenz für Entwickler.
 
-## Ziel
-
-Angemeldete Nutzer können:
-- Bilder hochladen und daraus eine Tour/**Präsentation** bauen (dieselbe Karte
-  wie die statische App, wiederverwendeter Code aus `/js/`).
-- Präsentationen **dauerhaft speichern** (server-seitig, dem Konto zugeordnet).
-- Eine **WebDAV-Dauerverbindung** hinterlegen; ein **Cron-Job** holt alle paar
-  Minuten neue Fotos aus dem Ordner und ergänzt die Präsentation automatisch.
-- Einen **öffentlichen, passwortgeschützten Link** erzeugen, über den Bekannte
-  die Präsentation nur ansehen (Reisebilder teilen).
-- Die Verbindungsdarstellung folgt der Einstellung: **nichts / Linie / Route**
-  (wie in der statischen App), pro Präsentation gespeichert.
+Angemeldete Nutzer bauen aus Bildern Touren („Präsentationen"), speichern sie
+server-seitig, teilen sie per öffentlichem (optional passwortgeschütztem) Link,
+hinterlegen eine WebDAV-Dauerverbindung (Cron-Import) und teilen optional ihren
+Live-Standort. Die Karte ist derselbe wiederverwendete Code aus `/js/`.
 
 ## Stack
 
-- **PHP** (matcht das bestehende Hosting; kein Framework, im schlanken Geist des
-  Projekts) + **PDO/SQLite** (eine Datei, keine DB-Einrichtung).
-- Frontend-Karte: Wiederverwendung der bestehenden ES-Module aus `/js/`.
-- Kein Bundler, kein Composer-Zwang. Externe PHP-Abhängigkeiten werden
-  vermieden; Krypto über die eingebaute `sodium`- bzw. `openssl`-Erweiterung.
+- **PHP**, kein Framework (schlanker Projektgeist) + **PDO/SQLite** (eine Datei,
+  keine DB-Einrichtung; WAL, `foreign_keys=ON`, `busy_timeout=5000`).
+- Frontend-Karte: Wiederverwendung der ES-Module aus `/js/` (der Editor schaltet
+  per Hook auf serverseitiges Speichern/Hochladen um).
+- Kein Bundler, kein Composer-Zwang. Krypto über die eingebaute `sodium`-/
+  `openssl`-Erweiterung; Bildverarbeitung über `gd`.
 
 ## Verzeichnislayout
 
 ```
 /app/
-  DESIGN.md              (dieses Dokument)
-  index.php              (Einstieg: Login / Registrierung / Dashboard-Redirect)
-  dashboard.php          (Liste eigener Präsentationen, angemeldet)
-  editor.php             (Präsentation bearbeiten — bindet /js-Karte ein)
-  view.php               (öffentliche Ansicht via Share-Token + Passwort)
+  index.php          Login / Registrierung / Server-wählen / 2FA-Abfrage
+  dashboard.php      eigene Präsentationen; Konto (Passwort, 2FA, Live-Standort,
+                     „letzte Anmeldung", DSGVO-Export/Löschen)
+  editor.php + .js   Präsentation bearbeiten (bindet /js-Karte ein, Autosave)
+  view.php           öffentliche Nur-Ansicht (Share-Token + optional Passwort)
+  verfolgen.php      öffentliche Live-Standort-Ansicht
+  live-share.js      Live-Standort-Motor (gemeinsam Dashboard/Editor)
+  admin.php          Admin-Bereich (Nutzer/Rollen, Registrierung, Einladungen,
+                     Grenzen, Rechtstexte, SMTP, Landing, Meldungen)
+  audit.php          schreibgeschützte Audit-Log-Ansicht (Admin ODER DSB)
+  reset.php          Passwort-Zurücksetzen (Token aus der Mail)
+  hilfe/impressum/datenschutz/serverregeln.php   Info-/Rechtstexte (mehrsprachig)
+  make-admin.php     CLI: ein Konto zum Admin machen
   api/
-    bootstrap.php        (Session, Helfer, JSON-Antworten, CSRF, Auth-Guard)
-    config.php           (Secrets — NICHT im Repo, siehe config.sample.php)
-    config.sample.php    (Vorlage; wird zu config.php kopiert)
-    db.php               (PDO-SQLite-Verbindung + Schema-Migration)
-    crypto.php           (Verschlüsselung der WebDAV-Passwörter)
-    auth.php             (register / login / logout / me)
-    presentations.php    (list / get / save / delete)
-    upload.php           (Bild-Upload zu einer Präsentation)
-    image.php            (Bild ausliefern — Rechteprüfung: Owner ODER Share)
-    share.php            (Share-Link erzeugen/aufheben; öffentliche Daten holen)
-    webdav.php           (WebDAV-Verbindung speichern/testen/löschen)
+    bootstrap.php    Session, JSON, CSRF, Login-/Admin-Guard, Audit-Kette/Anker,
+                     Remember-Token, app_settings, Passwort-Richtlinie
+    db.php           PDO-SQLite + Schema/Migration
+    config.php       Secrets — NICHT im Repo (siehe config.sample.php)
+    i18n.php         L('de','en') + fr/es-Wörterbücher, tl_lang(), Umschalter
+    crypto.php       sodium-Ver-/Entschlüsselung der WebDAV-Passwörter
+    ratelimit.php    Fehlversuchs-Drossel (Brute-Force-Bremse)
+    auth.php         register/login/logout/me/2FA/Passwort/Reset/DSGVO/setlang
+    totp.php         TOTP: Einrichtung, Verifikation, Recovery-Codes
+    presentations.php  list/get/save/delete
+    upload.php       Bild-Upload (JPEG, Größen-/Zahl-Limits)
+    image.php        Bild ausliefern (Rechteprüfung: Owner ODER gültiger Share)
+    image-process.php  JPEG normalisieren (~200 KB, EXIF strippen, Orientierung)
+    share.php        Share-Link erzeugen/aufheben/entsperren
+    live.php         Live-Standort-API (start/ping/push/stop/status/read)
+    report.php       Inhalts-Meldung (Notice-and-Takedown)
+    admin.php        Admin-API
+    mail.php         SMTP-Versand (Passwort-Reset, Audit-Anker)
+    webdav.php       WebDAV-Verbindung speichern/testen/löschen/„jetzt abrufen"
+    webdav-client.php  WebDAV-HTTP (PROPFIND/GET)
+    webdav-sync.php    Import-Logik (geteilt: Cron UND „Jetzt abrufen")
   cron/
-    poll-webdav.php      (per System-Cron; pollt aktive WebDAV-Verbindungen)
-  data/                  (NICHT im Repo — .htaccess Deny; SQLite-DB + Uploads)
-    tourlocate.sqlite
-    uploads/<user>/<presentation>/<bild>.jpg
+    poll-webdav.php  WebDAV-Poller (nur Verbindungen mit auto_poll=1)
+    audit-anchor.php täglicher externer Audit-Anker
+  data/              NICHT im Repo (.htaccess „Require all denied")
+    tourlocate.sqlite, uploads/<user>/<pres>/<bild>.jpg, sessions/,
+    audit-chain.jsonl, audit-anchors.jsonl, landing-demo.flag
 ```
 
 ## Datenbank-Schema (SQLite)
 
-```
-users
-  id            INTEGER PK
-  email         TEXT UNIQUE NOT NULL
-  password_hash TEXT NOT NULL          -- password_hash(), bcrypt
-  created_at    TEXT NOT NULL
+Alle Fremdschlüssel `ON DELETE CASCADE` (bzw. `SET NULL` bei `invites`), sodass
+eine Konto-/Präsentationslöschung sauber durchschlägt.
 
-presentations
-  id                  INTEGER PK
-  user_id             INTEGER NOT NULL -> users.id
-  title               TEXT NOT NULL
-  line_mode           TEXT NOT NULL DEFAULT 'route'  -- none|straight|route
-  profile             TEXT NOT NULL DEFAULT 'car'
-  data_json           TEXT NOT NULL    -- POIs ohne Bilddaten (Bilder = Dateien)
-  share_token         TEXT UNIQUE      -- NULL = nicht geteilt
-  share_password_hash TEXT             -- NULL = ohne Passwort
-  created_at          TEXT NOT NULL
-  updated_at          TEXT NOT NULL
-
-images
-  id              INTEGER PK
-  presentation_id INTEGER NOT NULL -> presentations.id
-  user_id         INTEGER NOT NULL -> users.id
-  filename        TEXT NOT NULL    -- relativ unter data/uploads/…
-  lat             REAL
-  lng             REAL
-  taken_at        TEXT
-  created_at      TEXT NOT NULL
-
-webdav_connections
-  id                 INTEGER PK
-  user_id            INTEGER NOT NULL -> users.id
-  presentation_id    INTEGER NOT NULL -> presentations.id  -- Ziel des Imports
-  url                TEXT NOT NULL
-  username           TEXT NOT NULL
-  secret_cipher      BLOB NOT NULL    -- verschlüsseltes App-Passwort
-  secret_nonce       BLOB NOT NULL
-  active             INTEGER NOT NULL DEFAULT 1
-  last_poll_at       TEXT
-  last_error         TEXT
-  seen_files_json    TEXT             -- schon importierte Datei-Pfade (Dedupe)
-  created_at         TEXT NOT NULL
-```
+- **users** — `id`, `email` (UNIQUE), `password_hash` (bcrypt via
+  `PASSWORD_DEFAULT`), `created_at`; nachmigriert: `is_admin`, `blocked`,
+  `totp_secret`, `totp_recovery_json`, `lang`, `is_dpo`, `last_login_at`,
+  `prev_login_at`.
+- **presentations** — `user_id`, `title`, `line_mode` (none|straight|route),
+  `profile`, `data_json` (POIs **ohne** Bilddaten — Bilder sind Dateien),
+  `share_token` (UNIQUE, NULL=nicht geteilt), `share_password_hash`, Zeitstempel.
+- **images** — `presentation_id`, `user_id`, `filename` (relativ unter
+  `data/uploads/`), `lat`/`lng`/`taken_at`, `source_href` (Cloud-Import-Dedupe).
+- **webdav_connections** — `user_id`, `presentation_id`, `url`, `username`,
+  `secret_cipher`/`secret_nonce` (BLOB, verschlüsseltes App-Passwort), `active`,
+  `auto_poll`, `last_poll_at`, `last_error`, `seen_files_json`.
+- **live_shares** — `user_id`, `token` (UNIQUE), `upload_secret` (SHA-256-Hash
+  für den nativen Push), `label`, **nur die letzte** Position
+  (`last_lat/lng/acc/at` — keine Bewegungshistorie), `expires_at` (Pflicht),
+  `active`, `paused`.
+- **audit_log** — `admin_id`, `action`, `target_user_id`, `target_pres_id`,
+  `detail`, `created_at`, `prev_hash`/`entry_hash` (Hash-Kette).
+- **app_settings** — Key/Value (Registrierungsmodus, Grenzen, SMTP, Anker-Mail …).
+- **invites** — Einmal-Token (`used_by`/`used_at`) für den Invite-Modus.
+- **reports** — Inhalts-Meldungen (`reason`, `reporter_email?`, `category?`,
+  `status`).
+- **rate_limits** — `key`, `fails`, `window_start`, `blocked_until`.
+- **password_resets** / **remember_tokens** — Einmal- bzw. 30-Tage-Token, in der
+  DB **nur als SHA-256-Hash** (ein DB-Leck erlaubt keine Resets/Logins).
 
 ## Sicherheitsmodell
 
-- **Passwörter**: `password_hash()` (bcrypt), `password_verify()`. Nie im
-  Klartext, nie geloggt.
-- **Sessions**: PHP-Sessions, Cookie `HttpOnly` + `SameSite=Lax` + `Secure`
-  (unter HTTPS). Login-Guard `require_login()` für alle geschützten Endpunkte.
-- **CSRF**: Token in der Session; zustandsändernde API-Aufrufe (POST) prüfen es.
-- **SQL**: ausschließlich PDO-Prepared-Statements.
-- **Uploads**: Größenlimit, MIME-/Bild-Validierung (`getimagesize`), zufällige
-  Dateinamen, Ablage unter `data/uploads/` (per `.htaccess` kein Direktzugriff).
-  Auslieferung nur über `image.php` mit Rechteprüfung (Owner-Session ODER
-  gültiges Share-Token; bei passwortgeschütztem Share erst nach Passwort-OK).
-- **WebDAV-Zugangsdaten für den Cron** (der heikelste Teil): Das WebDAV-Passwort
-  muss der Cron entschlüsseln können, liegt also *reversibel verschlüsselt* auf
-  dem Server (nicht nur gehasht). Verschlüsselung mit `sodium_crypto_secretbox`
-  und einem Serverschlüssel aus `config.php` (außerhalb des Repos). **Dringende
-  Empfehlung an den Nutzer: ein Nextcloud-App-Passwort verwenden** (einzeln
-  widerrufbar, kein Zugriff auf das Hauptkonto). Wird in der UI deutlich
-  hingewiesen. Der Serverschlüssel selbst liegt in `config.php`; bei Kompromiss
-  des Servers sind die App-Passwörter entschlüsselbar — deshalb App-Passwörter.
-- **Share-Links**: langes Zufalls-Token (`share_token`), optionales Passwort
-  separat gehasht. Öffentliche Ansicht ist strikt nur-lesend; kein Zugriff auf
-  Konto-/Editor-Funktionen ohne Session.
+**Passwörter.** `password_hash()`/`password_verify()` (bcrypt). Nie Klartext, nie
+geloggt. Richtlinie nach NIST 800-63B (`tl_password_problem`): 12–128 Zeichen,
+alle Zeichen erlaubt, keine erzwungenen Zeichenklassen; kleine Sperrliste
+trivialer Passwörter + Abweisung von „nur ein Zeichen" und der eigenen
+E-Mail-Adresse.
+
+**Sessions & Cookies.** PHP-Sessions, Cookie `HttpOnly` + `SameSite=Lax` +
+`Secure` (unter HTTPS, via `cookie_secure`). Sitzungen liegen im **persistenten**
+Datenverzeichnis (`data/sessions/`), damit ein Redeploy offene Sitzungen/CSRF
+nicht invalidiert. `session_regenerate_id(true)` beim Übergang anonym →
+angemeldet (Fixation-Härtung).
+
+**Login-Guard.** `require_login()` für geschützte Endpunkte; **gesperrte Konten**
+(`blocked=1`) werden selbst mit aktiver Session sofort ausgesperrt. `require_admin()`
+= Login + `is_admin`; die sicherheitskritische Rollenprüfung lebt nur in
+`is_admin_user()`/`is_dpo_user()` (je eine Stelle). Login gleicht die Laufzeit
+unbekannter Konten an (Dummy-`password_hash`), um User-Enumeration per Timing zu
+erschweren.
+
+**CSRF.** Token in der Session; zustandsändernde POST-Aufrufe prüfen es
+(`require_csrf`, `hash_equals`).
+
+**SQL.** Ausschließlich PDO-Prepared-Statements, `ATTR_EMULATE_PREPARES=false`.
+
+**Zwei-Faktor (TOTP).** Standard-TOTP (HMAC-SHA1, 6 Stellen, 30 s) via
+`totp.php`. Das Secret liegt **verschlüsselt** (`tl_totp_pack`, sodium);
+Recovery-Codes nur als Hash. Beim Login mit aktivem 2FA wird die Session erst
+nach Code-Prüfung angemeldet (`$_SESSION['2fa_pending_uid']` als Zwischenschritt).
+
+**„Eingeloggt bleiben".** 30-Tage-Token: Klartext nur im Cookie, in der DB nur
+SHA-256-Hash; bei Logout gelöscht. Auto-Login meldet gesperrte Konten nicht an.
+
+**Rate-Limiting** (`ratelimit.php`, 15-min-Fenster + 15-min-Sperre): Login
+20/IP, 2FA 5, Passwort-Reset-Anforderung und Registrierung gedrosselt, Inhalts-
+Meldungen 3/Schlüssel. Erfolg setzt den Zähler zurück.
+
+**Uploads & Bildauslieferung.** Nur **JPEG**, Größenlimit (`max_upload_bytes`)
+und Zahl-Limit pro Präsentation (`tl_max_images_per_presentation`); Ablage unter
+`data/uploads/` (per `.htaccess` kein Direktzugriff). Beim Import/Upload
+normalisiert `image-process.php` auf **~200 KB** (erst Qualität, dann Kantenlänge
+≤1600 px) und **strippt dabei EXIF** (GD) — Position/Datum liegen in der DB.
+Auslieferung nur über `image.php` mit Rechteprüfung: Owner-Session **oder**
+gültiges Share (`$_SESSION['share_ok'][pid]`, bei Passwortschutz erst nach
+Passwort-OK).
+
+**WebDAV-Zugangsdaten (der heikelste Teil).** Das WebDAV-Passwort muss der Cron
+entschlüsseln können, liegt also **reversibel verschlüsselt** auf dem Server
+(`sodium_crypto_secretbox`, Serverschlüssel `secret_key_hex` aus `config.php`
+außerhalb des Repos) — nicht nur gehasht. Darum die **dringende UI-Empfehlung,
+ein App-Passwort zu verwenden** (einzeln widerrufbar, kein Hauptkonto-Zugriff):
+bei Serverkompromiss sind die hinterlegten Passwörter entschlüsselbar.
+
+**Share-Links.** 128-bit-Zufalls-Token (`bin2hex(random_bytes(16))`), optionales
+Passwort separat gehasht (`PASSWORD_DEFAULT`). Öffentliche Ansicht strikt
+nur-lesend; kein Zugriff auf Konto-/Editor-Funktionen ohne Session.
+
+**Live-Standort.** Pro Sitzung ein unerratbarer `token`; der öffentliche Link
+zeigt **nur die zuletzt gemeldete Position** — **keine Bewegungshistorie** auf
+dem Server. Pflicht-Ablauf (`expires_at`), admin-begrenzte Maximaldauer
+(`tl_live_max_hours`, Standard 24 h), jederzeit abschaltbar (`active=0`) oder
+pausierbar. Der native App-Upload authentifiziert sich mit einem `upload_secret`,
+das nur als **SHA-256-Hash** gespeichert und per `hash_equals` geprüft wird.
+
+**Audit-Log & Manipulationsschutz.** Jede Verwaltungsaktion/jeder Einblick in
+fremde Inhalte wird protokolliert. Drei Schichten:
+1. **Hash-Kette** (`prev_hash`/`entry_hash`, SHA-256) — Änderung/Löschung bricht
+   die Kette; Insert via `BEGIN IMMEDIATE` serialisiert.
+2. **Externes Append-only-Archiv** (`data/audit-chain.jsonl`) — zweite Kopie,
+   macht gelöschte DB-Zeilen sichtbar.
+3. **Externer Anker** (`cron/audit-anchor.php`, optional) — täglicher Tail-Hash
+   per Mail außer Haus; schützt selbst dann, wenn jemand Kette **und** Archiv
+   konsistent neu berechnet. `tl_audit_verify()` prüft alle drei und meldet
+   `reason` chain/archive/anchor.
+
+**Gewaltenteilung (DSB).** Die Rolle `is_dpo` darf das Audit-Log **nur lesen**
+(`audit.php`), ohne Admin-Rechte — Aufsicht über das Admin-Handeln.
+
+**DSGVO.** Selfservice im Dashboard: **Datenexport** (`exportdata` → JSON der
+eigenen Konto-/Präsentations-/Bild-Metadaten, ohne Secrets) und **Kontolöschung**
+(`deleteaccount`, Passwortbestätigung → CASCADE-Löschung + `tl_rrmdir` der
+Bilddateien).
+
+**Registrierung & Moderation.** Modus `open | invite | closed`
+(`tl_registration_mode`); Registrierung verlangt Zustimmung zu den Serverregeln
+(`rules`). Invites sind Einmal-Token. Öffentliche Ansichten haben einen „Inhalt
+melden"-Link (`report.php`, Notice-and-Takedown, gedrosselt).
 
 ## Cron
 
-System-Cron ruft alle paar Minuten `php /pfad/app/cron/poll-webdav.php` auf.
-Das Skript geht alle `active` WebDAV-Verbindungen durch, listet den Ordner
-(PROPFIND, wie im bestehenden `webdav-proxy.php` — Logik wird geteilt/portiert),
-lädt neue (noch nicht in `seen_files_json` vermerkte) Bilder mit GPS, legt sie
-als Bilder/POIs der Ziel-Präsentation an und aktualisiert `last_poll_at` /
-`seen_files_json` / ggf. `last_error`. Läuft entkoppelt vom Browser des Nutzers.
+Im Docker-Betrieb laufen beide als Hintergrundschleife im `docker/entrypoint.sh`
+(kein System-Cron — der ist im Container fragil); bare-metal per Crontab/systemd
+(siehe Doku-Site).
 
-## Umsetzungs-Reihenfolge (Scheiben)
+- **`poll-webdav.php`** (alle 5 Min): geht alle `active`+`auto_poll` WebDAV-
+  Verbindungen durch, listet den Ordner (PROPFIND), lädt neue (noch nicht in
+  `seen_files_json`/`source_href` vermerkte) JPEGs mit GPS, legt sie als
+  Bilder/POIs der Ziel-Präsentation an, max. 20/Lauf. Läuft entkoppelt vom
+  Browser. HEIC wird übersprungen (GD kann es nicht dekodieren).
+- **`audit-anchor.php`** (täglich): schreibt/verschickt den externen Audit-Anker.
 
-1. **Fundament**: Verzeichnis, `config.sample.php`, `db.php` (Schema/Migration),
-   `bootstrap.php`, `.gitignore`/`.htaccess`. → *diese Scheibe*
-2. **Auth**: `auth.php` + Login-/Registrierungs-Seite. → *diese Scheibe*
-3. **Präsentationen**: CRUD + Dashboard.
-4. **Editor + Upload**: Karte aus `/js/` einbetten, Bild-Upload, Speichern,
-   Verbindungsdarstellung (nichts/Linie/Route) mitspeichern.
-5. **Öffentlicher Share-Link** mit Passwortschutz + `view.php`.
-6. **WebDAV-Verbindung** speichern/testen + `crypto.php`.
-7. **Cron-Poller** + Dedupe + Fehleranzeige im Dashboard.
+## Konventionen
 
-Jede Scheibe wird einzeln getestet, bevor die nächste beginnt.
+- UI-Texte und Kommentare auf **Deutsch**; jede Oberfläche viersprachig über
+  `L('de','en')` + `app/api/lang/{fr,es}.php` (deutscher Quelltext = Schlüssel,
+  fehlt → Deutsch-Fallback), `tl_lang()` löst Konto→Cookie→Accept-Language auf.
+- API-Fehlertexte bleiben bewusst deutsch (Konvention).
+- Globale Schalter in `app_settings` (persistentes Volume → überleben Deploys).
+  Ausnahme Startseiten-Modus: eine **Flag-Datei** (`landing-demo.flag`), die der
+  Apache-Rewrite ohne DB-Zugriff prüfen kann.
+- Externe PHP-Abhängigkeiten werden vermieden; kein Shell-Aufruf (kompatibel mit
+  abgeschalteten Prozess-Funktionen).
