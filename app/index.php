@@ -16,6 +16,11 @@ if (current_user_id() !== null) {
 }
 $csrf = csrf_token();
 
+// Frische Instanz ohne Admin → GUI-Erst-Einrichtung (statt Login/Registrierung).
+// Das erste hier angelegte Konto wird sofort Administrator; danach greift der
+// normale Ablauf, und die Einrichtungsmaske ist dauerhaft weg.
+$setupNeeded = !tl_admin_exists();
+
 // Registrierung: Modus + ggf. mitgeschickter Einladungs-Token
 $regMode = tl_registration_mode();
 $inviteToken = trim((string) ($_GET['invite'] ?? ''));
@@ -67,9 +72,15 @@ $canRegister = $regMode === 'open' || ($regMode === 'invite' && $inviteValid);
     <strong>Tourlocate</strong>
   </div>
   <h1 id="formTitle"><?= L('Anmelden', 'Sign in') ?></h1>
+  <p id="setupNote" style="display:none;font-size:13px;color:#555;margin:0 0 12px">
+    <?= L('Erstes Konto dieser Instanz — es wird automatisch Administrator.', 'First account on this instance — it becomes the administrator automatically.') ?>
+  </p>
   <form id="authForm" autocomplete="on">
-    <label for="email"><?= L('E-Mail', 'Email') ?></label>
-    <input id="email" name="email" type="email" required autocomplete="email">
+    <label id="usernameLabel" for="username" style="display:none"><?= L('Benutzername', 'Username') ?></label>
+    <input id="username" name="username" type="text" autocomplete="username"
+           minlength="3" maxlength="30" style="display:none">
+    <label id="emailLabel" for="email"><?= L('Benutzername oder E-Mail', 'Username or email') ?></label>
+    <input id="email" name="email" type="text" required autocomplete="username">
     <label for="password"><?= L('Passwort', 'Password') ?></label>
     <input id="password" name="password" type="password" required
            autocomplete="current-password" minlength="8">
@@ -130,6 +141,10 @@ const T = {
   success:      <?= json_encode(L('Erfolgreich — weiter…', 'Success — continuing…')) ?>,
   confirmCode:  <?= json_encode(L('Code bestätigen', 'Confirm code')) ?>,
   switchServer: <?= json_encode(L('Verbindung zu diesem Server trennen und einen anderen wählen?', 'Disconnect from this server and choose a different one?')) ?>,
+  emailLabel:      <?= json_encode(L('E-Mail', 'Email')) ?>,
+  usernameOrEmail: <?= json_encode(L('Benutzername oder E-Mail', 'Username or email')) ?>,
+  setupTitle:      <?= json_encode(L('Administrator einrichten', 'Set up administrator')) ?>,
+  setupBtn:        <?= json_encode(L('Einrichten & anmelden', 'Set up & sign in')) ?>,
 };
 let mode = 'login'; // 'login' | 'register'
 
@@ -149,42 +164,75 @@ if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.is
 
 const rulesRow = document.getElementById('rulesRow');
 const rulesChk = document.getElementById('rulesChk');
+const usernameInput = document.getElementById('username');
+const usernameLabel = document.getElementById('usernameLabel');
+const emailInput = document.getElementById('email');
+const emailLabel = document.getElementById('emailLabel');
+const setupNote = document.getElementById('setupNote');
+const rememberRow = document.getElementById('rememberRow');
 
+const CAN_REGISTER = <?= $canRegister ? 'true' : 'false' ?>;
+
+// m: 'login' | 'register' | 'setup'
 function setMode(m) {
   mode = m;
-  // Serverregeln-Häkchen nur bei der Registrierung (dort Pflicht)
-  rulesRow.style.display = (m === 'register') ? 'flex' : 'none';
-  rulesChk.required = (m === 'register');
+  const isReg = (m === 'register');
+  const isSetup = (m === 'setup');
+  const wantsName = isReg || isSetup;    // Benutzername-Feld sichtbar + Pflicht
+  const strictEmail = isReg || isSetup;  // Kennungsfeld ist dann strikt E-Mail
+
+  usernameInput.style.display = wantsName ? '' : 'none';
+  usernameLabel.style.display = wantsName ? '' : 'none';
+  usernameInput.required = wantsName;
+
+  emailLabel.textContent = strictEmail ? T.emailLabel : T.usernameOrEmail;
+  emailInput.type = strictEmail ? 'email' : 'text';
+  emailInput.autocomplete = strictEmail ? 'email' : 'username';
+
+  // Serverregeln-Häkchen nur bei normaler Registrierung (dort Pflicht)
+  rulesRow.style.display = isReg ? 'flex' : 'none';
+  rulesChk.required = isReg;
+
+  setupNote.style.display = isSetup ? '' : 'none';
+  rememberRow.style.display = isSetup ? 'none' : '';
+
   if (m === 'login') {
     title.textContent = T.login;
     submitBtn.textContent = T.login;
-    switchLine.innerHTML = T.noAcct + ' <a id="switchLink">' + T.register + '</a>';
     pwInput.autocomplete = 'current-password';
-    // Login: Bestandskonten (8–11 Zeichen) nicht aussperren
-    pwInput.minLength = 8;
+    pwInput.minLength = 8;         // Bestandskonten (8–11 Zeichen) nicht aussperren
     pwInput.placeholder = '';
   } else {
-    title.textContent = T.createAcct;
-    submitBtn.textContent = T.register;
-    switchLine.innerHTML = T.haveAcct + ' <a id="switchLink">' + T.login + '</a>';
+    title.textContent = isSetup ? T.setupTitle : T.createAcct;
+    submitBtn.textContent = isSetup ? T.setupBtn : T.register;
     pwInput.autocomplete = 'new-password';
-    // Registrierung: neue Passwörter mind. 12 Zeichen
-    pwInput.minLength = 12;
+    pwInput.minLength = 12;        // neue Passwörter mind. 12 Zeichen
     pwInput.placeholder = T.minChars;
   }
-  const sl = document.getElementById('switchLink');
-  if (sl) sl.onclick = () => setMode(m === 'login' ? 'register' : 'login');
+
+  // Umschalt-Link zwischen Login/Registrierung — im Setup ausgeblendet
+  switchLine.style.display = isSetup ? 'none' : '';
+  if (!isSetup && CAN_REGISTER) {
+    switchLine.innerHTML = (m === 'login')
+      ? T.noAcct + ' <a id="switchLink">' + T.register + '</a>'
+      : T.haveAcct + ' <a id="switchLink">' + T.login + '</a>';
+    const sl = document.getElementById('switchLink');
+    if (sl) sl.onclick = () => setMode(m === 'login' ? 'register' : 'login');
+  }
   msg.textContent = '';
-  // "Passwort vergessen?" nur im Login-Modus anbieten
+  // „Passwort vergessen?" + Demo-Link nur im Login-Modus / nicht im Setup
   const fl = document.getElementById('forgotLine');
   if (fl) fl.style.display = (m === 'login') ? '' : 'none';
+  const dl = document.getElementById('demoLine');
+  if (dl) dl.style.display = isSetup ? 'none' : '';
   document.getElementById('forgotBox').style.display = 'none';
 }
-const CAN_REGISTER = <?= $canRegister ? 'true' : 'false' ?>;
 const INVITE_TOKEN = <?= json_encode($inviteToken) ?>;
+const SETUP_NEEDED = <?= $setupNeeded ? 'true' : 'false' ?>;
 if (switchLink) switchLink.onclick = () => setMode('register');
-// Mit gültigem Einladungslink direkt im Registrierungsmodus starten
-if (CAN_REGISTER && INVITE_TOKEN) setMode('register');
+// Startmodus: Erst-Einrichtung > Einladungs-Registrierung > normaler Login.
+if (SETUP_NEEDED) setMode('setup');
+else if (CAN_REGISTER && INVITE_TOKEN) setMode('register');
 
 let awaiting2fa = false;
 
@@ -245,13 +293,20 @@ document.getElementById('authForm').addEventListener('submit', async (e) => {
   try {
     // Zweiter Schritt: nur den 2FA-Code schicken
     const action = awaiting2fa ? 'totp' : mode;
-    const body = awaiting2fa
-      ? { code: document.getElementById('totpCode').value.trim(), csrf: CSRF }
-      : { email: document.getElementById('email').value, password: pwInput.value, csrf: CSRF,
-          remember: rememberChk.checked,
-          rules: (mode === 'register' ? rulesChk.checked : undefined),
-          lang: (mode === 'register' ? LANG : undefined),
-          invite: (mode === 'register' ? INVITE_TOKEN : undefined) };
+    let body;
+    if (awaiting2fa) {
+      body = { code: document.getElementById('totpCode').value.trim(), csrf: CSRF };
+    } else if (mode === 'setup') {
+      body = { username: usernameInput.value.trim(), email: emailInput.value,
+               password: pwInput.value, csrf: CSRF, lang: LANG };
+    } else {
+      body = { email: emailInput.value, password: pwInput.value, csrf: CSRF,
+               remember: rememberChk.checked,
+               username: (mode === 'register' ? usernameInput.value.trim() : undefined),
+               rules: (mode === 'register' ? rulesChk.checked : undefined),
+               lang: (mode === 'register' ? LANG : undefined),
+               invite: (mode === 'register' ? INVITE_TOKEN : undefined) };
+    }
     const res = await fetch('api/auth.php?action=' + action, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },

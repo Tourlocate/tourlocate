@@ -21,7 +21,7 @@ $action = $_GET['action'] ?? '';
 switch ($action) {
     case 'users':
         $rows = db()->query(
-            'SELECT u.id, u.email, u.created_at, u.is_admin, u.blocked, u.is_dpo,
+            'SELECT u.id, u.email, u.username, u.created_at, u.is_admin, u.blocked, u.is_dpo,
                     (SELECT COUNT(*) FROM presentations p WHERE p.user_id = u.id) AS pres_count,
                     (SELECT COUNT(*) FROM images i WHERE i.user_id = u.id) AS image_count
                FROM users u ORDER BY u.id'

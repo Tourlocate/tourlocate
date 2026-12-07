@@ -68,6 +68,14 @@ services:
       # Haus — am besten ein Postfach bei einem ANDEREN Anbieter). Braucht die
       # SMTP-Angaben oben. Leer = aus (es läuft dann nur die lokale Kette).
       TOURLOCATE_AUDIT_ANCHOR_EMAIL: "${TOURLOCATE_AUDIT_ANCHOR_EMAIL:-}"
+      # Erstes Admin-Konto automatisch anlegen (nur beim allerersten Start, wenn
+      # noch kein Admin existiert). Sind diese leer, kommt beim ersten Aufruf
+      # stattdessen die GUI-Erst-Einrichtung. Achtung: das Passwort steht hier
+      # sichtbar in der Stack-Konfiguration — danach am besten entfernen bzw. im
+      # Konto ändern.
+      TOURLOCATE_ADMIN_USERNAME: "${TOURLOCATE_ADMIN_USERNAME:-}"
+      TOURLOCATE_ADMIN_EMAIL: "${TOURLOCATE_ADMIN_EMAIL:-}"
+      TOURLOCATE_ADMIN_PASSWORD: "${TOURLOCATE_ADMIN_PASSWORD:-}"
 
     # --- Ressourcengrenzen: schützen den HOST, falls der Container
     #     unkontrolliert Ressourcen verbraucht (Speicherleck, Fork-Bombe,

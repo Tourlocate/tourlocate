@@ -37,6 +37,11 @@ ln -sfn "$CONFIG_LIVE" "$CONFIG_LINK"
 
 chown -R www-data:www-data "$DATA_DIR"
 
+# Erstes Admin-Konto aus ENV anlegen — nur falls TOURLOCATE_ADMIN_* gesetzt sind
+# UND noch kein Admin existiert (idempotent; legt nebenbei das DB-Schema an).
+# Ohne diese Variablen passiert nichts → dann die GUI-Erst-Einrichtung nutzen.
+su -s /bin/sh -c "php $APP_ROOT/app/cron/seed-admin.php" www-data || true
+
 # WebDAV-Proxy-Schlüssel pro Deployment setzen (nur statische App unter /).
 # KEIN echtes Secret — er steht im ausgelieferten JS; aber so nutzt jede
 # Installation einen eigenen Wert statt des Standard-Platzhalters, was

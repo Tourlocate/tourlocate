@@ -76,7 +76,8 @@ eine Konto-/Präsentationslöschung sauber durchschlägt.
 - **users** — `id`, `email` (UNIQUE), `password_hash` (bcrypt via
   `PASSWORD_DEFAULT`), `created_at`; nachmigriert: `is_admin`, `blocked`,
   `totp_secret`, `totp_recovery_json`, `lang`, `is_dpo`, `last_login_at`,
-  `prev_login_at`.
+  `prev_login_at`, `username` (optional, über einen Index `COLLATE NOCASE`
+  case-insensitiv eindeutig; NULLs erlaubt → Bestandskonten ohne Namen).
 - **presentations** — `user_id`, `title`, `line_mode` (none|straight|route),
   `profile`, `data_json` (POIs **ohne** Bilddaten — Bilder sind Dateien),
   `share_token` (UNIQUE, NULL=nicht geteilt), `share_password_hash`, Zeitstempel.
@@ -184,9 +185,26 @@ eigenen Konto-/Präsentations-/Bild-Metadaten, ohne Secrets) und **Kontolöschun
 Bilddateien).
 
 **Registrierung & Moderation.** Modus `open | invite | closed`
-(`tl_registration_mode`); Registrierung verlangt Zustimmung zu den Serverregeln
-(`rules`). Invites sind Einmal-Token. Öffentliche Ansichten haben einen „Inhalt
-melden"-Link (`report.php`, Notice-and-Takedown, gedrosselt).
+(`tl_registration_mode`); Registrierung verlangt einen **Benutzernamen**
+(`tl_username_problem`: 3–30 Zeichen, `[A-Za-z0-9._-]`, kein `@`) und Zustimmung
+zu den Serverregeln (`rules`). Invites sind Einmal-Token. Öffentliche Ansichten
+haben einen „Inhalt melden"-Link (`report.php`, Notice-and-Takedown, gedrosselt).
+
+**Anmeldung per Name oder E-Mail.** Das Login-Feld akzeptiert Benutzername ODER
+E-Mail (enthält die Eingabe ein `@` → E-Mail, sonst Benutzername, case-insensitiv).
+Die konstante Login-Zeit (Dummy-`password_hash`) und die Drosselung gelten
+unverändert; Bestandskonten ohne Namen melden sich weiter per E-Mail an und
+können einen Namen im Dashboard nachtragen (`setusername`, nur wenn noch keiner
+gesetzt ist).
+
+**Erster Administrator.** Zwei Wege (greifen nur, solange **kein** Admin
+existiert — `tl_admin_exists()`): (a) **GUI-Erst-Einrichtung** — `index.php`
+zeigt beim ersten Aufruf statt des Logins eine Maske, der erste Account wird
+sofort Admin (`setup`-Aktion, nach Anlage dauerhaft 403); (b) **ENV-Seeding** —
+`cron/seed-admin.php` legt aus `TOURLOCATE_ADMIN_USERNAME/EMAIL/PASSWORD` im
+Entrypoint einmalig den Admin an (idempotent). Beide protokolliert
+(`setup_admin` / `seed_admin`). Das alte „registrieren + CLI `make-admin`" bleibt
+zusätzlich möglich.
 
 ## Cron
 

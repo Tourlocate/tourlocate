@@ -104,13 +104,19 @@ function tl_migrate(PDO $pdo): void
               // Anmelde-Historie: last_login_at = aktuelle Sitzung, prev_login_at =
               // die davor. Dem Nutzer wird prev_login_at als „letzte Anmeldung"
               // gezeigt (Hinweis auf fremden Zugriff). Nur Zeitstempel, keine IP.
-              'last_login_at TEXT', 'prev_login_at TEXT'] as $col) {
+              'last_login_at TEXT', 'prev_login_at TEXT',
+              // Optionaler Benutzername: Anmeldung per Name ODER E-Mail. Nullable
+              // (Bestandskonten haben keinen); Eindeutigkeit über den Index unten.
+              'username TEXT'] as $col) {
         try {
             $pdo->exec("ALTER TABLE users ADD COLUMN $col");
         } catch (PDOException $e) {
             // Spalte existiert bereits — ok
         }
     }
+    // Benutzername case-insensitiv eindeutig (NULLs sind in SQLite verschieden →
+    // beliebig viele Konten ohne Namen erlaubt).
+    $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username COLLATE NOCASE)');
     // reports: optionale Melder-Angaben (E-Mail für Rückfragen, Kategorie)
     foreach (['reporter_email TEXT', 'category TEXT'] as $col) {
         try {

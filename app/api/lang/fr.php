@@ -351,4 +351,13 @@ return [
     'Manipulation erkannt: Eintrag #%d ist im externen Archiv belegt, fehlt aber in der Datenbank. Es wurden vermutlich Protokollzeilen gelöscht.' => 'Falsification détectée : l’entrée nº %d figure dans l’archive externe mais est absente de la base de données. Des lignes du journal ont probablement été supprimées.',
     'Manipulation erkannt: Die Protokollkette bricht bei Eintrag #%d — ein Eintrag wurde nachträglich verändert oder entfernt.' => 'Falsification détectée : la chaîne du journal se rompt à l’entrée nº %d — une entrée a été modifiée ou supprimée après coup.',
     'Manipulation erkannt: Die Kette widerspricht einem extern verankerten Prüfwert (Stand: %1$d Einträge, verankert am %2$s). Ein früherer Protokollstand wurde nachträglich umgeschrieben.' => 'Falsification détectée : la chaîne contredit une empreinte ancrée en externe (état : %1$d entrées, ancrée le %2$s). Un état antérieur du journal a été réécrit après coup.',
+    'Erstes Konto dieser Instanz — es wird automatisch Administrator.' => 'Premier compte de cette instance — il devient automatiquement administrateur.',
+    'Benutzername' => 'Nom d’utilisateur',
+    'Benutzername oder E-Mail' => 'Nom d’utilisateur ou e-mail',
+    'Administrator einrichten' => 'Configurer l’administrateur',
+    'Einrichten & anmelden' => 'Configurer et se connecter',
+    'Benutzername festlegen' => 'Définir un nom d’utilisateur',
+    'Dein Konto hat noch keinen Benutzernamen. Mit einem Namen kannst du dich künftig per Name ODER E-Mail anmelden.' => 'Votre compte n’a pas encore de nom d’utilisateur. Avec un nom, vous pourrez vous connecter par nom OU par e-mail.',
+    'Benutzername (3–30 Zeichen)' => 'Nom d’utilisateur (3–30 caractères)',
+    'Benutzername speichern' => 'Enregistrer le nom d’utilisateur',
 ];

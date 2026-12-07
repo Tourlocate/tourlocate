@@ -17,7 +17,7 @@ if ($action === 'me') {
     if ($uid === null) {
         json_out(['ok' => true, 'user' => null, 'csrf' => csrf_token()]);
     }
-    $st = db()->prepare('SELECT id, email FROM users WHERE id = ?');
+    $st = db()->prepare('SELECT id, email, username FROM users WHERE id = ?');
     $st->execute([$uid]);
     $user = $st->fetch() ?: null;
     json_out(['ok' => true, 'user' => $user, 'csrf' => csrf_token()]);
@@ -85,6 +85,14 @@ switch ($action) {
     case 'resetpassword':
         require_csrf($input);
         reset_password($input);
+        break;
+    case 'setup':
+        require_csrf($input);
+        setup_first_admin($input);
+        break;
+    case 'setusername':
+        require_csrf($input);
+        set_username($input);
         break;
     default:
         json_error('Unbekannte Aktion.', 400);
@@ -333,14 +341,25 @@ function register(array $input): void
         json_error('Bitte akzeptiere die Serverregeln (Häkchen setzen).');
     }
 
-    $email = trim(strtolower((string) ($input['email'] ?? '')));
-    $pass  = (string) ($input['password'] ?? '');
+    $email    = trim(strtolower((string) ($input['email'] ?? '')));
+    $username = trim((string) ($input['username'] ?? ''));
+    $pass     = (string) ($input['password'] ?? '');
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         json_error('Bitte eine gültige E-Mail-Adresse angeben.');
     }
+    if ($problem = tl_username_problem($username)) {
+        json_error($problem);
+    }
     if ($problem = tl_password_problem($pass, $email)) {
         json_error($problem);
+    }
+    // Benutzername schon vergeben? (case-insensitiv; der Unique-Index sichert
+    // zusätzlich gegen gleichzeitige Anlage ab.)
+    $chk = db()->prepare('SELECT 1 FROM users WHERE username = ? COLLATE NOCASE');
+    $chk->execute([$username]);
+    if ($chk->fetchColumn()) {
+        json_error('Dieser Benutzername ist bereits vergeben.', 409);
     }
 
     // Sprache fürs Konto: aus dem Formular (gewählte Seitensprache), sonst die
@@ -352,14 +371,17 @@ function register(array $input): void
 
     $hash = password_hash($pass, PASSWORD_DEFAULT);
     try {
-        $st = db()->prepare('INSERT INTO users (email, password_hash, lang, created_at) VALUES (?, ?, ?, ?)');
-        $st->execute([$email, $hash, $lang, now_iso()]);
+        $st = db()->prepare('INSERT INTO users (email, username, password_hash, lang, created_at) VALUES (?, ?, ?, ?, ?)');
+        $st->execute([$email, $username, $hash, $lang, now_iso()]);
     } catch (PDOException $e) {
-        // Nur eine echte UNIQUE-Verletzung heißt "Adresse vergeben";
-        // andere DB-Fehler (fehlender Treiber o. Ä.) nicht verschleiern.
+        // Nur eine echte UNIQUE-Verletzung heißt "vergeben"; andere DB-Fehler
+        // (fehlender Treiber o. Ä.) nicht verschleiern.
         if (($e->getCode() === '23000')
             || stripos($e->getMessage(), 'UNIQUE') !== false) {
             tl_rate_fail($ipKey, 10); // auch Duplikat-Proben drosseln
+            if (stripos($e->getMessage(), 'username') !== false) {
+                json_error('Dieser Benutzername ist bereits vergeben.', 409);
+            }
             json_error('Diese E-Mail-Adresse ist bereits registriert.', 409);
         }
         json_error('Datenbankfehler bei der Registrierung.', 500);
@@ -382,20 +404,108 @@ function register(array $input): void
     json_out(['ok' => true, 'user' => ['email' => $email], 'csrf' => csrf_token()]);
 }
 
-function login(array $input): void
+// GUI-Erst-Einrichtung: legt das ERSTE Admin-Konto an — nur solange noch kein
+// Admin existiert (danach dauerhaft 403). Ersetzt das „registrieren + CLI
+// make-admin" beim ersten Aufruf einer frischen Instanz.
+function setup_first_admin(array $input): void
 {
-    $email = trim(strtolower((string) ($input['email'] ?? '')));
-    $pass  = (string) ($input['password'] ?? '');
-
-    // Brute-Force-Bremse: pro Konto streng (5), pro IP großzügiger (20,
-    // damit geteilte IPs nicht komplett aussperren)
-    $mailKey = 'login:mail:' . $email;
-    $ipKey   = 'login:ip:' . tl_client_ip();
-    tl_rate_guard($mailKey);
+    if (tl_admin_exists()) {
+        json_error('Es existiert bereits ein Administrator.', 403);
+    }
+    $ipKey = 'setup:ip:' . tl_client_ip();
     tl_rate_guard($ipKey);
 
-    $st = db()->prepare('SELECT id, email, password_hash, blocked, totp_secret FROM users WHERE email = ?');
-    $st->execute([$email]);
+    $email    = trim(strtolower((string) ($input['email'] ?? '')));
+    $username = trim((string) ($input['username'] ?? ''));
+    $pass     = (string) ($input['password'] ?? '');
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        tl_rate_fail($ipKey, 10);
+        json_error('Bitte eine gültige E-Mail-Adresse angeben.');
+    }
+    if ($problem = tl_username_problem($username)) {
+        json_error($problem);
+    }
+    if ($problem = tl_password_problem($pass, $email)) {
+        json_error($problem);
+    }
+    $lang = (string) ($input['lang'] ?? '');
+    if (!tl_lang_valid($lang)) {
+        $lang = tl_lang();
+    }
+
+    $hash = password_hash($pass, PASSWORD_DEFAULT);
+    try {
+        $st = db()->prepare('INSERT INTO users (email, username, password_hash, lang, is_admin, created_at) VALUES (?, ?, ?, ?, 1, ?)');
+        $st->execute([$email, $username, $hash, $lang, now_iso()]);
+    } catch (PDOException $e) {
+        if (stripos($e->getMessage(), 'UNIQUE') !== false) {
+            if (stripos($e->getMessage(), 'username') !== false) {
+                json_error('Dieser Benutzername ist bereits vergeben.', 409);
+            }
+            json_error('Diese E-Mail-Adresse ist bereits registriert.', 409);
+        }
+        json_error('Datenbankfehler bei der Einrichtung.', 500);
+    }
+    $uid = (int) db()->lastInsertId();
+    tl_set_lang_cookie($lang);
+    tl_audit($uid, 'setup_admin', $uid, null, $email);
+    login_user($uid);
+    json_out(['ok' => true, 'csrf' => csrf_token()]);
+}
+
+// Benutzername für das eigene Konto nachtragen — nur wenn noch keiner gesetzt
+// ist (ein bestehender Name wird hier nicht geändert, das hält ihn stabil).
+function set_username(array $input): void
+{
+    $uid = require_login();
+    $username = trim((string) ($input['username'] ?? ''));
+    if ($problem = tl_username_problem($username)) {
+        json_error($problem);
+    }
+    $st = db()->prepare('SELECT username FROM users WHERE id = ?');
+    $st->execute([$uid]);
+    $cur = $st->fetchColumn();
+    if ($cur !== null && $cur !== '') {
+        json_error('Es ist bereits ein Benutzername gesetzt.', 409);
+    }
+    $chk = db()->prepare('SELECT 1 FROM users WHERE username = ? COLLATE NOCASE');
+    $chk->execute([$username]);
+    if ($chk->fetchColumn()) {
+        json_error('Dieser Benutzername ist bereits vergeben.', 409);
+    }
+    try {
+        db()->prepare('UPDATE users SET username = ? WHERE id = ?')->execute([$username, $uid]);
+    } catch (PDOException $e) {
+        json_error('Dieser Benutzername ist bereits vergeben.', 409);
+    }
+    json_out(['ok' => true, 'username' => $username]);
+}
+
+function login(array $input): void
+{
+    // Kennung kann Benutzername ODER E-Mail sein (das Formularfeld heißt aus
+    // Kompatibilitätsgründen weiter 'email'). Enthält sie ein @, wird sie als
+    // E-Mail behandelt (Benutzernamen dürfen kein @ enthalten, siehe
+    // tl_username_problem), sonst als Benutzername (case-insensitiv).
+    $ident = trim((string) ($input['login'] ?? $input['email'] ?? ''));
+    $pass  = (string) ($input['password'] ?? '');
+    $isEmail = strpos($ident, '@') !== false;
+    $identNorm = $isEmail ? strtolower($ident) : $ident;
+
+    // Brute-Force-Bremse: pro Kennung streng (5), pro IP großzügiger (20,
+    // damit geteilte IPs nicht komplett aussperren)
+    $acctKey = 'login:acct:' . strtolower($ident);
+    $ipKey   = 'login:ip:' . tl_client_ip();
+    tl_rate_guard($acctKey);
+    tl_rate_guard($ipKey);
+
+    if ($isEmail) {
+        $st = db()->prepare('SELECT id, email, password_hash, blocked, totp_secret FROM users WHERE email = ?');
+    } else {
+        $st = db()->prepare('SELECT id, email, password_hash, blocked, totp_secret FROM users WHERE username = ? COLLATE NOCASE');
+    }
+    $st->execute([$identNorm]);
     $user = $st->fetch();
 
     // Konstante Login-Zeit gegen Konto-Enumeration: Bei unbekanntem Konto
@@ -413,14 +523,14 @@ function login(array $input): void
 
     // Konstante Antwort bei falschem Nutzer/Passwort (kein User-Enumeration).
     if (!$user || !$passOk) {
-        tl_rate_fail($mailKey, 5);
+        tl_rate_fail($acctKey, 5);
         tl_rate_fail($ipKey, 20);
-        json_error('E-Mail-Adresse oder Passwort ist falsch.', 401);
+        json_error('Benutzername/E-Mail oder Passwort ist falsch.', 401);
     }
     if ((int) $user['blocked'] === 1) {
         json_error('Dieses Konto ist gesperrt.', 403);
     }
-    tl_rate_clear($mailKey);
+    tl_rate_clear($acctKey);
 
     // 2FA aktiv? Dann noch KEINE Session — erst den Code abfragen.
     if ($user['totp_secret'] !== null) {

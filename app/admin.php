@@ -306,7 +306,7 @@ async function loadUsers() {
   document.querySelector('#usersTable tbody').innerHTML = d.users.map(u => `
     <tr data-id="${u.id}" data-email="${esc(u.email)}">
       <td>${u.id}</td>
-      <td>${esc(u.email)}${u.is_admin?`<span class="badge admin">${T.badgeAdmin}</span>`:''}${u.is_dpo?`<span class="badge dpo">${T.badgeDpo}</span>`:''}${u.blocked?`<span class="badge blocked">${T.blocked}</span>`:''}</td>
+      <td>${u.username?`<strong>${esc(u.username)}</strong> · `:''}${esc(u.email)}${u.is_admin?`<span class="badge admin">${T.badgeAdmin}</span>`:''}${u.is_dpo?`<span class="badge dpo">${T.badgeDpo}</span>`:''}${u.blocked?`<span class="badge blocked">${T.blocked}</span>`:''}</td>
       <td>${fmt(u.created_at)}</td>
       <td>${u.pres_count}</td>
       <td>${u.image_count}</td>

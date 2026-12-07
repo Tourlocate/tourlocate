@@ -602,6 +602,33 @@ function tl_password_problem(string $pw, string $email = ''): ?string
     return null;
 }
 
+// Benutzername-Richtlinie: 3–30 Zeichen, nur Buchstaben/Ziffern/._-, Beginn mit
+// Buchstabe oder Ziffer, KEIN @ — damit der Login „Name vs. E-Mail" eindeutig
+// unterscheiden kann. Rückgabe: null wenn ok, sonst ein Fehlertext.
+function tl_username_problem(string $u): ?string
+{
+    $len = strlen($u);
+    if ($len < 3 || $len > 30) {
+        return 'Der Benutzername muss 3 bis 30 Zeichen lang sein.';
+    }
+    if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/', $u)) {
+        return 'Der Benutzername darf nur Buchstaben, Ziffern und . _ - enthalten und muss mit einem Buchstaben oder einer Ziffer beginnen.';
+    }
+    return null;
+}
+
+// Existiert mindestens ein Admin-Konto? Steuert die GUI-Erst-Einrichtung
+// (fehlt ein Admin → Einrichtungsmaske statt Login). Fail-safe: im Zweifel true,
+// damit die Maske nicht fälschlich jedem gezeigt wird.
+function tl_admin_exists(): bool
+{
+    try {
+        return (bool) db()->query('SELECT 1 FROM users WHERE is_admin = 1 LIMIT 1')->fetchColumn();
+    } catch (Throwable $e) {
+        return true;
+    }
+}
+
 // UTF-8-sichere Kürzung auf max. $max Zeichen — nutzt mbstring, wenn
 // vorhanden, sonst PCRE-Fallback (kein mbstring als Pflicht-Abhängigkeit).
 function tl_str_limit(string $s, int $max): string
