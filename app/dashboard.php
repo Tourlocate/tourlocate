@@ -9,10 +9,11 @@ if ($uid === null) {
     header('Location: index.php');
     exit;
 }
-$st = db()->prepare('SELECT email, is_admin, is_dpo, prev_login_at FROM users WHERE id = ?');
+$st = db()->prepare('SELECT email, username, is_admin, is_dpo, prev_login_at FROM users WHERE id = ?');
 $st->execute([$uid]);
 $me = $st->fetch();
 $email = (string) ($me['email'] ?? '');
+$username = (string) ($me['username'] ?? '');
 $isAdmin = (int) ($me['is_admin'] ?? 0) === 1;
 $isDpo = (int) ($me['is_dpo'] ?? 0) === 1;
 $prevLogin = (string) ($me['prev_login_at'] ?? ''); // Zeitpunkt der vorigen Anmeldung (ISO/UTC), '' bei Erstanmeldung
@@ -102,7 +103,7 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
     <strong>Tourlocate</strong>
   </div>
   <div>
-    <span class="who"><?= htmlspecialchars($email, ENT_QUOTES) ?></span>
+    <span class="who" title="<?= htmlspecialchars($email, ENT_QUOTES) ?>"><?= htmlspecialchars($username !== '' ? $username : $email, ENT_QUOTES) ?></span>
     <span class="lang"><?= tl_lang_switcher_setlang() ?></span>
     <a href="hilfe.php" style="margin-right:10px;color:#2b6cb0"><?= L('Hilfe', 'Help') ?></a>
     <?php if ($isAdmin): ?><a href="admin.php" style="margin-right:10px;color:#2b6cb0"><?= L('Administration', 'Administration') ?></a><?php endif; ?>
@@ -198,6 +199,22 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
   </div>
 
   <h1 style="margin-top:34px;font-size:18px"><?= L('Sicherheit', 'Security') ?></h1>
+
+<?php if ($username === ''): ?>
+  <div class="card" style="display:block;margin-bottom:10px">
+    <div class="title"><?= L('Benutzername festlegen', 'Set a username') ?></div>
+    <p style="font-size:13px;color:#555;margin:8px 0">
+      <?= L('Dein Konto hat noch keinen Benutzernamen. Mit einem Namen kannst du dich künftig per Name ODER E-Mail anmelden.', 'Your account has no username yet. With a username you can sign in by name OR email from now on.') ?>
+    </p>
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:360px">
+      <input id="unNew" type="text" autocomplete="username" minlength="3" maxlength="30"
+             placeholder="<?= L('Benutzername (3–30 Zeichen)', 'Username (3–30 characters)') ?>"
+             style="padding:9px;border:1px solid #cbd2d9;border-radius:7px;font:inherit">
+      <div><button class="primary" id="unSaveBtn"><?= L('Benutzername speichern', 'Save username') ?></button></div>
+      <div id="unMsg" style="font-size:13px;min-height:1em"></div>
+    </div>
+  </div>
+<?php endif; ?>
 
   <div class="card" style="display:block;margin-bottom:10px">
     <div class="title"><?= L('Passwort ändern', 'Change password') ?></div>
@@ -541,6 +558,27 @@ document.getElementById('pwSaveBtn').onclick = async () => {
     document.getElementById('pwCurrent').value = '';
     document.getElementById('pwNew').value = '';
     document.getElementById('pwNew2').value = '';
+  } else {
+    m.textContent = d.error || T.error;
+  }
+};
+
+// Benutzername nachtragen (Karte nur sichtbar, wenn noch keiner gesetzt ist)
+const unBtn = document.getElementById('unSaveBtn');
+if (unBtn) unBtn.onclick = async () => {
+  const m = document.getElementById('unMsg');
+  m.style.color = '#c0392b'; m.textContent = '';
+  const name = document.getElementById('unNew').value.trim();
+  const res = await fetch('api/auth.php?action=setusername', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+    body: JSON.stringify({ username: name, csrf: CSRF })
+  });
+  const d = await res.json().catch(() => ({}));
+  if (d.ok) {
+    m.style.color = '#1e7d34';
+    m.textContent = <?= json_encode(L('Gespeichert.', 'Saved.')) ?>;
+    setTimeout(() => location.reload(), 800);
   } else {
     m.textContent = d.error || T.error;
   }

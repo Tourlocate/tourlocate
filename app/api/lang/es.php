@@ -345,4 +345,13 @@ return [
     'Manipulation erkannt: Eintrag #%d ist im externen Archiv belegt, fehlt aber in der Datenbank. Es wurden vermutlich Protokollzeilen gelöscht.' => 'Manipulación detectada: la entrada n.º %d consta en el archivo externo pero falta en la base de datos. Probablemente se eliminaron líneas del registro.',
     'Manipulation erkannt: Die Protokollkette bricht bei Eintrag #%d — ein Eintrag wurde nachträglich verändert oder entfernt.' => 'Manipulación detectada: la cadena de registro se rompe en la entrada n.º %d: una entrada fue modificada o eliminada posteriormente.',
     'Manipulation erkannt: Die Kette widerspricht einem extern verankerten Prüfwert (Stand: %1$d Einträge, verankert am %2$s). Ein früherer Protokollstand wurde nachträglich umgeschrieben.' => 'Manipulación detectada: la cadena contradice una suma de verificación anclada externamente (estado: %1$d entradas, anclada el %2$s). Se reescribió posteriormente un estado anterior del registro.',
+    'Erstes Konto dieser Instanz — es wird automatisch Administrator.' => 'Primera cuenta de esta instancia: se convierte automáticamente en administrador.',
+    'Benutzername' => 'Nombre de usuario',
+    'Benutzername oder E-Mail' => 'Nombre de usuario o correo electrónico',
+    'Administrator einrichten' => 'Configurar el administrador',
+    'Einrichten & anmelden' => 'Configurar e iniciar sesión',
+    'Benutzername festlegen' => 'Establecer un nombre de usuario',
+    'Dein Konto hat noch keinen Benutzernamen. Mit einem Namen kannst du dich künftig per Name ODER E-Mail anmelden.' => 'Tu cuenta aún no tiene nombre de usuario. Con un nombre podrás iniciar sesión con el nombre O el correo electrónico.',
+    'Benutzername (3–30 Zeichen)' => 'Nombre de usuario (3–30 caracteres)',
+    'Benutzername speichern' => 'Guardar el nombre de usuario',
 ];
