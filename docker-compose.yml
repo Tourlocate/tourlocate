@@ -18,8 +18,12 @@ services:
     # Das GHCR-Paket muss einmalig auf „public" gestellt sein (siehe
     # .github/workflows/docker-image.yml).
     #image: ghcr.io/tourlocate/tourlocate:latest
+    # Veröffentlichter Port (Host → Container 80). Über TOURLOCATE_PORT ohne
+    # Editieren dieser Datei setzbar — praktisch bei Deploy direkt aus Git.
+    # Beispiele: "8082" (auf allen Interfaces) oder "127.0.0.1:8082" (nur lokal,
+    # empfohlen hinter einem Reverse-Proxy auf demselben Host).
     ports:
-      - "8080:80"
+      - "${TOURLOCATE_PORT:-8080}:80"
     volumes:
       # Datenverzeichnis AUSSERHALB des Web-Roots (keine URL zeigt darauf).
       # Dasselbe benannte Volume wie bisher — der Inhalt (DB, Uploads,
