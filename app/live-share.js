@@ -26,6 +26,11 @@
   let wakeSentinel = null;    // Screen-Wake-Lock (Bildschirm bleibt an)
   let lastUpdateAt = null;    // Zeitpunkt des letzten erfolgreichen Pings
   let paused = false;         // Teilen pausiert (Sitzung aktiv, aber kein Senden)
+  // Eine auf dem KONTO aktive Sitzung, die NICHT dieses Gerät gestartet hat
+  // (erkannt per localStorage-Token). Dann NICHT automatisch mitsenden, sondern
+  // den Nutzer fragen (anzeigen/stoppen/übernehmen) — siehe Dashboard.
+  let foreignShare = null;    // {token, label, expiresAt} oder null
+  const MY_TOKEN_KEY = 'tlLiveMyToken'; // Token der von DIESEM Gerät gestarteten Sitzung
   let collapsed = true;       // Banner startet eingeklappt (platzsparend)
   const STALE_MS = 120000;    // ab 2 Min. ohne Update gilt die Position als alt
   // Wake-Info wird PRO Sitzung (Token) ausgeblendet, nicht für immer — bei
@@ -52,7 +57,7 @@
     return res.json().catch(() => ({}));
   }
 
-  function getState() { return { active: !!token, token, expiresAt, paused }; }
+  function getState() { return { active: !!token, token, expiresAt, paused, foreign: foreignShare }; }
   function emit() { const s = getState(); listeners.forEach(fn => { try { fn(s); } catch (e) {} }); }
 
   function remainingText() {
@@ -385,11 +390,16 @@
     geoProblem = null;
     lastUpdateAt = null;
     paused = false;
+    foreignShare = null;
+    try { localStorage.removeItem(MY_TOKEN_KEY); } catch (e) {}
     stopWatch();
     releaseWake();
     hideBanner();
     emit();
   }
+
+  // Eine auf dem Konto laufende Fremd-Sitzung vermerken (anderes Gerät).
+  function setForeign(s) { foreignShare = s || null; emit(); }
 
   // Wird die Seite wieder sichtbar, die Wake-Lock erneut anfordern
   // (das System hat sie beim Wechsel/Sperre freigegeben).
@@ -403,15 +413,33 @@
     getState,
     urlFor(tok) { return new URL('verfolgen.php?t=' + encodeURIComponent(tok), location.href).href; },
 
-    async start(label, ttl) {
-      const d = await api('start', { label, ttl });
-      if (d.ok) begin(d.token, d.expiresAt, false, d.uploadSecret);
+    // opts.replace=true: eine bereits laufende (evtl. fremde) Sitzung ersetzen.
+    async start(label, ttl, opts) {
+      const d = await api('start', { label, ttl, replace: (opts && opts.replace) ? 1 : undefined });
+      if (d.ok && d.existing) {        // läuft schon → Aufrufer fragt den Nutzer
+        setForeign(d.session);
+        return d;
+      }
+      if (d.ok) {
+        try { localStorage.setItem(MY_TOKEN_KEY, d.token); } catch (e) {}
+        foreignShare = null;
+        begin(d.token, d.expiresAt, false, d.uploadSecret);
+      }
       return d;
     },
 
     async stop() {
       if (token) { try { await api('stop', { token }); } catch (e) {} }
       onEnded();
+    },
+
+    // Eine FREMDE Sitzung (anderes Gerät) beenden, ohne hier zu teilen.
+    async stopForeign() {
+      let d = { ok: true };
+      if (foreignShare) { try { d = await api('stop', { token: foreignShare.token }); } catch (e) {} }
+      foreignShare = null;
+      emit();
+      return d;
     },
 
     async pause() {
@@ -442,9 +470,18 @@
     }
   };
 
-  // Beim Laden: läuft noch eine Sitzung? Dann Hinweis + Ortung fortsetzen.
+  // Beim Laden: läuft noch eine Sitzung? Hat SIE DIESES Gerät gestartet
+  // (Token im localStorage), Ortung fortsetzen. Sonst ist sie von einem anderen
+  // Gerät — dann NICHT mitsenden, sondern als „fremd" melden (Dashboard fragt).
   (async () => {
     const d = await api('status');
-    if (d && d.ok && d.share) begin(d.share.token, d.share.expiresAt, d.share.paused);
+    if (!(d && d.ok && d.share)) return;
+    let mine = null;
+    try { mine = localStorage.getItem(MY_TOKEN_KEY); } catch (e) {}
+    if (d.share.token === mine) {
+      begin(d.share.token, d.share.expiresAt, d.share.paused);
+    } else {
+      setForeign({ token: d.share.token, label: d.share.label, expiresAt: d.share.expiresAt });
+    }
   })();
 })();
