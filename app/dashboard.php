@@ -315,6 +315,12 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
   </div>
 </div>
 
+<footer style="max-width:820px;margin:0 auto 28px;padding:0 16px;text-align:center;font-size:12px;color:#99a2ad">
+  <a href="impressum.php" style="color:#99a2ad"><?= L('Impressum', 'Legal notice') ?></a> ·
+  <a href="datenschutz.php" style="color:#99a2ad"><?= L('Datenschutz', 'Privacy') ?></a> ·
+  <a href="serverregeln.php" style="color:#99a2ad"><?= L('Serverregeln', 'Server rules') ?></a>
+</footer>
+
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
 <?php if ($liveEnabled): ?>
 <script>window.TL_LIVE_CSRF = <?= json_encode($csrf) ?>;</script>

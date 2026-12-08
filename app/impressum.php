@@ -4,12 +4,15 @@
 // Ist nichts hinterlegt, erscheint die Platzhalter-Vorlage.
 declare(strict_types=1);
 $impressum = '';
+$loggedIn = false;
 try {
     require_once __DIR__ . '/api/bootstrap.php';
     $impressum = trim((string) tl_setting('impressum_html', ''));
+    $loggedIn = current_user_id() !== null; // für sinnvollen „Zurück"/Home-Link
 } catch (Throwable $e) {
     $impressum = ''; // DB/Config nicht verfügbar → Vorlage zeigen
 }
+$home = $loggedIn ? 'dashboard.php' : 'index.php';
 ?>
 <!DOCTYPE html>
 <html lang="de">
@@ -28,11 +31,14 @@ try {
   .todo{background:#fff7e6;border:1px solid #f0d9a8;border-radius:8px;padding:10px 12px;
         font-size:13px;color:#8a5a00;margin:0 0 18px}
   a{color:#2b6cb0}
+  .topbar{margin:0 0 10px}
+  .topbar a{font-weight:600;text-decoration:none}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="card">
+    <div class="topbar"><a href="<?= $home ?>" id="backLink">‹ Zurück</a></div>
     <h1>Impressum</h1>
 <?php if ($impressum !== ''): ?>
     <?= $impressum /* vom Admin gepflegt (vertrauenswürdig) */ ?>
@@ -61,8 +67,17 @@ try {
     <p>Kartendaten © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap-Mitwirkende</a> (ODbL).</p>
 <?php endif; ?>
 
-    <p style="margin-top:22px"><a href="datenschutz.php">Datenschutzerklärung</a> · <a href="index.php">Zur Anmeldung</a></p>
+    <p style="margin-top:22px"><a href="datenschutz.php">Datenschutzerklärung</a> ·
+    <a href="serverregeln.php">Serverregeln</a> ·
+    <a href="<?= $home ?>"><?= $loggedIn ? 'Zum Dashboard' : 'Zur Anmeldung' ?></a></p>
   </div>
 </div>
+<script>
+  // „Zurück" bevorzugt zur vorigen Seite (woher man kam); sonst zur
+  // kontextpassenden Startseite (Dashboard, wenn angemeldet, sonst Anmeldung).
+  document.getElementById('backLink').onclick = function (e) {
+    if (history.length > 1) { e.preventDefault(); history.back(); }
+  };
+</script>
 </body>
 </html>
