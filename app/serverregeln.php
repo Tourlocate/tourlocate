@@ -24,6 +24,8 @@ try {
 } catch (Throwable $e) {
     $regeln = ''; // DB/Config nicht verfügbar → Standard-Regelwerk zeigen
 }
+$loggedIn = current_user_id() !== null; // für sinnvollen „Zurück"/Home-Link
+$home = $loggedIn ? 'dashboard.php' : 'index.php';
 ?>
 <!DOCTYPE html>
 <html lang="<?= tl_lang() ?>">
@@ -48,6 +50,7 @@ try {
 <body>
 <div class="wrap">
   <div class="card">
+    <div style="margin:0 0 10px"><a href="<?= $home ?>" id="backLink" style="font-weight:600;text-decoration:none"><?= L('‹ Zurück', '‹ Back') ?></a></div>
     <div class="topbar">
       <h1 style="margin:0"><?= L('Serverregeln', 'Server rules') ?></h1>
       <span style="font-size:13px;color:#888"><?= tl_lang_switcher_links() ?></span>
@@ -108,8 +111,15 @@ try {
 
     <p style="margin-top:22px"><a href="impressum.php"><?= L('Impressum', 'Imprint') ?></a> ·
     <a href="datenschutz.php"><?= L('Datenschutzerklärung', 'Privacy policy') ?></a> ·
-    <a href="index.php"><?= L('Zur Anmeldung', 'To sign-in') ?></a></p>
+    <a href="<?= $home ?>"><?= $loggedIn ? L('Zum Dashboard', 'To the dashboard') : L('Zur Anmeldung', 'To sign-in') ?></a></p>
   </div>
 </div>
+<script>
+  // „Zurück" bevorzugt zur vorigen Seite (woher man kam); sonst zur
+  // kontextpassenden Startseite (Dashboard, wenn angemeldet, sonst Anmeldung).
+  document.getElementById('backLink').onclick = function (e) {
+    if (history.length > 1) { e.preventDefault(); history.back(); }
+  };
+</script>
 </body>
 </html>
