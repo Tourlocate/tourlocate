@@ -108,7 +108,7 @@ $canRegister = $regMode === 'open' || ($regMode === 'invite' && $inviteValid);
   <!-- Kostenlose, konten­lose Demo (statische Planer-App auf GitHub Pages). -->
   <div class="switch" id="demoLine"><a href="https://tourlocate.github.io/tourlocate/" target="_blank" rel="noopener"><?= L('Ohne Konto ausprobieren', 'Try it without an account') ?> →</a></div>
   <!-- Online-Dokumentation (Starlight auf GitHub Pages): Anleitung + Betrieb. -->
-  <div class="switch" id="docLine"><a href="https://tourlocate.github.io/docs/" target="_blank" rel="noopener"><?= L('Installieren &amp; selbst betreiben', 'Install &amp; self-host') ?> →</a></div>
+  <div class="switch" id="docLine"><a href="https://tourlocate.github.io/docs/" target="_blank" rel="noopener"><?= L('Auf eigenem Server einrichten', 'Set up on your own server') ?> →</a></div>
   <div id="forgotBox" style="display:none;margin-top:12px;border-top:1px solid #eef2f6;padding-top:12px">
     <label for="forgotEmail"><?= L('E-Mail für den Link zum Zurücksetzen', 'Email for the reset link') ?></label>
     <input id="forgotEmail" type="email" autocomplete="email">
