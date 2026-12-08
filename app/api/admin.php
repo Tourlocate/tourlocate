@@ -82,6 +82,7 @@ switch ($action) {
             'maxImages'        => tl_max_images_per_presentation(),
             'landingMode'      => tl_landing_mode(),
             'liveMaxHours'     => tl_live_max_hours(),
+            'liveLocation'     => tl_feature_live_location(),
         ]);
         break;
 
@@ -245,6 +246,16 @@ switch ($action) {
         tl_set_landing_mode($mode);
         tl_audit($aid, 'set_landing_mode', null, null, $mode);
         json_out(['ok' => true, 'landingMode' => tl_landing_mode()]);
+        break;
+
+    case 'setfeaturelive':
+        // Standort-Teilen (Live-Share) ein-/ausschalten. Ein per ENV/config.php
+        // gesetzter Wert hat Vorrang vor diesem app_settings-Wert (siehe
+        // tl_feature_live_location) — dann greift der Schalter hier nicht.
+        $on = ((int) ($input['on'] ?? 0)) === 1 ? '1' : '0';
+        tl_setting_set('feature_live_location', $on);
+        tl_audit($aid, 'set_feature_live_location', null, null, $on === '1' ? 'on' : 'off');
+        json_out(['ok' => true, 'liveLocation' => tl_feature_live_location()]);
         break;
 
     case 'setlivemax':

@@ -133,6 +133,16 @@ $csrf = csrf_token();
     <p class="note" style="margin-top:8px"><?= L('Betrifft nur das nackte „/". Die angemeldete App und die direkten Adressen (z. B. /app/) bleiben unverändert erreichbar.', 'Affects only the bare "/". The logged-in app and direct addresses (e.g. /app/) remain reachable unchanged.') ?></p>
   </div>
 
+  <h1 style="margin-top:26px"><?= L('Funktionen', 'Features') ?></h1>
+  <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:10px">
+    <label style="font-size:14px;display:flex;align-items:center;gap:8px">
+      <input type="checkbox" id="featLive" style="width:auto;margin:0;flex:none">
+      <span><?= L('Standort-Teilen (Live-Standort über einen Link) aktiv', 'Location sharing (live location via a link) enabled') ?></span>
+    </label>
+    <span id="featLiveSaved" style="font-size:12px;color:#1e7d34;margin-left:10px"></span>
+    <p class="note" style="margin-top:8px"><?= L('Aus = „Basisversion": das Teilen des eigenen Live-Standorts entfällt (die reine Standortanzeige auf der Karte bleibt). Ist der Wert per Server-Einstellung (ENV/config) festgelegt, greift dieser Schalter nicht.', 'Off = “basic version”: sharing your own live location is removed (showing your location on the map stays). If the value is set via server configuration (ENV/config), this toggle has no effect.') ?></p>
+  </div>
+
   <h1 style="margin-top:26px"><?= L('Nutzerverwaltung', 'User management') ?></h1>
   <div class="note"><?= L('Jeder Einblick in fremde Präsentationen und jede Verwaltungsaktion wird im Audit-Log protokolliert. Einsicht nur anlassbezogen vornehmen (z. B. bei einer Meldung wegen rechtswidriger Inhalte).', 'Every look into other users\' presentations and every administrative action is recorded in the audit log. Only inspect content when there is a specific reason (e.g. a report about unlawful content).') ?></div>
 
@@ -462,7 +472,19 @@ async function loadRegSettings() {
   document.getElementById('maxImages').value = s.maxImages;
   document.getElementById('landingMode').value = s.landingMode;
   document.getElementById('liveMaxHours').value = s.liveMaxHours;
+  document.getElementById('featLive').checked = !!s.liveLocation;
 }
+
+document.getElementById('featLive').onchange = async (e) => {
+  const saved = document.getElementById('featLiveSaved');
+  saved.style.color = '#1e7d34'; saved.textContent = '';
+  const s = await api('setfeaturelive', { on: e.target.checked ? 1 : 0 });
+  if (s.ok) {
+    e.target.checked = !!s.liveLocation;   // tatsächlichen Stand spiegeln (ENV/config kann vorgehen)
+    saved.textContent = T.saved;
+    setTimeout(() => saved.textContent = '', 1800);
+  } else { saved.style.color = '#c0392b'; saved.textContent = s.error || T.err; }
+};
 
 document.getElementById('liveMaxSave').onclick = async () => {
   const saved = document.getElementById('liveMaxSaved');

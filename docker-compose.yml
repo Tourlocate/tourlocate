@@ -76,6 +76,10 @@ services:
       TOURLOCATE_ADMIN_USERNAME: "${TOURLOCATE_ADMIN_USERNAME:-}"
       TOURLOCATE_ADMIN_EMAIL: "${TOURLOCATE_ADMIN_EMAIL:-}"
       TOURLOCATE_ADMIN_PASSWORD: "${TOURLOCATE_ADMIN_PASSWORD:-}"
+      # „Basisversion": das Live-Standort-TEILEN abschalten (die eigene
+      # Standortanzeige auf der Karte bleibt). Leer/„1" = an, „0" = aus. Wird
+      # hier gesetzt, hat das Vorrang vor dem Admin-Schalter.
+      TOURLOCATE_FEATURE_LIVE_LOCATION: "${TOURLOCATE_FEATURE_LIVE_LOCATION:-}"
 
     # --- Ressourcengrenzen: schützen den HOST, falls der Container
     #     unkontrolliert Ressourcen verbraucht (Speicherleck, Fork-Bombe,

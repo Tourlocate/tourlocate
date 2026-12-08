@@ -333,8 +333,10 @@ $csrf = csrf_token();
 
   <!-- Live-Standort-Hinweis: zeigt überall an, dass gerade geteilt wird,
        und hält die Ortung beim Seitenwechsel am Laufen -->
+<?php if (tl_feature_live_location()): ?>
   <script>window.TL_LIVE_CSRF = window.TL_EDITOR.csrf;</script>
   <script src="live-share.js"></script>
+<?php endif; ?>
 
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js" defer></script>
