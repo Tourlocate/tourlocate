@@ -114,8 +114,8 @@ if (tl_handle_lang_switch()) {
         '<strong>Delete last</strong> / <strong>Delete all</strong> remove stops.') ?></li>
     </ul>
     <p class="tip"><?= L(
-      'Im Editor einer Präsentation gilt: Änderungen erst mit <strong>Speichern</strong> sichern — „Nicht gespeichert" in der Kopfleiste erinnert daran.',
-      'In the editor of a presentation: changes are only saved with <strong>Save</strong> — “Not saved” in the header is a reminder.') ?></p>
+      'Im Editor einer Präsentation werden Änderungen <strong>automatisch gespeichert</strong> — die Kopfleiste zeigt „Nicht gespeichert" bzw. „Gespeichert ✓" als Status.',
+      'In a presentation\'s editor, changes are <strong>saved automatically</strong> — the header shows “Not saved” or “Saved ✓” as the status.') ?></p>
   </div>
 
   <div class="card" id="fotos">
