@@ -128,23 +128,11 @@ if (tl_handle_lang_switch()) {
         '<strong>Foto vom Standort aufnehmen:</strong> nimmt ein Foto mit der Kamera auf und legt die Station an deiner aktuellen Position an.',
         '<strong>Take photo at location:</strong> captures a photo with the camera and creates a stop at your current position.') ?></li>
       <li><?= L(
-        '<strong>Cloud-Ordner (automatisch):</strong> verbindet einen WebDAV-/Nextcloud-Ordner als Bildquelle. Als Passwort ein <em>App-Passwort</em> verwenden, nicht das Konto-Passwort — bei Nextcloud unter <em>Einstellungen → Sicherheit → „Neues App-Passwort erstellen"</em>. Du kannst pro Verbindung ein eigenes anlegen und einzeln widerrufen (bei 2-Faktor-Schutz ohnehin nötig). Mit <strong>„Testen"</strong> prüfst du Verbindung und Inhalt, mit <strong>„Jetzt abrufen"</strong> startest du den Import sofort.',
-        '<strong>Cloud folder (automatic):</strong> connects a WebDAV/Nextcloud folder as an image source. Use an <em>app password</em>, not your account password — in Nextcloud under <em>Settings → Security → “Create new app password”</em>. You can create a separate one per connection and revoke each individually (required anyway with two-factor protection). Use <strong>“Test”</strong> to check the connection and its content, and <strong>“Fetch now”</strong> to start the import immediately.') ?></li>
-    </ul>
-    <h3><?= L('So arbeitet der Cloud-Ordner', 'How the cloud folder works') ?></h3>
-    <ul>
+        '<strong>Cloud-Ordner (Nextcloud/WebDAV):</strong> ein verbundener Ordner ergänzt neue Fotos automatisch als Stationen. Das Einrichten ist unter <a href="#importexport">Import &amp; Export</a> beschrieben.',
+        '<strong>Cloud folder (Nextcloud/WebDAV):</strong> a connected folder adds new photos as stops automatically. Setup is described under <a href="#importexport">Import &amp; Export</a>.') ?></li>
       <li><?= L(
-        '<strong>Automatisch:</strong> Neue Fotos werden <strong>alle paar Minuten</strong> von selbst als Stationen ergänzt (Position aus den GPS-Daten, Reihenfolge nach Aufnahmedatum) — pro Lauf bis zu <strong>20 neue Bilder</strong>, ein großer Ordner wird also über mehrere Läufe nachgezogen. Du musst die Präsentation dafür nicht offen haben; beim nächsten Öffnen sind die neuen Stationen da.',
-        '<strong>Automatic:</strong> new photos are added as stops by themselves <strong>every few minutes</strong> (position from the GPS data, order by capture date) — up to <strong>20 new images</strong> per run, so a large folder is pulled in over several runs. You don’t need to keep the presentation open; the new stops are there the next time you open it.') ?></li>
-      <li><?= L(
-        '<strong>Jeder Cloud-Ordner-Import nur einmal:</strong> Ein Foto wird genau einmal als Station übernommen. Löschst du diese Station wieder, bleibt sie gelöscht — weder der automatische Abruf noch <strong>„Jetzt abrufen"</strong> holen sie zurück (sonst kämen einmal entfernte Fotos ständig wieder). Willst du ein gelöschtes Cloud-Foto erneut, nutze <strong>„Fotos importieren"</strong> — oder, zum Einrichten/Testen, den Knopf <strong>„Gelöschte erneut einlesen"</strong> im Cloud-Ordner-Bereich.',
-        '<strong>Each cloud-folder import only once:</strong> a photo is taken in as a stop exactly once. If you delete that stop again, it stays deleted — neither the automatic fetch nor <strong>“Fetch now”</strong> brings it back (otherwise removed photos would keep reappearing). To re-add a deleted cloud photo, use <strong>“Import photos”</strong> — or, for setup/testing, the <strong>“Re-read deleted”</strong> button in the cloud-folder section.') ?></li>
-      <li><?= L(
-        '<strong>Nur GPS-Fotos, nur JPEG:</strong> Bilder ohne GPS-Daten werden übersprungen; HEIC kann nur der direkte Weg „Fotos importieren". <strong>Unterordner</strong> werden nicht durchsucht.',
-        '<strong>GPS photos only, JPEG only:</strong> images without GPS data are skipped; HEIC works only via the direct “Import photos” path. <strong>Subfolders</strong> are not searched.') ?></li>
-      <li><?= L(
-        '<strong>Grenzen:</strong> bis zu <strong>30 MB pro Datei</strong> und <strong>500 Bilder pro Präsentation</strong>. Jedes Bild wird auf etwa 200 KB verkleinert.',
-        '<strong>Limits:</strong> up to <strong>30 MB per file</strong> and <strong>500 images per presentation</strong>. Each image is reduced to about 200 KB.') ?></li>
+        '<strong>Grenzen:</strong> bis zu <strong>30 MB pro Datei</strong> und <strong>500 Bilder pro Präsentation</strong> — unabhängig davon, wie die Fotos hinzukommen (direkt, Import oder Cloud-Ordner). Jedes Bild wird auf etwa 200 KB verkleinert.',
+        '<strong>Limits:</strong> up to <strong>30 MB per file</strong> and <strong>500 images per presentation</strong> — regardless of how the photos are added (directly, import or cloud folder). Each image is reduced to about 200 KB.') ?></li>
     </ul>
     <p class="tip"><?= L(
       'Die <strong>Bildqualität</strong> (Einstellungen) bestimmt, wie stark Bilder beim direkten Einfügen verkleinert werden; Cloud-Importe werden immer auf ~200 KB gebracht.',
@@ -182,6 +170,24 @@ if (tl_handle_lang_switch()) {
       <li><?= L(
         '<strong>GPX:</strong> übernimmt Wegpunkte als Stationen und eine enthaltene Aufzeichnung als Strecke (z. B. aus Komoot oder einer Sport-Uhr).',
         '<strong>GPX:</strong> takes waypoints as stops and any included recording as a track (e.g. from Komoot or a sports watch).') ?></li>
+    </ul>
+    <h3><?= L('Cloud-Ordner (Nextcloud/WebDAV)', 'Cloud folder (Nextcloud/WebDAV)') ?></h3>
+    <p><?= L(
+      'Ein verbundener Cloud-Ordner ist eine laufende Bildquelle: Fotos darin werden fortlaufend als Stationen ergänzt — anders als die einmaligen Datei-Importe oben.',
+      'A connected cloud folder is a continuous image source: photos in it are added as stops over time — unlike the one-off file imports above.') ?></p>
+    <ul>
+      <li><?= L(
+        '<strong>Einrichten:</strong> verbindet einen WebDAV-/Nextcloud-Ordner als Bildquelle. Als Passwort ein <em>App-Passwort</em> verwenden, nicht das Konto-Passwort — bei Nextcloud unter <em>Einstellungen → Sicherheit → „Neues App-Passwort erstellen"</em>. Du kannst pro Verbindung ein eigenes anlegen und einzeln widerrufen (bei 2-Faktor-Schutz ohnehin nötig). Mit <strong>„Testen"</strong> prüfst du Verbindung und Inhalt, mit <strong>„Jetzt abrufen"</strong> startest du den Import sofort.',
+        '<strong>Set up:</strong> connects a WebDAV/Nextcloud folder as an image source. Use an <em>app password</em>, not your account password — in Nextcloud under <em>Settings → Security → “Create new app password”</em>. You can create a separate one per connection and revoke each individually (required anyway with two-factor protection). Use <strong>“Test”</strong> to check the connection and its content, and <strong>“Fetch now”</strong> to start the import immediately.') ?></li>
+      <li><?= L(
+        '<strong>Automatisch:</strong> Neue Fotos werden <strong>alle paar Minuten</strong> von selbst als Stationen ergänzt (Position aus den GPS-Daten, Reihenfolge nach Aufnahmedatum) — pro Lauf bis zu <strong>20 neue Bilder</strong>, ein großer Ordner wird also über mehrere Läufe nachgezogen. Du musst die Präsentation dafür nicht offen haben; beim nächsten Öffnen sind die neuen Stationen da.',
+        '<strong>Automatic:</strong> new photos are added as stops by themselves <strong>every few minutes</strong> (position from the GPS data, order by capture date) — up to <strong>20 new images</strong> per run, so a large folder is pulled in over several runs. You don’t need to keep the presentation open; the new stops are there the next time you open it.') ?></li>
+      <li><?= L(
+        '<strong>Jeder Cloud-Ordner-Import nur einmal:</strong> Ein Foto wird genau einmal als Station übernommen. Löschst du diese Station wieder, bleibt sie gelöscht — weder der automatische Abruf noch <strong>„Jetzt abrufen"</strong> holen sie zurück (sonst kämen einmal entfernte Fotos ständig wieder). Willst du ein gelöschtes Cloud-Foto erneut, nutze <strong>„Fotos importieren"</strong> — oder, zum Einrichten/Testen, den Knopf <strong>„Gelöschte erneut einlesen"</strong> im Cloud-Ordner-Bereich.',
+        '<strong>Each cloud-folder import only once:</strong> a photo is taken in as a stop exactly once. If you delete that stop again, it stays deleted — neither the automatic fetch nor <strong>“Fetch now”</strong> brings it back (otherwise removed photos would keep reappearing). To re-add a deleted cloud photo, use <strong>“Import photos”</strong> — or, for setup/testing, the <strong>“Re-read deleted”</strong> button in the cloud-folder section.') ?></li>
+      <li><?= L(
+        '<strong>Nur GPS-Fotos, nur JPEG:</strong> Bilder ohne GPS-Daten werden übersprungen; HEIC kann nur der direkte Weg „Fotos importieren". <strong>Unterordner</strong> werden nicht durchsucht.',
+        '<strong>GPS photos only, JPEG only:</strong> images without GPS data are skipped; HEIC works only via the direct “Import photos” path. <strong>Subfolders</strong> are not searched.') ?></li>
     </ul>
     <h3><?= L('Export', 'Export') ?></h3>
     <ul>
