@@ -138,7 +138,9 @@ $locale = tl_lang() === 'en' ? 'en-GB' : 'de-DE';
   #bar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff;border-bottom:1px solid #e2e8f0}
   #bar img{width:26px;height:26px;border-radius:50%}
   #bar strong{font-size:16px}
-  #map{height:calc(100vh - 45px)}
+  /* dvh = sichtbare Viewporthöhe (ohne mobile Browserleiste); vh als Fallback,
+     sonst ragt der untere Kartenrand (und die Steuerelemente) hinter die Leiste. */
+  #map{height:calc(100vh - 45px);height:calc(100dvh - 45px)}
   .poi-num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#2b6cb0;
            color:#fff;font-weight:700;font-size:13px;border:2px solid #fff;box-shadow:0 0 4px rgba(0,0,0,.3)}
   .tl-card{font:12px/1.3 system-ui,sans-serif;display:flex;flex-direction:column;gap:6px}
@@ -224,7 +226,12 @@ $locale = tl_lang() === 'en' ? 'en-GB' : 'de-DE';
     map.on('locationerror', function(){ if(!active) return; stop();
       alert(T.locError); });
     var ctrl=L.control({position:'bottomright'});
-    ctrl.onAdd=function(){ var d=L.DomUtil.create('div','leaflet-bar'); d.appendChild(btn); L.DomEvent.disableClickPropagation(d); return d; };
+    ctrl.onAdd=function(){ var d=L.DomUtil.create('div','leaflet-bar'); d.appendChild(btn);
+      // Etwas höher und mit Rand-Abstand, damit der Knopf auf Handys nicht
+      // hinter Browserleiste / iOS-Home-Indikator rutscht (Safe-Area beachten).
+      d.style.marginBottom='calc(16px + env(safe-area-inset-bottom, 0px))';
+      d.style.marginRight='12px';
+      L.DomEvent.disableClickPropagation(d); return d; };
     ctrl.addTo(map);
   })();
 
