@@ -76,6 +76,13 @@ try {
     Hinweisen auf rechtswidrige Inhalte. Jeder dieser Zugriffe wird intern
     protokolliert (Audit-Log). Eine anlasslose Durchsicht privater Inhalte findet
     nicht statt.</p>
+    <p>Der Betreiber kann sich <strong>nicht unbemerkt als ein Nutzerkonto anmelden</strong> —
+    es gibt keine „Impersonate"-/Identitätsübernahme-Funktion. Ein Einblick ist nur über die
+    ausdrücklich dafür vorgesehenen, protokollierten Moderationsansichten möglich, nicht aus
+    der Sicht des Nutzerkontos selbst.</p>
+    <p>Zur Transparenz sieht jeder Nutzer im Dashboard den <strong>Zeitpunkt seiner vorherigen
+    Anmeldung</strong>. Ein unerwarteter Zeitpunkt deutet auf einen fremden Zugriff hin und ist
+    ein Anlass, das Passwort zu ändern und die Zwei-Faktor-Authentifizierung zu aktivieren.</p>
 
     <h2>Externe Dienste</h2>
     <ul>
