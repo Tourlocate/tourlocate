@@ -363,4 +363,7 @@ return [
     'Funktionen' => 'Fonctions',
     'Standort-Teilen (Live-Standort über einen Link) aktiv' => 'Partage de position (position en temps réel via un lien) activé',
     'Aus = „Basisversion": das Teilen des eigenen Live-Standorts entfällt (die reine Standortanzeige auf der Karte bleibt). Ist der Wert per Server-Einstellung (ENV/config) festgelegt, greift dieser Schalter nicht.' => 'Désactivé = « version de base » : le partage de sa propre position en temps réel disparaît (l’affichage de la position sur la carte reste). Si la valeur est définie par la configuration du serveur (ENV/config), ce commutateur n’a pas d’effet.',
+    'Auf einem anderen Gerät geändert' => 'Modifié sur un autre appareil',
+    'Neu laden' => 'Recharger',
+    'Meine Version speichern' => 'Enregistrer ma version',
 ];
