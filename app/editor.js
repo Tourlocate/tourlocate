@@ -14,6 +14,13 @@ import { fileToTargetJpeg, dataURLToBytes } from '../js/map-utils.js';
 // Speichern/Übernehmen angelegt und die id dann hier eingetragen.
 let pid = window.TL_EDITOR.pid;
 const { csrf, isNew } = window.TL_EDITOR;
+
+// Optimistische Sperre: beim Laden erhaltene Versionsmarke (updated_at). Beim
+// Speichern mitgeschickt; stimmt sie serverseitig nicht mehr, wurde die
+// Präsentation auf einem anderen Gerät geändert → Konflikt statt stillem
+// Überschreiben. `conflict` pausiert das Autosave, bis der Nutzer entscheidet.
+let baseUpdatedAt = null;
+let conflict = false;
 const T = window.TL_EDITOR.t;            // dynamische Meldungen (de/en, aus editor.php)
 const LOCALE = window.TL_EDITOR.locale;  // 'de-DE' | 'en-GB' für Datums-/Zeitformate
 const $ = id => document.getElementById(id);
@@ -78,6 +85,8 @@ async function loadPresentation(map) {
   }));
   renumberAndRoute(map);
   if (pois.length) fitToMarkers(map);
+  baseUpdatedAt = P.updated_at || null;
+  conflict = false;
   markSaved();
 }
 
@@ -107,6 +116,7 @@ async function save(map) {
     // "Route" die echte Strecke zeigt (ohne dort neu routen zu müssen).
     // track = importierte Aufzeichnung (für den Track-Modus, editierbar).
     data: { pois, route: map.state.routeCoords || [], track: map.state.track || null, allowDownload: getSetting('imgDownload') === 'on' },
+    base_updated_at: baseUpdatedAt,
     csrf
   };
   const res = await fetch('api/presentations.php?action=save', {
@@ -115,8 +125,34 @@ async function save(map) {
     body: JSON.stringify(body)
   });
   const data = await res.json().catch(() => ({}));
-  if (data.ok) { markSaved(); document.title = 'Tourlocate — ' + data.title; }
-  else setStatus(data.error || T.saveFail, true);
+  if (data.ok) {
+    if (data.updated_at) baseUpdatedAt = data.updated_at;
+    conflict = false;
+    markSaved();
+    document.title = 'Tourlocate — ' + data.title;
+  } else if (res.status === 409 || data.conflict) {
+    showConflict(data.updated_at);
+  } else {
+    setStatus(data.error || T.saveFail, true);
+  }
+}
+
+// Konflikt: auf einem anderen Gerät geändert. Autosave pausieren und dem Nutzer
+// die Wahl lassen — neu laden (hiesige Änderungen verwerfen) oder die eigene
+// Version trotzdem speichern (überschreibt den anderen Stand).
+function showConflict(serverUpdatedAt) {
+  conflict = true;
+  if (serverUpdatedAt) baseUpdatedAt = serverUpdatedAt; // für „trotzdem speichern"
+  const el = $('saveStatus');
+  if (!el) return;
+  el.style.color = '#c0392b';
+  el.innerHTML = '⚠ ' + T.conflict +
+    ' — <a href="#" id="tlReload" style="color:#2b6cb0">' + T.reload + '</a>' +
+    ' · <a href="#" id="tlForce" style="color:#2b6cb0">' + T.forceSave + '</a>';
+  const rl = document.getElementById('tlReload');
+  if (rl) rl.onclick = (e) => { e.preventDefault(); location.reload(); };
+  const fl = document.getElementById('tlForce');
+  if (fl) fl.onclick = (e) => { e.preventDefault(); conflict = false; save(mapRef); };
 }
 
 // ---- „Neu": Übernahme aus der freien Karte --------------------------
@@ -224,11 +260,11 @@ function setStatus(text, isError = false) {
   el.textContent = text;
   el.style.color = isError ? '#c0392b' : '#4a5568';
 }
-function markDirty() { dirty = true; changeSeq++; setStatus(T.notSaved); scheduleSave(); }
+function markDirty() { dirty = true; changeSeq++; if (conflict) { showConflict(); return; } setStatus(T.notSaved); scheduleSave(); }
 function markSaved() { dirty = false; loaded = true; setStatus(T.saved); }
 
 function scheduleSave() {
-  if (!loaded) return;                 // während des initialen Aufbaus nicht speichern
+  if (!loaded || conflict) return;     // nicht während des Aufbaus / bei offenem Konflikt
   clearTimeout(saveTimer);
   saveTimer = setTimeout(runAutosave, 800);
 }

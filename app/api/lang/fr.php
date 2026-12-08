@@ -368,4 +368,7 @@ return [
     'Standort des anderen Geräts anzeigen' => 'Afficher la position de l’autre appareil',
     'Freigabe des anderen Geräts beenden' => 'Arrêter le partage de l’autre appareil',
     'Stattdessen dieses Gerät teilen' => 'Partager cet appareil à la place',
+    'Auf einem anderen Gerät geändert' => 'Modifié sur un autre appareil',
+    'Neu laden' => 'Recharger',
+    'Meine Version speichern' => 'Enregistrer ma version',
 ];
