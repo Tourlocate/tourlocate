@@ -14,6 +14,7 @@ $st->execute([$uid]);
 $me = $st->fetch();
 $email = (string) ($me['email'] ?? '');
 $username = (string) ($me['username'] ?? '');
+$liveEnabled = tl_feature_live_location(); // Standort-Teilen-UI nur zeigen, wenn aktiv
 $isAdmin = (int) ($me['is_admin'] ?? 0) === 1;
 $isDpo = (int) ($me['is_dpo'] ?? 0) === 1;
 $prevLogin = (string) ($me['prev_login_at'] ?? ''); // Zeitpunkt der vorigen Anmeldung (ISO/UTC), '' bei Erstanmeldung
@@ -153,6 +154,7 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
   <div class="list" id="list"></div>
   <div class="msg" id="msg"></div>
 
+<?php if ($liveEnabled): ?>
   <h1 style="margin-top:34px;font-size:18px"><?= L('Live-Standort teilen', 'Share live location') ?></h1>
   <div class="card" style="display:block" id="liveCard">
     <!-- Inaktiv: Sitzung starten -->
@@ -197,6 +199,7 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
     </div>
     <div class="msg" id="liveMsg"></div>
   </div>
+<?php endif; ?>
 
   <h1 style="margin-top:34px;font-size:18px"><?= L('Sicherheit', 'Security') ?></h1>
 
@@ -300,8 +303,10 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
+<?php if ($liveEnabled): ?>
 <script>window.TL_LIVE_CSRF = <?= json_encode($csrf) ?>;</script>
 <script src="live-share.js"></script>
+<?php endif; ?>
 <script>
 const CSRF = <?= json_encode($csrf) ?>;
 const IS_ADMIN = <?= $isAdmin ? 'true' : 'false' ?>;
@@ -609,6 +614,7 @@ document.getElementById('deleteConfirmBtn').onclick = async () => {
   else { m.textContent = d.error || T.error; }
 };
 
+<?php if ($liveEnabled): ?>
 // ==================== Live-Standort teilen ====================
 // watchPosition/Ping/Hinweis-Banner/Fortsetzen liegen im gemeinsamen
 // Motor live-share.js (window.TLLiveShare). Hier nur die Dashboard-UI.
@@ -705,6 +711,7 @@ document.getElementById('livePreviewBtn').onclick = () => {
     location.href = url;
   }
 };
+<?php endif; ?>
 
 // Start-Ansicht-Auswahl: speichern/laden (localStorage, pro Gerät).
 (function(){

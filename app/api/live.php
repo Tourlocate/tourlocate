@@ -18,6 +18,13 @@ require_once __DIR__ . '/ratelimit.php';
 
 $action = $_GET['action'] ?? '';
 
+// Feature-Schalter: ist das Standort-Teilen deaktiviert, werden NEUE Freigaben
+// und Positions-Updates abgelehnt. stop/status/read bleiben erreichbar, damit
+// eine evtl. noch laufende Sitzung sauber beendet werden kann.
+if (!tl_feature_live_location() && in_array($action, ['start', 'ping', 'push'], true)) {
+    json_error('Das Standort-Teilen ist auf dieser Instanz deaktiviert.', 403);
+}
+
 // Erlaubte Ablaufzeiten in Minuten (15 min / 1 h / 8 h)
 const TL_LIVE_TTLS = [15, 60, 480];
 

@@ -354,4 +354,7 @@ return [
     'Dein Konto hat noch keinen Benutzernamen. Mit einem Namen kannst du dich künftig per Name ODER E-Mail anmelden.' => 'Tu cuenta aún no tiene nombre de usuario. Con un nombre podrás iniciar sesión con el nombre O el correo electrónico.',
     'Benutzername (3–30 Zeichen)' => 'Nombre de usuario (3–30 caracteres)',
     'Benutzername speichern' => 'Guardar el nombre de usuario',
+    'Funktionen' => 'Funciones',
+    'Standort-Teilen (Live-Standort über einen Link) aktiv' => 'Compartir ubicación (ubicación en tiempo real mediante un enlace) activado',
+    'Aus = „Basisversion": das Teilen des eigenen Live-Standorts entfällt (die reine Standortanzeige auf der Karte bleibt). Ist der Wert per Server-Einstellung (ENV/config) festgelegt, greift dieser Schalter nicht.' => 'Desactivado = «versión básica»: se elimina compartir la propia ubicación en tiempo real (la mera visualización de la ubicación en el mapa permanece). Si el valor se define por la configuración del servidor (ENV/config), este interruptor no tiene efecto.',
 ];

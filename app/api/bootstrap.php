@@ -510,6 +510,32 @@ function tl_live_max_hours(): int
     return max(1, min(168, (int) $v));
 }
 
+// Feature-Schalter: ist das Standort-TEILEN (Live-Share über einen Link) aktiv?
+// Quelle: app_settings('feature_live_location') → config.php → ENV
+// TOURLOCATE_FEATURE_LIVE_LOCATION. Default AN. Betrifft NUR das Teilen des
+// eigenen Live-Standorts — die reine Standortanzeige auf der eigenen Karte
+// (blauer Punkt) bleibt immer verfügbar. „Basisversion" = Schalter AUS.
+function tl_feature_live_location(): bool
+{
+    $isOff = static function (string $v): bool {
+        $v = strtolower(trim($v));
+        return $v === '0' || $v === 'false' || $v === 'off' || $v === 'no';
+    };
+    $s = tl_setting('feature_live_location', null);
+    if ($s !== null && $s !== '') {
+        return !$isOff($s);
+    }
+    $cfg = tl_config();
+    if (isset($cfg['feature_live_location']) && $cfg['feature_live_location'] !== '') {
+        return !$isOff((string) $cfg['feature_live_location']);
+    }
+    $env = getenv('TOURLOCATE_FEATURE_LIVE_LOCATION');
+    if ($env !== false && $env !== '') {
+        return !$isOff((string) $env);
+    }
+    return true;
+}
+
 // Verzeichnis rekursiv löschen (für Konto-/Inhaltslöschung). Robust gegen
 // fehlende Pfade; nutzt kein Shell-Kommando (disable_functions-kompatibel).
 function tl_rrmdir(string $dir): void
