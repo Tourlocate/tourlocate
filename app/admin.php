@@ -54,6 +54,21 @@ $csrf = csrf_token();
            background:#2b6cb0;color:#fff;font-weight:700;font-size:13px;border:2px solid #fff;
            box-shadow:0 0 4px rgba(0,0,0,.3)}
   a.plain{color:#2b6cb0}
+  /* Einklappbare Abschnitte: die Zusammenfassung ersetzt die alten h1/h2. */
+  details.sec{margin:16px 0 0}
+  details.sec>summary{list-style:none;cursor:pointer;font-size:17px;font-weight:600;color:#1a1a1a;
+    display:flex;align-items:center;gap:8px;user-select:none;padding:8px 0}
+  details.sec>summary::-webkit-details-marker{display:none}
+  details.sec>summary::before{content:"\25B8";color:#8a97a8;font-size:13px;transition:transform .15s;flex:none}
+  details.sec[open]>summary::before{transform:rotate(90deg)}
+  details.sec>summary:hover{color:#2b6cb0}
+  details.sec .count{font-size:12px;font-weight:600;color:#667;background:#eef2f6;
+    border-radius:20px;padding:1px 9px}
+  details.sec .count.alert{background:#fdecea;color:#c0392b}
+  details.sec .count:empty{display:none}
+  /* Untergeordnete Einstellungs-Blöcke tragen kleinere Überschriften. */
+  details.sec h3{font-size:15px;margin:0 0 4px}
+  details.sec h3:not(:first-child){margin-top:22px}
 </style>
 </head>
 <body>
@@ -69,7 +84,10 @@ $csrf = csrf_token();
 </div>
 
 <div class="wrap">
-  <h1><?= L('Registrierung &amp; Zugang', 'Registration &amp; access') ?></h1>
+  <details class="sec">
+  <summary><?= L('Einstellungen', 'Settings') ?></summary>
+
+  <h3><?= L('Registrierung &amp; Zugang', 'Registration &amp; access') ?></h3>
   <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:10px">
     <label style="font-size:14px"><?= L('Wer darf sich registrieren?', 'Who may register?') ?>
       <select id="regMode" style="margin-left:8px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit">
@@ -102,7 +120,7 @@ $csrf = csrf_token();
     </div>
   </div>
 
-  <h1 style="margin-top:26px"><?= L('Grenzen', 'Limits') ?></h1>
+  <h3><?= L('Grenzen', 'Limits') ?></h3>
   <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:10px">
     <label style="font-size:14px"><?= L('Maximale Fotos pro Präsentation', 'Maximum photos per presentation') ?>
       <input id="maxImages" type="number" min="1" max="100000" style="margin-left:8px;width:100px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit">
@@ -121,7 +139,7 @@ $csrf = csrf_token();
     </div>
   </div>
 
-  <h1 style="margin-top:26px"><?= L('Startseite', 'Landing page') ?></h1>
+  <h3><?= L('Startseite', 'Landing page') ?></h3>
   <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:10px">
     <label style="font-size:14px"><?= L('Was sehen Besucher unter der nackten Adresse („/")?', 'What do visitors see at the bare address ("/")?') ?>
       <select id="landingMode" style="margin-left:8px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit">
@@ -133,7 +151,7 @@ $csrf = csrf_token();
     <p class="note" style="margin-top:8px"><?= L('Betrifft nur das nackte „/". Die angemeldete App und die direkten Adressen (z. B. /app/) bleiben unverändert erreichbar.', 'Affects only the bare "/". The logged-in app and direct addresses (e.g. /app/) remain reachable unchanged.') ?></p>
   </div>
 
-  <h1 style="margin-top:26px"><?= L('Funktionen', 'Features') ?></h1>
+  <h3><?= L('Funktionen', 'Features') ?></h3>
   <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:10px">
     <label style="font-size:14px;display:flex;align-items:center;gap:8px">
       <input type="checkbox" id="featLive" style="width:auto;margin:0;flex:none">
@@ -143,7 +161,10 @@ $csrf = csrf_token();
     <p class="note" style="margin-top:8px"><?= L('Aus = „Basisversion": das Teilen des eigenen Live-Standorts entfällt (die reine Standortanzeige auf der Karte bleibt). Ist der Wert per Server-Einstellung (ENV/config) festgelegt, greift dieser Schalter nicht.', 'Off = “basic version”: sharing your own live location is removed (showing your location on the map stays). If the value is set via server configuration (ENV/config), this toggle has no effect.') ?></p>
   </div>
 
-  <h1 style="margin-top:26px"><?= L('Nutzerverwaltung', 'User management') ?></h1>
+  </details>
+
+  <details class="sec" open>
+  <summary><?= L('Nutzerverwaltung', 'User management') ?> <span class="count" id="usersCount"></span></summary>
   <div class="note"><?= L('Jeder Einblick in fremde Präsentationen und jede Verwaltungsaktion wird im Audit-Log protokolliert. Einsicht nur anlassbezogen vornehmen (z. B. bei einer Meldung wegen rechtswidriger Inhalte).', 'Every look into other users\' presentations and every administrative action is recorded in the audit log. Only inspect content when there is a specific reason (e.g. a report about unlawful content).') ?></div>
 
   <table id="usersTable">
@@ -160,20 +181,26 @@ $csrf = csrf_token();
     </table>
     <div id="viewMap"></div>
   </div>
+  </details>
 
-  <h2><?= L('Meldungen (Inhalt melden)', 'Reports (report content)') ?></h2>
+  <details class="sec" open>
+  <summary><?= L('Meldungen (Inhalt melden)', 'Reports (report content)') ?> <span class="count" id="reportsCount"></span></summary>
   <table id="reportsTable">
     <thead><tr><th><?= L('Zeit', 'Time') ?></th><th><?= L('Präsentation', 'Presentation') ?></th><th><?= L('Kategorie', 'Category') ?></th><th><?= L('Begründung', 'Reason') ?></th><th><?= L('Melder', 'Reporter') ?></th><th><?= L('Status', 'Status') ?></th><th><?= L('Aktionen', 'Actions') ?></th></tr></thead>
     <tbody></tbody>
   </table>
+  </details>
 
-  <h2><?= L('Audit-Log (letzte 200 Einträge)', 'Audit log (last 200 entries)') ?></h2>
+  <details class="sec">
+  <summary><?= L('Audit-Log (letzte 200 Einträge)', 'Audit log (last 200 entries)') ?> <span class="count" id="auditCount"></span></summary>
   <table id="auditTable">
     <thead><tr><th><?= L('Zeit', 'Time') ?></th><th><?= L('Admin', 'Admin') ?></th><th><?= L('Aktion', 'Action') ?></th><th><?= L('Nutzer', 'User') ?></th><th><?= L('Präs.', 'Pres.') ?></th><th><?= L('Detail', 'Detail') ?></th></tr></thead>
     <tbody></tbody>
   </table>
+  </details>
 
-  <h2 style="margin-top:28px"><?= L('E-Mail-Versand (SMTP)', 'Email delivery (SMTP)') ?></h2>
+  <details class="sec">
+  <summary><?= L('E-Mail-Versand (SMTP)', 'Email delivery (SMTP)') ?></summary>
   <p style="font-size:13px;color:#667;margin:0 0 10px"><?= L('Für „Passwort vergessen". Wird in der Datenbank gespeichert (Passwort verschlüsselt) und bleibt bei einem Neu-Deploy erhalten. Empfehlung: ein SMTP-Relay / Transaktions-Mail-Dienst (gute Zustellbarkeit, nicht direkt von der Server-IP). Diese Werte haben Vorrang vor Umgebungsvariablen / config.php.', 'For "forgot password". Stored in the database (password encrypted) and preserved across redeploys. Recommended: an SMTP relay / transactional mail service (good deliverability, not directly from the server IP). These values take precedence over environment variables / config.php.') ?></p>
   <style>
     #mailForm{display:grid;grid-template-columns:150px 1fr;gap:8px 10px;max-width:540px;align-items:center;font-size:13px}
@@ -201,8 +228,10 @@ $csrf = csrf_token();
     <label style="font-size:12px;color:#667"><input type="checkbox" id="mClearPass"> <?= L('Passwort löschen', 'Delete password') ?></label>
     <span id="mailMsg" style="font-size:13px"></span>
   </div>
+  </details>
 
-  <h2 style="margin-top:28px"><?= L('Rechtstexte (Impressum, Datenschutz &amp; Serverregeln)', 'Legal texts (imprint, privacy &amp; server rules)') ?></h2>
+  <details class="sec">
+  <summary><?= L('Rechtstexte (Impressum, Datenschutz &amp; Serverregeln)', 'Legal texts (imprint, privacy &amp; server rules)') ?></summary>
   <p style="font-size:13px;color:#667;margin:0 0 10px"><?= L('Diese Texte werden in der Datenbank gespeichert und bleiben bei einem Neu-Deploy erhalten. HTML ist erlaubt (z. B. &lt;h2&gt;, &lt;p&gt;, &lt;a&gt;, &lt;ul&gt;/&lt;li&gt;). Leer lassen zeigt wieder die Platzhalter-Vorlage (bei den Serverregeln: das eingebaute Standard-Regelwerk). Die Überschrift und die Fußzeilen-Links setzt die Seite selbst.', 'These texts are stored in the database and preserved across redeploys. HTML is allowed (e.g. &lt;h2&gt;, &lt;p&gt;, &lt;a&gt;, &lt;ul&gt;/&lt;li&gt;). Leaving a field empty shows the placeholder template again (for the server rules: the built-in default ruleset). The page itself sets the heading and footer links.') ?></p>
   <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px">
     <label style="font-size:13px;font-weight:600"><?= L('Impressum', 'Imprint') ?> (<a href="impressum.php" target="_blank" rel="noopener"><?= L('ansehen', 'view') ?></a>)</label>
@@ -220,6 +249,7 @@ $csrf = csrf_token();
     <button id="legalSaveBtn"><?= L('Rechtstexte speichern', 'Save legal texts') ?></button>
     <span id="legalSaved" style="font-size:12px;color:#1e7d34"></span>
   </div>
+  </details>
 
   <div class="msg" id="msg"></div>
 </div>
@@ -329,6 +359,7 @@ async function loadUsers() {
         <button class="danger" data-act="del">${T.btnDelete}</button>`}
       </td>
     </tr>`).join('');
+  document.getElementById('usersCount').textContent = d.users.length;
 }
 
 document.querySelector('#usersTable tbody').addEventListener('click', async e => {
@@ -415,6 +446,7 @@ async function loadAudit() {
     <tr><td>${fmt(a.created_at)}</td><td>${esc(a.admin_email)}</td><td>${esc(a.action)}</td>
     <td>${a.target_user_id??''}</td><td>${a.target_pres_id??''}</td><td>${esc(a.detail)}</td></tr>`).join('')
     || `<tr><td colspan="6">${T.auditEmpty}</td></tr>`;
+  document.getElementById('auditCount').textContent = d.audit.length;
 }
 
 async function loadReports() {
@@ -434,6 +466,10 @@ async function loadReports() {
         ${r.status === 'open' ? `<button data-close="${r.id}">${T.btnResolve}</button>` : ''}
       </td>
     </tr>`).join('') || `<tr><td colspan="7">${T.reportsEmpty}</td></tr>`;
+  const open = d.reports.filter(r => r.status === 'open').length;
+  const rc = document.getElementById('reportsCount');
+  rc.textContent = open > 0 ? `${open} ${T.reportOpen}` : d.reports.length;
+  rc.classList.toggle('alert', open > 0);
 }
 
 document.querySelector('#reportsTable tbody').addEventListener('click', async e => {
