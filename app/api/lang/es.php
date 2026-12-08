@@ -357,4 +357,9 @@ return [
     'Funktionen' => 'Funciones',
     'Standort-Teilen (Live-Standort über einen Link) aktiv' => 'Compartir ubicación (ubicación en tiempo real mediante un enlace) activado',
     'Aus = „Basisversion": das Teilen des eigenen Live-Standorts entfällt (die reine Standortanzeige auf der Karte bleibt). Ist der Wert per Server-Einstellung (ENV/config) festgelegt, greift dieser Schalter nicht.' => 'Desactivado = «versión básica»: se elimina compartir la propia ubicación en tiempo real (la mera visualización de la ubicación en el mapa permanece). Si el valor se define por la configuración del servidor (ENV/config), este interruptor no tiene efecto.',
+    'Standortfreigabe von einem anderen Gerät' => 'Compartir ubicación desde otro dispositivo',
+    'Auf deinem Konto läuft gerade eine Standortfreigabe, die von einem anderen Gerät aus gestartet wurde. Eine Freigabe wird nie ohne deine Bestätigung von einem Gerät gestartet, an dem du sie nicht aktiv anstößt. Wie möchtest du vorgehen?' => 'Tu cuenta tiene ahora un uso compartido de ubicación iniciado desde otro dispositivo. Un uso compartido nunca se inicia sin tu confirmación desde un dispositivo en el que no lo activas tú mismo. ¿Cómo quieres proceder?',
+    'Standort des anderen Geräts anzeigen' => 'Mostrar la ubicación del otro dispositivo',
+    'Freigabe des anderen Geräts beenden' => 'Detener el uso compartido del otro dispositivo',
+    'Stattdessen dieses Gerät teilen' => 'Compartir este dispositivo en su lugar',
 ];

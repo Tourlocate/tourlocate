@@ -197,6 +197,19 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
       </div>
       <div class="sub" id="liveStatus" style="margin-top:10px"></div>
     </div>
+    <!-- Auf dem Konto läuft eine Freigabe von einem ANDEREN Gerät -->
+    <div id="liveForeign" style="display:none">
+      <div class="title"><?= L('Standortfreigabe von einem anderen Gerät', 'Location sharing from another device') ?></div>
+      <div class="sub" style="margin:6px 0 12px"><?= L(
+        'Auf deinem Konto läuft gerade eine Standortfreigabe, die von einem anderen Gerät aus gestartet wurde. Eine Freigabe wird nie ohne deine Bestätigung von einem Gerät gestartet, an dem du sie nicht aktiv anstößt. Wie möchtest du vorgehen?',
+        'Your account currently has a location share that was started from another device. A share is never started without your confirmation from a device where you did not actively initiate it. How would you like to proceed?'
+      ) ?></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="liveForeignView" class="primary"><?= L('Standort des anderen Geräts anzeigen', 'Show the other device\'s location') ?></button>
+        <button id="liveForeignStop" class="danger"><?= L('Freigabe des anderen Geräts beenden', 'Stop the other device\'s sharing') ?></button>
+        <button id="liveForeignTakeover"><?= L('Stattdessen dieses Gerät teilen', 'Share this device instead') ?></button>
+      </div>
+    </div>
     <div class="msg" id="liveMsg"></div>
   </div>
 <?php endif; ?>
@@ -618,8 +631,9 @@ document.getElementById('deleteConfirmBtn').onclick = async () => {
 // ==================== Live-Standort teilen ====================
 // watchPosition/Ping/Hinweis-Banner/Fortsetzen liegen im gemeinsamen
 // Motor live-share.js (window.TLLiveShare). Hier nur die Dashboard-UI.
-const liveStartEl  = document.getElementById('liveStart');
-const liveActiveEl = document.getElementById('liveActive');
+const liveStartEl   = document.getElementById('liveStart');
+const liveActiveEl  = document.getElementById('liveActive');
+const liveForeignEl = document.getElementById('liveForeign');
 const liveMsg      = document.getElementById('liveMsg');
 const liveStatus   = document.getElementById('liveStatus');
 const liveUrlInp   = document.getElementById('liveUrl');
@@ -637,9 +651,15 @@ function liveTickExpiry() {
     : ('Läuft ab um ' + end + ' Uhr (noch ' + rest + ').');
 }
 
-// Karte an den Motor-Zustand anpassen (aktiv/inaktiv)
+// Karte an den Motor-Zustand anpassen (aktiv / fremd / inaktiv)
 TLLiveShare.onChange((st) => {
-  if (st.active) {
+  if (st.foreign) {
+    // Auf dem Konto läuft eine Freigabe eines ANDEREN Geräts → fragen.
+    liveStartEl.style.display = 'none';
+    liveActiveEl.style.display = 'none';
+    liveForeignEl.style.display = 'block';
+  } else if (st.active) {
+    liveForeignEl.style.display = 'none';
     liveStartEl.style.display = 'none';
     liveActiveEl.style.display = 'block';
     liveUrlInp.value = TLLiveShare.urlFor(st.token);
@@ -647,10 +667,29 @@ TLLiveShare.onChange((st) => {
     liveStatus.textContent = T.liveSending;
     liveTickExpiry();
   } else {
+    liveForeignEl.style.display = 'none';
     liveActiveEl.style.display = 'none';
     liveStartEl.style.display = 'block';
   }
 });
+
+// Fremd-Sitzung (anderes Gerät): a) anzeigen  b) beenden  c) übernehmen
+document.getElementById('liveForeignView').onclick = () => {
+  const st = TLLiveShare.getState();
+  if (st.foreign) window.open(TLLiveShare.urlFor(st.foreign.token), '_blank', 'noopener');
+};
+document.getElementById('liveForeignStop').onclick = async () => {
+  liveMsg.textContent = '';
+  await TLLiveShare.stopForeign();
+  liveMsg.style.color = '#667'; liveMsg.textContent = T.liveEnded;
+};
+document.getElementById('liveForeignTakeover').onclick = async () => {
+  liveMsg.textContent = '';
+  const label = document.getElementById('liveLabel').value.trim();
+  const ttl = Number(document.getElementById('liveTtl').value);
+  const d = await TLLiveShare.start(label, ttl, { replace: true });
+  if (!d.ok) { liveMsg.style.color = '#c0392b'; liveMsg.textContent = d.error || T.error; }
+};
 setInterval(liveTickExpiry, 1000);
 
 document.getElementById('liveStartBtn').onclick = async () => {

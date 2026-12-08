@@ -138,6 +138,28 @@ require_csrf($input);
 
 switch ($action) {
     case 'start': {
+        $pdo = db();
+        $replace = !empty($input['replace']);
+
+        // Läuft schon eine aktive Sitzung dieses Kontos (evtl. von einem ANDEREN
+        // Gerät gestartet)? Dann NICHT ungefragt übernehmen, sondern zurückmelden
+        // — der Client fragt den Nutzer (anzeigen / stoppen / übernehmen). Erst
+        // mit ausdrücklichem replace wird die bestehende Sitzung ersetzt.
+        $exSt = $pdo->prepare(
+            'SELECT token, label, expires_at FROM live_shares
+              WHERE user_id = ? AND active = 1 AND expires_at > ?
+              ORDER BY id DESC LIMIT 1'
+        );
+        $exSt->execute([$uid, now_iso()]);
+        $existing = $exSt->fetch();
+        if ($existing && !$replace) {
+            json_out(['ok' => true, 'existing' => true, 'session' => [
+                'token'     => $existing['token'],
+                'label'     => $existing['label'],
+                'expiresAt' => $existing['expires_at'],
+            ]]);
+        }
+
         $label = tl_str_limit(trim((string) ($input['label'] ?? '')), 80);
         $ttl   = (int) ($input['ttl'] ?? 60);
         if (!in_array($ttl, TL_LIVE_TTLS, true)) {
@@ -148,7 +170,6 @@ switch ($action) {
         $ttl = min($ttl, tl_live_max_hours() * 60);
         $expires = gmdate('Y-m-d\TH:i:s\Z', time() + $ttl * 60);
 
-        $pdo = db();
         // Frühere Sitzungen desselben Nutzers beenden — eine neue Sitzung
         // macht alte Links sofort ungültig (Datenschutz).
         $pdo->prepare('UPDATE live_shares SET active = 0 WHERE user_id = ? AND active = 1')
