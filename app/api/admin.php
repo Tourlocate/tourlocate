@@ -15,7 +15,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
 
-$aid = require_admin();
+// Lesezugriff aufs Dashboard: Admin ODER DSB. Schreibende Aktionen (weiter
+// unten, nach require_post) sind zusätzlich auf Admins beschränkt.
+$aid = require_admin_or_dpo();
 $action = $_GET['action'] ?? '';
 
 switch ($action) {
@@ -145,6 +147,12 @@ switch ($action) {
             'configured' => tl_mail_configured(),
         ]);
         break;
+}
+
+// Ab hier nur noch schreibende Aktionen. Der reine DSB darf alles sehen,
+// aber nichts verändern — hier ist Schluss.
+if (!is_admin_user($aid)) {
+    json_error('Als Datenschutzbeauftragte/r ist nur Lesezugriff erlaubt.', 403);
 }
 
 require_post();

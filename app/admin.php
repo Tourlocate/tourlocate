@@ -5,10 +5,14 @@ declare(strict_types=1);
 require_once __DIR__ . '/api/bootstrap.php';
 
 $uid = current_user_id();
-if ($uid === null || !is_admin_user($uid)) {
+$isAdmin = is_admin_user($uid);
+$isDpo   = is_dpo_user($uid);
+// Admins verwalten; der/die DSB sieht dasselbe Dashboard im Nur-Lese-Modus.
+if ($uid === null || (!$isAdmin && !$isDpo)) {
     header('Location: index.php');
     exit;
 }
+$readonly = !$isAdmin; // reiner DSB: alles sichtbar, nichts veränderbar
 $csrf = csrf_token();
 ?>
 <!DOCTYPE html>
@@ -69,13 +73,17 @@ $csrf = csrf_token();
   /* Untergeordnete Einstellungs-Blöcke tragen kleinere Überschriften. */
   details.sec h3{font-size:15px;margin:0 0 4px}
   details.sec h3:not(:first-child){margin-top:22px}
+  /* Nur-Lese-Modus (DSB): Hinweisbanner + abgeblendete, gesperrte Elemente. */
+  .ro-banner{display:flex;align-items:center;gap:8px;background:#eef6fb;color:#2b6cb0;
+    border:1px solid #c3ddf0;border-radius:10px;padding:10px 14px;margin:0 0 6px;font-size:13px}
+  :disabled{opacity:.55;cursor:not-allowed}
 </style>
 </head>
-<body>
+<body class="<?= $readonly ? 'ro' : '' ?>">
 <div class="bar">
   <div class="brand">
     <img src="../img/logo.png" alt="" onerror="this.style.display='none'">
-    <strong>Tourlocate — <?= L('Administration', 'Administration') ?></strong>
+    <strong>Tourlocate — <?= L('Administration', 'Administration') ?><?= $readonly ? ' · ' . L('DSB-Einsicht', 'DPO view') : '' ?></strong>
   </div>
   <div class="bar-right">
     <span class="lang"><?= tl_lang_switcher_setlang() ?></span>
@@ -84,7 +92,10 @@ $csrf = csrf_token();
 </div>
 
 <div class="wrap">
-  <details class="sec">
+<?php if ($readonly): ?>
+  <div class="ro-banner">👁️ <?= L('Nur-Lese-Modus als Datenschutzbeauftragte/r: alle Übersichten und Einstellungen sind einsehbar, aber nicht veränderbar.', 'Read-only mode as data protection officer: all overviews and settings are visible but cannot be changed.') ?></div>
+<?php endif; ?>
+  <details class="sec admin-only">
   <summary><?= L('Einstellungen', 'Settings') ?></summary>
 
   <h3><?= L('Registrierung &amp; Zugang', 'Registration &amp; access') ?></h3>
@@ -199,7 +210,7 @@ $csrf = csrf_token();
   </table>
   </details>
 
-  <details class="sec">
+  <details class="sec admin-only">
   <summary><?= L('E-Mail-Versand (SMTP)', 'Email delivery (SMTP)') ?></summary>
   <p style="font-size:13px;color:#667;margin:0 0 10px"><?= L('Für „Passwort vergessen". Wird in der Datenbank gespeichert (Passwort verschlüsselt) und bleibt bei einem Neu-Deploy erhalten. Empfehlung: ein SMTP-Relay / Transaktions-Mail-Dienst (gute Zustellbarkeit, nicht direkt von der Server-IP). Diese Werte haben Vorrang vor Umgebungsvariablen / config.php.', 'For "forgot password". Stored in the database (password encrypted) and preserved across redeploys. Recommended: an SMTP relay / transactional mail service (good deliverability, not directly from the server IP). These values take precedence over environment variables / config.php.') ?></p>
   <style>
@@ -230,7 +241,7 @@ $csrf = csrf_token();
   </div>
   </details>
 
-  <details class="sec">
+  <details class="sec admin-only">
   <summary><?= L('Rechtstexte (Impressum, Datenschutz &amp; Serverregeln)', 'Legal texts (imprint, privacy &amp; server rules)') ?></summary>
   <p style="font-size:13px;color:#667;margin:0 0 10px"><?= L('Diese Texte werden in der Datenbank gespeichert und bleiben bei einem Neu-Deploy erhalten. HTML ist erlaubt (z. B. &lt;h2&gt;, &lt;p&gt;, &lt;a&gt;, &lt;ul&gt;/&lt;li&gt;). Leer lassen zeigt wieder die Platzhalter-Vorlage (bei den Serverregeln: das eingebaute Standard-Regelwerk). Die Überschrift und die Fußzeilen-Links setzt die Seite selbst.', 'These texts are stored in the database and preserved across redeploys. HTML is allowed (e.g. &lt;h2&gt;, &lt;p&gt;, &lt;a&gt;, &lt;ul&gt;/&lt;li&gt;). Leaving a field empty shows the placeholder template again (for the server rules: the built-in default ruleset). The page itself sets the heading and footer links.') ?></p>
   <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px">
@@ -258,6 +269,10 @@ $csrf = csrf_token();
 <script>
 const CSRF = <?= json_encode($csrf) ?>;
 const LOCALE = <?= json_encode(tl_lang() === 'en' ? 'en-GB' : 'de-DE') ?>;
+// Nur-Lese-Modus für den/die Datenschutzbeauftragte/n: verändernde Buttons
+// werden in den Tabellen weggelassen, die Einstellungs-Elemente deaktiviert.
+// Zusätzlich lehnt der Server jede schreibende Aktion ab (api/admin.php).
+const RO = <?= $readonly ? 'true' : 'false' ?>;
 // Dynamische (per JS gebaute) Texte — zweisprachig aus PHP. {platzhalter}
 // werden unten ersetzt.
 const T = {
@@ -353,10 +368,10 @@ async function loadUsers() {
       <td>${u.blocked?T.blocked:T.active}</td>
       <td>
         <button data-act="pres">${T.btnContents}</button>
-        <button data-act="setpw">${T.btnPassword}</button>
+        ${RO ? '' : `<button data-act="setpw">${T.btnPassword}</button>
         <button data-act="dpo">${u.is_dpo?T.btnDpoOff:T.btnDpoOn}</button>
         ${u.is_admin?'':`<button data-act="block">${u.blocked?T.btnUnblock:T.btnBlock}</button>
-        <button class="danger" data-act="del">${T.btnDelete}</button>`}
+        <button class="danger" data-act="del">${T.btnDelete}</button>`}`}
       </td>
     </tr>`).join('');
   document.getElementById('usersCount').textContent = d.users.length;
@@ -378,7 +393,7 @@ document.querySelector('#usersTable tbody').addEventListener('click', async e =>
         <td>${p.shared?`<span class="badge shared">${T.yes}</span>`:T.no}</td>
         <td>${fmt(p.updated_at)}</td>
         <td><button data-act="view">${T.btnView}</button>
-            <button class="danger" data-act="delpres">${T.btnDelete}</button></td>
+            ${RO ? '' : `<button class="danger" data-act="delpres">${T.btnDelete}</button>`}</td>
       </tr>`).join('') || `<tr><td colspan="6">${T.presEmpty}</td></tr>`;
     document.getElementById('presPanel').scrollIntoView({behavior:'smooth'});
   } else if (btn.dataset.act === 'setpw') {
@@ -463,7 +478,7 @@ async function loadReports() {
       <td>${r.status === 'open' ? `<span class="badge blocked">${T.reportOpen}</span>` : T.reportDone}</td>
       <td>
         <button data-view="${r.presentation_id}">${T.btnView}</button>
-        ${r.status === 'open' ? `<button data-close="${r.id}">${T.btnResolve}</button>` : ''}
+        ${(!RO && r.status === 'open') ? `<button data-close="${r.id}">${T.btnResolve}</button>` : ''}
       </td>
     </tr>`).join('') || `<tr><td colspan="7">${T.reportsEmpty}</td></tr>`;
   const open = d.reports.filter(r => r.status === 'open').length;
@@ -677,6 +692,14 @@ document.getElementById('mailTestBtn').onclick = async () => {
 
 loadRegSettings(); loadInvites();
 loadUsers(); loadAudit(); loadReports(); loadLegal(); loadMailSettings();
+
+// Nur-Lese-Modus (DSB): alle Einstell-/Verwaltungs-Elemente sperren. Die
+// Lese-Buttons in den Tabellen (Inhalte/Einblick) bleiben nutzbar; der
+// Server weist schreibende Aktionen ohnehin ab.
+if (RO) {
+  document.querySelectorAll('.admin-only input, .admin-only select, .admin-only textarea, .admin-only button')
+    .forEach(el => { el.disabled = true; });
+}
 </script>
 </body>
 </html>

@@ -151,6 +151,18 @@ function is_dpo_user(?int $uid): bool
     }
 }
 
+// Guard für das Admin-Dashboard im Nur-Lese-Modus: Admin ODER DSB. Der DSB
+// (Datenschutzbeauftragte/r) darf alle Übersichten und Einstellungen SEHEN,
+// aber nichts ändern — schreibende Aktionen prüfen zusätzlich is_admin_user().
+function require_admin_or_dpo(): int
+{
+    $uid = require_login();
+    if (!is_admin_user($uid) && !is_dpo_user($uid)) {
+        json_error('Keine Berechtigung.', 403);
+    }
+    return $uid;
+}
+
 // Pfad des externen Append-only-Archivs (zweite Kopie der Kette, JSON-Zeilen).
 // Liegt im data/-Verzeichnis (per .htaccess vor Web-Zugriff geschützt). Macht
 // nachträgliches Löschen von DB-Zeilen sichtbar, selbst wenn jemand die

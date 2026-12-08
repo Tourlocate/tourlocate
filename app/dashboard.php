@@ -108,7 +108,7 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
     <span class="lang"><?= tl_lang_switcher_setlang() ?></span>
     <a href="hilfe.php" style="margin-right:10px;color:#2b6cb0"><?= L('Hilfe', 'Help') ?></a>
     <?php if ($isAdmin): ?><a href="admin.php" style="margin-right:10px;color:#2b6cb0"><?= L('Administration', 'Administration') ?></a><?php endif; ?>
-    <?php if ($isDpo && !$isAdmin): ?><a href="audit.php" style="margin-right:10px;color:#2b6cb0"><?= L('Audit-Log', 'Audit log') ?></a><?php endif; ?>
+    <?php if ($isDpo && !$isAdmin): ?><a href="admin.php" style="margin-right:10px;color:#2b6cb0"><?= L('Administration (Einsicht)', 'Administration (view)') ?></a><?php endif; ?>
     <button id="logoutBtn"><?= L('Abmelden', 'Sign out') ?></button>
   </div>
 </div>
