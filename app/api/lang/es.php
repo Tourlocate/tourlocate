@@ -357,4 +357,7 @@ return [
     'Funktionen' => 'Funciones',
     'Standort-Teilen (Live-Standort über einen Link) aktiv' => 'Compartir ubicación (ubicación en tiempo real mediante un enlace) activado',
     'Aus = „Basisversion": das Teilen des eigenen Live-Standorts entfällt (die reine Standortanzeige auf der Karte bleibt). Ist der Wert per Server-Einstellung (ENV/config) festgelegt, greift dieser Schalter nicht.' => 'Desactivado = «versión básica»: se elimina compartir la propia ubicación en tiempo real (la mera visualización de la ubicación en el mapa permanece). Si el valor se define por la configuración del servidor (ENV/config), este interruptor no tiene efecto.',
+    'Auf einem anderen Gerät geändert' => 'Modificado en otro dispositivo',
+    'Neu laden' => 'Recargar',
+    'Meine Version speichern' => 'Guardar mi versión',
 ];

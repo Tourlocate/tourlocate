@@ -98,13 +98,14 @@ function get_presentation(int $uid): void
     $images = $st->fetchAll();
 
     json_out(['ok' => true, 'presentation' => [
-        'id'        => (int) $p['id'],
-        'title'     => $p['title'],
-        'line_mode' => $p['line_mode'],
-        'profile'   => $p['profile'],
-        'data'      => json_decode($p['data_json'] ?: '{}', true),
-        'shared'    => $p['share_token'] !== null,
-        'images'    => $images,
+        'id'         => (int) $p['id'],
+        'title'      => $p['title'],
+        'line_mode'  => $p['line_mode'],
+        'profile'    => $p['profile'],
+        'data'       => json_decode($p['data_json'] ?: '{}', true),
+        'shared'     => $p['share_token'] !== null,
+        'images'     => $images,
+        'updated_at' => $p['updated_at'], // Versionsmarke für die optimistische Sperre
     ]]);
 }
 
@@ -176,15 +177,41 @@ function save_presentation(int $uid, array $input): void
         }
     }
 
-    $st = db()->prepare(
-        'UPDATE presentations
-            SET title = ?, line_mode = ?, profile = ?, data_json = ?, updated_at = ?
-          WHERE id = ? AND user_id = ?'
-    );
-    $st->execute([$title, $lineMode, $profile, $dataJson, now_iso(), (int) $p['id'], $uid]);
+    // Optimistische Sperre: Schickt der Client die beim Laden erhaltene
+    // Versionsmarke (base_updated_at) mit, speichern wir nur, wenn die
+    // Präsentation seitdem NICHT verändert wurde (Compare-and-Swap auf
+    // updated_at). So überschreibt ein zweites Gerät keine Änderung still,
+    // sondern bekommt 409 und kann neu laden. Ohne base_updated_at (ältere
+    // Clients) bleibt das Verhalten wie bisher.
+    $base = $input['base_updated_at'] ?? null;
+    $now  = now_iso();
+
+    if ($base !== null && $base !== '') {
+        $st = db()->prepare(
+            'UPDATE presentations
+                SET title = ?, line_mode = ?, profile = ?, data_json = ?, updated_at = ?
+              WHERE id = ? AND user_id = ? AND updated_at = ?'
+        );
+        $st->execute([$title, $lineMode, $profile, $dataJson, $now, (int) $p['id'], $uid, (string) $base]);
+        if ($st->rowCount() === 0) {
+            // Nichts geändert → die Präsentation wurde zwischenzeitlich woanders
+            // gespeichert. Aktuellen Stand zurückmelden, damit der Client warnt.
+            $cur = owned_presentation($uid, $p['id']);
+            json_out(['ok' => false, 'conflict' => true,
+                      'error' => 'Diese Präsentation wurde auf einem anderen Gerät geändert.',
+                      'updated_at' => $cur['updated_at']], 409);
+        }
+    } else {
+        $st = db()->prepare(
+            'UPDATE presentations
+                SET title = ?, line_mode = ?, profile = ?, data_json = ?, updated_at = ?
+              WHERE id = ? AND user_id = ?'
+        );
+        $st->execute([$title, $lineMode, $profile, $dataJson, $now, (int) $p['id'], $uid]);
+    }
 
     json_out(['ok' => true, 'id' => (int) $p['id'], 'title' => $title,
-              'line_mode' => $lineMode, 'profile' => $profile]);
+              'line_mode' => $lineMode, 'profile' => $profile, 'updated_at' => $now]);
 }
 
 function delete_presentation(int $uid, array $input): void
