@@ -119,6 +119,7 @@ $T = [
     'download'      => L('⤓ Bild herunterladen', '⤓ Download image'),
     'station'       => L('Station', 'Stop'),
     'link'          => L('Link', 'Link'),
+    'total'         => L('Gesamt', 'Total'),
     'reportThanks'  => L('Danke — die Meldung wurde übermittelt.', 'Thank you — your report has been submitted.'),
     'error'         => L('Fehler.', 'Error.'),
     'connError'     => L('Verbindungsfehler.', 'Connection error.'),
@@ -280,7 +281,34 @@ $locale = tl_lang() === 'en' ? 'en-GB' : 'de-DE';
     var line = (Array.isArray(D.route) && D.route.length>1)
       ? D.route
       : (D.pois||[]).map(function(p){ return [p.lat,p.lng]; });
-    if (line.length>1) L.polyline(line, {weight:4, color:'#d33'}).addTo(map);
+    if (line.length>1) {
+      L.polyline(line, {weight:4, color:'#d33'}).addTo(map);
+      // Gesamtstrecke entlang der Verbindung (Route-Geometrie bzw. Luftlinie)
+      // als kleines Feld unten links — wie im Editor („Gesamt: X.X km").
+      var km = 0;
+      for (var k = 1; k < line.length; k++) km += haversineKm(line[k-1], line[k]);
+      if (km > 0) {
+        var dc = L.control({ position: 'bottomleft' });
+        dc.onAdd = function () {
+          var el = L.DomUtil.create('div');
+          el.style.cssText = 'background:#fff;border-radius:16px;padding:5px 12px;'
+            + 'font:13px/1.2 system-ui,sans-serif;font-weight:600;color:#1a1a1a;'
+            + 'box-shadow:0 1px 6px rgba(0,0,0,.25)';
+          el.textContent = T.total + ': ' + km.toFixed(1) + ' km';
+          return el;
+        };
+        dc.addTo(map);
+      }
+    }
+  }
+
+  // Haversine-Distanz (km) zwischen zwei [lat,lng]-Punkten.
+  function haversineKm(a, b) {
+    var R = 6371, toR = Math.PI / 180;
+    var dLat = (b[0] - a[0]) * toR, dLng = (b[1] - a[1]) * toR;
+    var s = Math.sin(dLat/2)*Math.sin(dLat/2)
+          + Math.cos(a[0]*toR) * Math.cos(b[0]*toR) * Math.sin(dLng/2)*Math.sin(dLng/2);
+    return 2 * R * Math.asin(Math.sqrt(s));
   }
 
   var b=markers.getBounds();

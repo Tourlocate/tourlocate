@@ -212,6 +212,26 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
     </div>
     <div class="msg" id="liveMsg"></div>
   </div>
+
+  <!-- Weckruf bei Fremd-Freigabe: einmal pro Freigabe (Token) auffällig, danach
+       über „Für diese Freigabe ignorieren" wegklickbar. Die Inline-Karte oben
+       bleibt als ruhiger Dauerhinweis. -->
+  <div id="liveForeignModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:16px">
+    <div role="dialog" aria-modal="true" style="background:#fff;border-radius:12px;padding:22px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+      <div style="font-size:30px;line-height:1;margin-bottom:8px">⚠️</div>
+      <strong style="font-size:16px"><?= L('Standortfreigabe von einem anderen Gerät', 'Location sharing from another device') ?></strong>
+      <p style="font-size:14px;color:#444;line-height:1.5;margin:8px 0 16px"><?= L(
+        'Auf deinem Konto läuft gerade eine Standortfreigabe, die von einem anderen Gerät gestartet wurde. Hast du das nicht selbst getan, hat möglicherweise jemand anderes Zugriff auf dein Konto — beende die Freigabe und ändere dein Passwort.',
+        'Your account currently has a location share that was started from another device. If you did not do this yourself, someone else may have access to your account — stop the share and change your password.'
+      ) ?></p>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button id="lfmView" class="primary"><?= L('Standort des anderen Geräts anzeigen', 'Show the other device\'s location') ?></button>
+        <button id="lfmStop" class="danger"><?= L('Freigabe des anderen Geräts beenden', 'Stop the other device\'s sharing') ?></button>
+        <button id="lfmTakeover"><?= L('Stattdessen dieses Gerät teilen', 'Share this device instead') ?></button>
+        <button id="lfmIgnore" style="background:none;border:0;color:#667;text-decoration:underline;cursor:pointer;padding:6px;font:inherit"><?= L('Für diese Freigabe ignorieren', 'Ignore for this share') ?></button>
+      </div>
+    </div>
+  </div>
 <?php endif; ?>
 
   <h1 style="margin-top:34px;font-size:18px"><?= L('Sicherheit', 'Security') ?></h1>
@@ -657,6 +677,17 @@ function liveTickExpiry() {
     : ('Läuft ab um ' + end + ' Uhr (noch ' + rest + ').');
 }
 
+// Fremd-Freigabe-Weckruf: einmal pro Freigabe (Token) auffällig als Popup,
+// danach über „Für diese Freigabe ignorieren" (localStorage) wegklickbar. Eine
+// NEUE Freigabe hat einen neuen Token und ploppt wieder auf (Sicherheitssignal).
+const FOREIGN_DISMISS_KEY = 'tlForeignDismissToken';
+const liveForeignModal = document.getElementById('liveForeignModal');
+function foreignDismissed(tok) {
+  try { return localStorage.getItem(FOREIGN_DISMISS_KEY) === tok; } catch (e) { return false; }
+}
+function openForeignModal()  { liveForeignModal.style.display = 'flex'; }
+function closeForeignModal() { liveForeignModal.style.display = 'none'; }
+
 // Karte an den Motor-Zustand anpassen (aktiv / fremd / inaktiv)
 TLLiveShare.onChange((st) => {
   if (st.foreign) {
@@ -664,7 +695,10 @@ TLLiveShare.onChange((st) => {
     liveStartEl.style.display = 'none';
     liveActiveEl.style.display = 'none';
     liveForeignEl.style.display = 'block';
+    // Einmaliger Weckruf pro Freigabe, sofern nicht schon weggeklickt.
+    if (!foreignDismissed(st.foreign.token)) openForeignModal(); else closeForeignModal();
   } else if (st.active) {
+    closeForeignModal();
     liveForeignEl.style.display = 'none';
     liveStartEl.style.display = 'none';
     liveActiveEl.style.display = 'block';
@@ -673,11 +707,39 @@ TLLiveShare.onChange((st) => {
     liveStatus.textContent = T.liveSending;
     liveTickExpiry();
   } else {
+    closeForeignModal();
     liveForeignEl.style.display = 'none';
     liveActiveEl.style.display = 'none';
     liveStartEl.style.display = 'block';
   }
 });
+
+// Popup-Aktionen (spiegeln die Inline-Knöpfe). „Anzeigen" öffnet nur einen Tab
+// und lässt das Popup offen; die anderen lösen den Zustand auf und schließen.
+document.getElementById('lfmView').onclick = () => {
+  const st = TLLiveShare.getState();
+  if (st.foreign) window.open(TLLiveShare.urlFor(st.foreign.token), '_blank', 'noopener');
+};
+document.getElementById('lfmStop').onclick = async () => {
+  closeForeignModal();
+  await TLLiveShare.stopForeign();
+  liveMsg.style.color = '#667'; liveMsg.textContent = T.liveEnded;
+};
+document.getElementById('lfmTakeover').onclick = async () => {
+  closeForeignModal();
+  const label = document.getElementById('liveLabel').value.trim();
+  const ttl = Number(document.getElementById('liveTtl').value);
+  const d = await TLLiveShare.start(label, ttl, { replace: true });
+  if (!d.ok) { liveMsg.style.color = '#c0392b'; liveMsg.textContent = d.error || T.error; }
+};
+document.getElementById('lfmIgnore').onclick = () => {
+  const st = TLLiveShare.getState();
+  if (st.foreign) { try { localStorage.setItem(FOREIGN_DISMISS_KEY, st.foreign.token); } catch (e) {} }
+  closeForeignModal();
+};
+// Klick auf den abgedunkelten Hintergrund schließt das Popup (bleibt aber bis
+// zum nächsten Laden „nicht ignoriert" — die Inline-Karte zeigt es weiter an).
+liveForeignModal.addEventListener('click', (e) => { if (e.target === liveForeignModal) closeForeignModal(); });
 
 // Fremd-Sitzung (anderes Gerät): a) anzeigen  b) beenden  c) übernehmen
 document.getElementById('liveForeignView').onclick = () => {
