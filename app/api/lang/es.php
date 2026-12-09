@@ -368,7 +368,9 @@ return [
     'Standort des anderen Geräts anzeigen' => 'Mostrar la ubicación del otro dispositivo',
     'Freigabe des anderen Geräts beenden' => 'Detener el uso compartido del otro dispositivo',
     'Stattdessen dieses Gerät teilen' => 'Compartir este dispositivo en su lugar',
-    'Auf einem anderen Gerät geändert' => 'Modificado en otro dispositivo',
+    'Auf einem anderen Gerät liegen zu dieser Karte schon Änderungen vor.' => 'Otro dispositivo ya tiene cambios para este mapa.',
+    'Konflikt' => 'Conflicto',
     'Neu laden' => 'Recargar',
     'Meine Version speichern' => 'Guardar mi versión',
+    'Ignorieren' => 'Ignorar',
 ];
