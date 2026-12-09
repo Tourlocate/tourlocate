@@ -143,16 +143,59 @@ async function save(map) {
 function showConflict(serverUpdatedAt) {
   conflict = true;
   if (serverUpdatedAt) baseUpdatedAt = serverUpdatedAt; // für „trotzdem speichern"
+  renderConflictMarker();
+  openConflictModal();
+}
+
+// Kompakter Merker in der (auf dem Handy schmalen) Kopfleiste: reicht nicht zum
+// Lesen, hält den ungelösten Konflikt aber sichtbar und öffnet den Dialog erneut.
+function renderConflictMarker() {
   const el = $('saveStatus');
   if (!el) return;
   el.style.color = '#c0392b';
-  el.innerHTML = '⚠ ' + T.conflict +
-    ' — <a href="#" id="tlReload" style="color:#2b6cb0">' + T.reload + '</a>' +
-    ' · <a href="#" id="tlForce" style="color:#2b6cb0">' + T.forceSave + '</a>';
-  const rl = document.getElementById('tlReload');
-  if (rl) rl.onclick = (e) => { e.preventDefault(); location.reload(); };
-  const fl = document.getElementById('tlForce');
-  if (fl) fl.onclick = (e) => { e.preventDefault(); conflict = false; save(mapRef); };
+  el.innerHTML = '⚠ <a href="#" id="tlConflictOpen" style="color:#c0392b">' + T.conflictShort + '</a>';
+  const o = document.getElementById('tlConflictOpen');
+  if (o) o.onclick = (e) => { e.preventDefault(); openConflictModal(); };
+}
+
+// Auffälliger Dialog mit ganzer Erklärung + Handlungsoptionen (neu laden /
+// eigene Version speichern / ignorieren). Besser lesbar als die schmale Leiste.
+function openConflictModal() {
+  let m = document.getElementById('tlConflictModal');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'tlConflictModal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;'
+      + 'justify-content:center;background:rgba(0,0,0,.5);padding:16px';
+    m.innerHTML =
+      '<div role="dialog" aria-modal="true" style="background:#fff;border-radius:12px;max-width:420px;'
+      + 'width:100%;padding:22px 22px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+      + '<div style="font-size:30px;line-height:1;margin-bottom:10px">⚠️</div>'
+      + '<p id="tlcMsg" style="margin:0 0 18px;font-size:15px;line-height:1.5"></p>'
+      + '<div style="display:flex;flex-direction:column;gap:8px">'
+      + '<button id="tlcReload" type="button" style="padding:10px;border:0;border-radius:8px;'
+      + 'background:#2b6cb0;color:#fff;font:inherit;font-weight:600;cursor:pointer"></button>'
+      + '<button id="tlcForce" type="button" style="padding:10px;border:1px solid #cbd2d9;'
+      + 'border-radius:8px;background:#fff;font:inherit;cursor:pointer"></button>'
+      + '<button id="tlcIgnore" type="button" style="padding:8px;border:0;background:none;'
+      + 'color:#667;font:inherit;cursor:pointer;text-decoration:underline"></button>'
+      + '</div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', (e) => { if (e.target === m) closeConflictModal(); });
+  }
+  m.querySelector('#tlcMsg').textContent = T.conflict;
+  m.querySelector('#tlcReload').textContent = T.reload;
+  m.querySelector('#tlcForce').textContent = T.forceSave;
+  m.querySelector('#tlcIgnore').textContent = T.ignore;
+  m.querySelector('#tlcReload').onclick = () => { location.reload(); };
+  m.querySelector('#tlcForce').onclick = () => { closeConflictModal(); conflict = false; save(mapRef); };
+  m.querySelector('#tlcIgnore').onclick = () => { closeConflictModal(); }; // Konflikt bleibt bestehen (Autosave pausiert)
+  m.style.display = 'flex';
+}
+
+function closeConflictModal() {
+  const m = document.getElementById('tlConflictModal');
+  if (m) m.style.display = 'none';
 }
 
 // ---- „Neu": Übernahme aus der freien Karte --------------------------
@@ -260,7 +303,7 @@ function setStatus(text, isError = false) {
   el.textContent = text;
   el.style.color = isError ? '#c0392b' : '#4a5568';
 }
-function markDirty() { dirty = true; changeSeq++; if (conflict) { showConflict(); return; } setStatus(T.notSaved); scheduleSave(); }
+function markDirty() { dirty = true; changeSeq++; if (conflict) { renderConflictMarker(); return; } setStatus(T.notSaved); scheduleSave(); }
 function markSaved() { dirty = false; loaded = true; setStatus(T.saved); }
 
 function scheduleSave() {

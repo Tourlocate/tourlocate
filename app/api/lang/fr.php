@@ -374,7 +374,9 @@ return [
     'Standort des anderen Geräts anzeigen' => 'Afficher la position de l’autre appareil',
     'Freigabe des anderen Geräts beenden' => 'Arrêter le partage de l’autre appareil',
     'Stattdessen dieses Gerät teilen' => 'Partager cet appareil à la place',
-    'Auf einem anderen Gerät geändert' => 'Modifié sur un autre appareil',
+    'Auf einem anderen Gerät liegen zu dieser Karte schon Änderungen vor.' => 'Un autre appareil a déjà des modifications pour cette carte.',
+    'Konflikt' => 'Conflit',
     'Neu laden' => 'Recharger',
     'Meine Version speichern' => 'Enregistrer ma version',
+    'Ignorieren' => 'Ignorer',
 ];

@@ -229,11 +229,20 @@
     document.getElementById('tlLiveBanner').style.display = 'flex';
     updateBanner();
     if (bannerTimer) clearInterval(bannerTimer);
+    let statusTick = 0;
     bannerTimer = setInterval(() => {
       if (expiresAt && new Date(expiresAt).getTime() - Date.now() <= 0) {
         onEnded(); // lokal abgelaufen
-      } else {
-        updateBanner();
+        return;
+      }
+      updateBanner();
+      // Alle ~15 s prüfen, ob die Sitzung noch existiert. Wird sie ferngesteuert
+      // von einem anderen Gerät beendet, merkt das sonst nur der nächste
+      // Positions-Ping — bei stillstehendem Gerät bliebe der Banner stehen.
+      if (token && ++statusTick % 15 === 0) {
+        api('status').then(d => {
+          if (d && d.ok && (!d.share || d.share.token !== token)) onEnded();
+        }).catch(() => {});
       }
     }, 1000);
   }
