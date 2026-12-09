@@ -190,6 +190,12 @@ return [
     'Server wechseln' => 'Changer de serveur',
 
     // Admin
+    // Zuletzt ergänzt: Doku-Link (Login), DSB-Einsicht, Aufräumen
+    'Auf eigenem Server einrichten' => 'Installer sur votre propre serveur',
+    'Administration (Einsicht)' => 'Administration (consultation)',
+    'DSB-Einsicht' => 'Consultation DPO',
+    'Einstellungen' => 'Paramètres',
+    'Nur-Lese-Modus als Datenschutzbeauftragte/r: alle Übersichten und Einstellungen sind einsehbar, aber nicht veränderbar.' => 'Mode lecture seule en tant que délégué·e à la protection des données : tous les aperçus et paramètres sont consultables mais non modifiables.',
     'Registrierung &amp; Zugang' => 'Inscription et accès',
     'Wer darf sich registrieren?' => 'Qui peut s’inscrire ?',
     'Offen — jeder kann sich registrieren' => 'Ouvert — tout le monde peut s’inscrire',

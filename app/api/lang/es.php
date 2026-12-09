@@ -185,6 +185,12 @@ return [
     'Server wechseln' => 'Cambiar de servidor',
 
     // Admin
+    // Añadido recientemente: enlace a la documentación (login), vista DPO, orden
+    'Auf eigenem Server einrichten' => 'Instalar en tu propio servidor',
+    'Administration (Einsicht)' => 'Administración (consulta)',
+    'DSB-Einsicht' => 'Vista DPO',
+    'Einstellungen' => 'Ajustes',
+    'Nur-Lese-Modus als Datenschutzbeauftragte/r: alle Übersichten und Einstellungen sind einsehbar, aber nicht veränderbar.' => 'Modo de solo lectura como delegado de protección de datos: todas las vistas y los ajustes se pueden consultar, pero no modificar.',
     'Registrierung &amp; Zugang' => 'Registro y acceso',
     'Wer darf sich registrieren?' => '¿Quién puede registrarse?',
     'Offen — jeder kann sich registrieren' => 'Abierto — cualquiera puede registrarse',
