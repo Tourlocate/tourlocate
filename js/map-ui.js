@@ -481,9 +481,11 @@ export function openPoiDialog(map, p, mode) {
           staged.wikipediaText = h.title;
           updateWikiAttached();
           wikiResults.style.display = 'none';
-          // Artikelbild übernehmen, wenn der POI noch keines hat (nicht-destruktiv).
+          // Artikelbild übernehmen. Ohne vorhandenes Bild automatisch; ist schon
+          // eines gesetzt (eigenes ODER von einem früheren Artikel), vorher
+          // fragen — so bleibt ein bewusst gewähltes eigenes Bild geschützt.
           // Über setStagedImageFromFile → export-taugliche Base64/Upload-URL (Filter B).
-          if (h.thumb && !staged.img) {
+          if (h.thumb && (!staged.img || confirm(t('wikiReplaceImage')))) {
             try {
               const resp = await fetch(h.thumb, { mode: 'cors' });
               if (resp.ok) {
