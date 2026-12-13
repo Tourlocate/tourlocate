@@ -153,6 +153,18 @@ body.dragging-photos #dropOverlay{ display:flex; }
 }
 .tl-danger{ border-color:#c33; color:#c33; }
 
+/* Wikipedia-„Artikel in der Nähe": Ergebnisliste im POI-Dialog (4a) */
+.tl-wiki-results{
+  display:flex; flex-direction:column; gap:3px;
+  max-height:160px; overflow-y:auto;
+  padding:4px; border:1px solid #e6e6e6; border-radius:6px; background:#fafafa;
+}
+.tl-wiki-item{
+  text-align:left; padding:3px 6px; border:1px solid #bbb; border-radius:4px;
+  background:#fff; font:inherit; cursor:pointer;
+}
+.tl-wiki-item:hover{ background:#eef4ff; border-color:#88aaff; }
+
 /* Hilfe-Overlay */
 .tl-help-overlay{
   position:fixed; inset:0; z-index:10001; background:rgba(0,0,0,.5);

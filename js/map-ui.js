@@ -10,6 +10,7 @@ import { bindPoiPopup, createPoi, renumberAndRoute, removePoi, removeLastPoi, cl
 import { importFromWebdav, webdavErrorMessage } from './map-webdav.js';
 import { importPhotoFiles } from './map-photos.js';
 import { readExif } from './map-exif.js';
+import { fetchNearbyArticles } from './map-wikipedia.js';
 
 const $ = id => document.getElementById(id);
 
@@ -376,6 +377,56 @@ export function openPoiDialog(map, p, mode) {
   const nameInput = makeField(t('nameLabel'), p.name || '');
   const linkInput = makeField(t('linkLabel'), p.link || '');
   const linkTextInput = makeField(t('linkTextLabel'), p.linkText || '');
+
+  // 4a — „Wikipedia-Artikel in der Nähe": GeoSearch um die Markerposition,
+  // ausgewählter Treffer füllt Link (+ Beschriftung, falls leer). Reine
+  // Dialog-Aktion → keine Karten-Ebene, Antippen-Geste bleibt unberührt.
+  const wikiRow = document.createElement('div');
+  wikiRow.className = 'tl-form-row';
+  const wikiBtn = document.createElement('button');
+  wikiBtn.type = 'button';
+  wikiBtn.textContent = t('wikiNearby');
+  wikiRow.appendChild(wikiBtn);
+  c.appendChild(wikiRow);
+
+  const wikiResults = document.createElement('div');
+  wikiResults.className = 'tl-wiki-results';
+  wikiResults.style.display = 'none';
+  c.appendChild(wikiResults);
+
+  const fmtDist = m => m < 1000
+    ? `${Math.round(m)} m`
+    : `${(m / 1000).toLocaleString(getLang(), { maximumFractionDigits: 1 })} km`;
+
+  wikiBtn.onclick = async ev => {
+    ev.stopPropagation();
+    wikiBtn.disabled = true;
+    wikiResults.style.display = 'block';
+    wikiResults.textContent = t('wikiSearching');
+    try {
+      const ll = p.marker.getLatLng(); // aktuelle (ggf. verschobene) Position
+      const hits = await fetchNearbyArticles(ll.lat, ll.lng);
+      wikiResults.textContent = '';
+      if (!hits.length) { wikiResults.textContent = t('wikiNone'); return; }
+      hits.forEach(h => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'tl-wiki-item';
+        item.textContent = `${h.title} · ${fmtDist(h.dist)}`;
+        item.onclick = e2 => {
+          e2.stopPropagation();
+          linkInput.value = h.url;
+          if (!linkTextInput.value.trim()) linkTextInput.value = h.title;
+          wikiResults.style.display = 'none';
+        };
+        wikiResults.appendChild(item);
+      });
+    } catch (e) {
+      wikiResults.textContent = t('wikiError');
+    } finally {
+      wikiBtn.disabled = false;
+    }
+  };
 
   // Bild-Vorschau
   const thumb = document.createElement('img');
