@@ -10,7 +10,7 @@ import { bindPoiPopup, createPoi, renumberAndRoute, removePoi, removeLastPoi, cl
 import { importFromWebdav, webdavErrorMessage } from './map-webdav.js';
 import { importPhotoFiles } from './map-photos.js';
 import { readExif } from './map-exif.js';
-import { fetchNearbyArticles } from './map-wikipedia.js';
+import { fetchNearbyArticles, fetchImageAttribution } from './map-wikipedia.js';
 
 const $ = id => document.getElementById(id);
 
@@ -178,12 +178,13 @@ async function downloadLightboxImage(href, title) {
   }
 }
 
-export function openLightbox(href, title = '') {
+export function openLightbox(href, title = '', credit = '') {
   ensureLightbox();
   LB.spinner.style.display = 'flex';
   LB.spinner.textContent = t('loadingImage');
   LB.img.style.visibility = 'hidden';
-  LB.cap.textContent = title || '';
+  // Bild-Attribution (falls vorhanden) an die Bildunterschrift anhängen.
+  LB.cap.textContent = [title, credit].filter(Boolean).join(' · ');
   // Download-Button je nach Einstellung ein-/ausblenden und verdrahten.
   if (getSetting('imgDownload') === 'on') {
     LB.dl.textContent = '⤓ ' + t('imgDownloadBtn');
@@ -354,7 +355,13 @@ function openHelp() {
 // prompt()-Abfragen (einheitliche Darstellung auf allen Systemen).
 export function openPoiDialog(map, p, mode) {
   const isCreate = mode === 'create';
-  const staged = { img: p.img || '' };
+  const staged = {
+    img: p.img || '',
+    imgAttribution: p.imgAttribution || '',
+    imgAttributionUrl: p.imgAttributionUrl || '',
+    wikipedia: p.wikipedia || '',
+    wikipediaText: p.wikipediaText || ''
+  };
 
   const c = document.createElement('div');
   c.className = 'tl-form';
@@ -379,10 +386,11 @@ export function openPoiDialog(map, p, mode) {
   const linkTextInput = makeField(t('linkTextLabel'), p.linkText || '');
 
   // 4a — „Wikipedia-Artikel in der Nähe": GeoSearch um die Markerposition,
-  // Treffer mit Thumbnail + Kurztext. Ausgewählter Treffer füllt Link (+
-  // Beschriftung, falls leer) und übernimmt das Artikelbild, falls der POI
-  // noch keines hat. Reine Dialog-Aktion → keine Karten-Ebene, Antippen-Geste
-  // bleibt unberührt.
+  // Treffer mit Thumbnail + Kurztext. Der Wikipedia-Link ist SEPARAT vom freien
+  // Link oben (beide können nebeneinander existieren); ein ausgewählter Treffer
+  // setzt stets Wikipedia-Link + -Titel neu und übernimmt das Artikelbild (inkl.
+  // Attribution), falls der POI noch keines hat. Reine Dialog-Aktion → keine
+  // Karten-Ebene, Antippen-Geste bleibt unberührt.
   const wikiRow = document.createElement('div');
   wikiRow.className = 'tl-form-row';
   const wikiBtn = document.createElement('button');
@@ -395,6 +403,34 @@ export function openPoiDialog(map, p, mode) {
   wikiResults.className = 'tl-wiki-results';
   wikiResults.style.display = 'none';
   c.appendChild(wikiResults);
+
+  // Zeile „angehängter Wikipedia-Artikel" mit Entfernen-Knopf
+  const wikiAttached = document.createElement('div');
+  wikiAttached.className = 'tl-wiki-attached';
+  const wikiAttachedLabel = document.createElement('span');
+  const wikiAttachedClear = document.createElement('button');
+  wikiAttachedClear.type = 'button';
+  wikiAttachedClear.className = 'tl-wiki-clear';
+  wikiAttachedClear.textContent = '✕';
+  wikiAttachedClear.title = t('wikiRemove');
+  wikiAttached.append(wikiAttachedLabel, wikiAttachedClear);
+  c.appendChild(wikiAttached);
+
+  const updateWikiAttached = () => {
+    if (staged.wikipedia) {
+      wikiAttachedLabel.textContent = '📖 ' + (staged.wikipediaText || 'Wikipedia');
+      wikiAttached.style.display = 'flex';
+    } else {
+      wikiAttached.style.display = 'none';
+    }
+  };
+  wikiAttachedClear.onclick = ev => {
+    ev.stopPropagation();
+    staged.wikipedia = '';
+    staged.wikipediaText = '';
+    updateWikiAttached();
+  };
+  updateWikiAttached();
 
   const fmtDist = m => m < 1000
     ? `${Math.round(m)} m`
@@ -439,8 +475,11 @@ export function openPoiDialog(map, p, mode) {
 
         item.onclick = async e2 => {
           e2.stopPropagation();
-          linkInput.value = h.url;
-          if (!linkTextInput.value.trim()) linkTextInput.value = h.title;
+          // Separater Wikipedia-Link; Titel IMMER mitführen (Punkt 2: beim
+          // Wechsel des Artikels wird die automatische Beschriftung angepasst).
+          staged.wikipedia = h.url;
+          staged.wikipediaText = h.title;
+          updateWikiAttached();
           wikiResults.style.display = 'none';
           // Artikelbild übernehmen, wenn der POI noch keines hat (nicht-destruktiv).
           // Über setStagedImageFromFile → export-taugliche Base64/Upload-URL (Filter B).
@@ -451,8 +490,15 @@ export function openPoiDialog(map, p, mode) {
                 const blob = await resp.blob();
                 await setStagedImageFromFile(
                   new File([blob], 'wikipedia.jpg', { type: blob.type || 'image/jpeg' }));
+                // Attribution ist für CC-BY(-SA)-Bilder Pflicht (auch im Export).
+                if (h.file) {
+                  const attr = await fetchImageAttribution(h.file);
+                  staged.imgAttribution = attr.text;
+                  staged.imgAttributionUrl = attr.url;
+                  updateThumb();
+                }
               }
-            } catch (_) { /* Bild optional — der Link ist bereits gesetzt */ }
+            } catch (_) { /* Bild/Attribution optional — der Link ist bereits gesetzt */ }
           }
         };
         wikiResults.appendChild(item);
@@ -469,6 +515,12 @@ export function openPoiDialog(map, p, mode) {
   thumb.className = 'tl-form-thumb';
   thumb.alt = '';
   c.appendChild(thumb);
+
+  // Bild-Attribution (Credit) unter der Vorschau
+  const attrEl = document.createElement('div');
+  attrEl.className = 'tl-credit';
+  attrEl.style.display = 'none';
+  c.appendChild(attrEl);
 
   const imgRow = document.createElement('div');
   imgRow.className = 'tl-form-row';
@@ -522,10 +574,20 @@ export function openPoiDialog(map, p, mode) {
       imgDelBtn.style.display = 'none';
       imgBtn.textContent = t('chooseImage');
     }
+    // Credit nur zeigen, wenn Bild UND Attribution vorhanden sind
+    if (staged.img && staged.imgAttribution) {
+      attrEl.textContent = staged.imgAttribution;
+      attrEl.style.display = 'block';
+    } else {
+      attrEl.textContent = '';
+      attrEl.style.display = 'none';
+    }
   };
 
   // Bild aus einer Datei übernehmen: im Server-Modus (Editor) hochladen → URL,
-  // sonst als verkleinerte Base64-DataURL (export-tauglich, Filter B).
+  // sonst als verkleinerte Base64-DataURL (export-tauglich, Filter B). Eine
+  // selbst gewählte Datei hat keine Wikipedia-Attribution → Credit zurücksetzen
+  // (ein nachfolgender Wiki-Übernahme-Pfad setzt sie anschließend neu).
   const setStagedImageFromFile = async file => {
     if (typeof map.imageStore === 'function') {
       staged.img = await map.imageStore(file, { lat: p.lat, lng: p.lng });
@@ -533,6 +595,8 @@ export function openPoiDialog(map, p, mode) {
       const q = IMG_QUALITIES[getSetting('imgQuality')] || IMG_QUALITIES.medium;
       staged.img = await fileToDataURL(file, q.maxSide, q.quality);
     }
+    staged.imgAttribution = '';
+    staged.imgAttributionUrl = '';
     updateThumb();
   };
 
@@ -554,7 +618,11 @@ export function openPoiDialog(map, p, mode) {
     p.name = nameInput.value.trim();
     p.link = linkInput.value.trim();
     p.linkText = linkTextInput.value.trim();
+    p.wikipedia = staged.wikipedia;
+    p.wikipediaText = staged.wikipediaText;
     p.img = staged.img;
+    p.imgAttribution = staged.imgAttribution;
+    p.imgAttributionUrl = staged.imgAttributionUrl;
     bindPoiPopup(map, p, map.state.pois.indexOf(p));
     renumberAndRoute(map);
     p.marker.openPopup();
@@ -579,6 +647,8 @@ export function openPoiDialog(map, p, mode) {
   imgDelBtn.onclick = ev => {
     ev.stopPropagation();
     staged.img = '';
+    staged.imgAttribution = '';
+    staged.imgAttributionUrl = '';
     updateThumb();
   };
 

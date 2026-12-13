@@ -21,10 +21,14 @@ function snapIfTrack(map, lat, lng) {
 // Bewusst OHNE Einrasten (Import/Undo stellen exakte Positionen wieder
 // her); interaktives Anlegen snappt in startCreation, Draggen unten mit
 // Schwellwert. Ruft auch nicht renumberAndRoute auf (Importe im Stapel).
-export function createPoi(map, { lat, lng, name = '', link = '', linkText = '', img = '', createdAt = '' }) {
+export function createPoi(map, { lat, lng, name = '', link = '', linkText = '', img = '', createdAt = '',
+  wikipedia = '', wikipediaText = '', imgAttribution = '', imgAttributionUrl = '' }) {
   const marker = L.marker([lat, lng], { draggable: true }).addTo(map.markersLayer);
   const p = {
     lat, lng, name, link, linkText, img,
+    // 4a: separater Wikipedia-Link (neben dem frei wählbaren link) + Bild-
+    // Attribution (Pflicht bei übernommenen Commons-Bildern, s. map-wikipedia.js)
+    wikipedia, wikipediaText, imgAttribution, imgAttributionUrl,
     createdAt: createdAt || new Date().toISOString(),
     marker
   };
@@ -78,6 +82,7 @@ export function bindPoiPopup(map, p, i) {
     card.appendChild(dateEl);
   }
 
+  // Freier Link
   const href = safeUrl(p.link);
   if (href) {
     const div = document.createElement('div');
@@ -86,6 +91,19 @@ export function bindPoiPopup(map, p, i) {
     a.target = '_blank';
     a.rel = 'noopener';
     a.textContent = p.linkText || t('link');
+    div.appendChild(a);
+    card.appendChild(div);
+  }
+
+  // Wikipedia-Link (separat, s. 4a) — kann neben dem freien Link stehen
+  const whref = safeUrl(p.wikipedia);
+  if (whref) {
+    const div = document.createElement('div');
+    const a = document.createElement('a');
+    a.href = whref;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = '📖 ' + (p.wikipediaText || 'Wikipedia');
     div.appendChild(a);
     card.appendChild(div);
   }
@@ -102,10 +120,28 @@ export function bindPoiPopup(map, p, i) {
     btn.appendChild(img);
     btn.onclick = ev => {
       ev.stopPropagation();
-      openLightbox(p.img, title);
+      openLightbox(p.img, title, p.imgAttribution);
     };
     wrap.appendChild(btn);
     card.appendChild(wrap);
+
+    // Bild-Attribution (CC-BY(-SA)-Pflicht): kleiner Credit mit Link zur Quelle
+    if (p.imgAttribution) {
+      const credit = document.createElement('div');
+      credit.className = 'tl-credit';
+      const curl = safeUrl(p.imgAttributionUrl);
+      if (curl) {
+        const ca = document.createElement('a');
+        ca.href = curl;
+        ca.target = '_blank';
+        ca.rel = 'noopener';
+        ca.textContent = p.imgAttribution;
+        credit.appendChild(ca);
+      } else {
+        credit.textContent = p.imgAttribution;
+      }
+      card.appendChild(credit);
+    }
   }
 
   const editDiv = document.createElement('div');
@@ -135,7 +171,9 @@ function snapshotState(map) {
     track: map.state.track,
     pois: map.state.pois.map(p => ({
       lat: p.lat, lng: p.lng, name: p.name, link: p.link,
-      linkText: p.linkText, img: p.img, createdAt: p.createdAt
+      linkText: p.linkText, img: p.img, createdAt: p.createdAt,
+      wikipedia: p.wikipedia, wikipediaText: p.wikipediaText,
+      imgAttribution: p.imgAttribution, imgAttributionUrl: p.imgAttributionUrl
     }))
   };
 }
