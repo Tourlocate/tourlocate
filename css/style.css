@@ -175,6 +175,15 @@ body.dragging-photos #dropOverlay{ display:flex; }
   color:#555; font-size:11px; line-height:1.35;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
 }
+/* Angehängter Wikipedia-Artikel (Dialog) + Entfernen-Knopf */
+.tl-wiki-attached{
+  display:none; align-items:center; justify-content:space-between; gap:8px;
+  padding:4px 6px; border:1px solid #e6e6e6; border-radius:6px; background:#fafafa;
+}
+.tl-wiki-clear{ flex:0 0 auto; padding:2px 8px; line-height:1; }
+/* Bild-Attribution (Credit) in Popup/Dialog */
+.tl-credit{ font-size:10px; color:#777; max-width:220px; }
+.tl-credit a{ color:#777; }
 
 /* Hilfe-Overlay */
 .tl-help-overlay{

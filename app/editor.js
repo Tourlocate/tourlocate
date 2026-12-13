@@ -81,7 +81,9 @@ async function loadPresentation(map) {
   pois.forEach(sp => createPoi(map, {
     lat: sp.lat, lng: sp.lng,
     name: sp.name || '', link: sp.link || '', linkText: sp.linkText || '',
-    img: sp.img || '', createdAt: sp.createdAt || ''
+    wikipedia: sp.wikipedia || '', wikipediaText: sp.wikipediaText || '',
+    img: sp.img || '', imgAttribution: sp.imgAttribution || '', imgAttributionUrl: sp.imgAttributionUrl || '',
+    createdAt: sp.createdAt || ''
   }));
   renumberAndRoute(map);
   if (pois.length) fitToMarkers(map);
@@ -105,7 +107,9 @@ async function save(map) {
   const pois = map.state.pois.map(p => ({
     lat: p.lat, lng: p.lng,
     name: p.name || '', link: p.link || '', linkText: p.linkText || '',
-    img: p.img || '', createdAt: p.createdAt || ''
+    wikipedia: p.wikipedia || '', wikipediaText: p.wikipediaText || '',
+    img: p.img || '', imgAttribution: p.imgAttribution || '', imgAttributionUrl: p.imgAttributionUrl || '',
+    createdAt: p.createdAt || ''
   }));
   const body = {
     id: pid,
@@ -263,7 +267,9 @@ async function initNewPresentation(map) {
   pois.forEach(sp => createPoi(map, {
     lat: sp.lat, lng: sp.lng,
     name: sp.name || '', link: sp.link || '', linkText: sp.linkText || '',
-    img: sp.img || '', createdAt: sp.createdAt || ''
+    wikipedia: sp.wikipedia || '', wikipediaText: sp.wikipediaText || '',
+    img: sp.img || '', imgAttribution: sp.imgAttribution || '', imgAttributionUrl: sp.imgAttributionUrl || '',
+    createdAt: sp.createdAt || ''
   }));
   renumberAndRoute(map);
   if (pois.length) fitToMarkers(map);
@@ -501,7 +507,9 @@ function setupWebdavConn(map) {
     newPois.forEach(sp => createPoi(map, {
       lat: sp.lat, lng: sp.lng,
       name: sp.name || '', link: sp.link || '', linkText: sp.linkText || '',
-      img: sp.img || '', createdAt: sp.createdAt || ''
+      wikipedia: sp.wikipedia || '', wikipediaText: sp.wikipediaText || '',
+      img: sp.img || '', imgAttribution: sp.imgAttribution || '', imgAttributionUrl: sp.imgAttributionUrl || '',
+      createdAt: sp.createdAt || ''
     }));
     renumberAndRoute(map);
     fitToMarkers(map);

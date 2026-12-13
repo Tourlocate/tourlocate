@@ -150,6 +150,8 @@ $locale = tl_lang() === 'en' ? 'en-GB' : 'de-DE';
   .tl-thumb{width:120px;height:90px;background:#fff;border:1px solid #e6e6e6;border-radius:6px;
             display:inline-flex;align-items:center;justify-content:center;overflow:hidden}
   .tl-thumb>img{width:100%;height:100%;object-fit:contain;display:block}
+  .tl-credit{font-size:10px;color:#777;max-width:200px}
+  .tl-credit a{color:#777}
 </style>
 </head>
 <body>
@@ -272,8 +274,13 @@ $locale = tl_lang() === 'en' ? 'en-GB' : 'de-DE';
     if (p.createdAt){ var d=new Date(p.createdAt); if(!isNaN(d)) dateHtml='<div class="tl-date">'+esc(d.toLocaleString(LOCALE))+'</div>'; }
     var _lu=safeUrl(p.link);
     var linkHtml=_lu?'<div><a href="'+esc(_lu)+'" target="_blank" rel="noopener">'+esc(p.linkText||T.link)+'</a></div>':'';
+    var _wu=safeUrl(p.wikipedia);
+    var wikiHtml=_wu?'<div><a href="'+esc(_wu)+'" target="_blank" rel="noopener">'+esc('📖 '+(p.wikipediaText||'Wikipedia'))+'</a></div>':'';
     var imgHtml=p.img?'<div><button type="button" class="thumb" data-img="'+esc(p.img)+'" data-title="'+esc(title)+'"><span class="tl-thumb"><img src="'+esc(p.img)+'" alt=""></span></button></div>':'';
-    m.bindPopup('<div class="tl-card"><strong>'+esc(title)+'</strong>'+dateHtml+linkHtml+imgHtml+'</div>');
+    // Bild-Attribution (CC-BY(-SA)-Pflicht, auch in der geteilten Ansicht)
+    var creditHtml='';
+    if (p.img && p.imgAttribution){ var _cu=safeUrl(p.imgAttributionUrl); creditHtml=_cu?'<div class="tl-credit"><a href="'+esc(_cu)+'" target="_blank" rel="noopener">'+esc(p.imgAttribution)+'</a></div>':'<div class="tl-credit">'+esc(p.imgAttribution)+'</div>'; }
+    m.bindPopup('<div class="tl-card"><strong>'+esc(title)+'</strong>'+dateHtml+linkHtml+wikiHtml+imgHtml+creditHtml+'</div>');
   });
 
   // Verbindung gemäß Einstellung: keine / Linie / Route
