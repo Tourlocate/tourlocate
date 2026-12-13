@@ -379,8 +379,10 @@ export function openPoiDialog(map, p, mode) {
   const linkTextInput = makeField(t('linkTextLabel'), p.linkText || '');
 
   // 4a — „Wikipedia-Artikel in der Nähe": GeoSearch um die Markerposition,
-  // ausgewählter Treffer füllt Link (+ Beschriftung, falls leer). Reine
-  // Dialog-Aktion → keine Karten-Ebene, Antippen-Geste bleibt unberührt.
+  // Treffer mit Thumbnail + Kurztext. Ausgewählter Treffer füllt Link (+
+  // Beschriftung, falls leer) und übernimmt das Artikelbild, falls der POI
+  // noch keines hat. Reine Dialog-Aktion → keine Karten-Ebene, Antippen-Geste
+  // bleibt unberührt.
   const wikiRow = document.createElement('div');
   wikiRow.className = 'tl-form-row';
   const wikiBtn = document.createElement('button');
@@ -412,12 +414,46 @@ export function openPoiDialog(map, p, mode) {
         const item = document.createElement('button');
         item.type = 'button';
         item.className = 'tl-wiki-item';
-        item.textContent = `${h.title} · ${fmtDist(h.dist)}`;
-        item.onclick = e2 => {
+
+        if (h.thumb) {
+          const im = document.createElement('img');
+          im.className = 'tl-wiki-thumb';
+          im.src = h.thumb;
+          im.alt = '';
+          im.loading = 'lazy';
+          item.appendChild(im);
+        }
+        const txt = document.createElement('div');
+        txt.className = 'tl-wiki-text';
+        const ttl = document.createElement('div');
+        ttl.className = 'tl-wiki-title';
+        ttl.textContent = h.dist != null ? `${h.title} · ${fmtDist(h.dist)}` : h.title;
+        txt.appendChild(ttl);
+        if (h.extract) {
+          const ex = document.createElement('div');
+          ex.className = 'tl-wiki-extract';
+          ex.textContent = h.extract;
+          txt.appendChild(ex);
+        }
+        item.appendChild(txt);
+
+        item.onclick = async e2 => {
           e2.stopPropagation();
           linkInput.value = h.url;
           if (!linkTextInput.value.trim()) linkTextInput.value = h.title;
           wikiResults.style.display = 'none';
+          // Artikelbild übernehmen, wenn der POI noch keines hat (nicht-destruktiv).
+          // Über setStagedImageFromFile → export-taugliche Base64/Upload-URL (Filter B).
+          if (h.thumb && !staged.img) {
+            try {
+              const resp = await fetch(h.thumb, { mode: 'cors' });
+              if (resp.ok) {
+                const blob = await resp.blob();
+                await setStagedImageFromFile(
+                  new File([blob], 'wikipedia.jpg', { type: blob.type || 'image/jpeg' }));
+              }
+            } catch (_) { /* Bild optional — der Link ist bereits gesetzt */ }
+          }
         };
         wikiResults.appendChild(item);
       });
@@ -488,6 +524,18 @@ export function openPoiDialog(map, p, mode) {
     }
   };
 
+  // Bild aus einer Datei übernehmen: im Server-Modus (Editor) hochladen → URL,
+  // sonst als verkleinerte Base64-DataURL (export-tauglich, Filter B).
+  const setStagedImageFromFile = async file => {
+    if (typeof map.imageStore === 'function') {
+      staged.img = await map.imageStore(file, { lat: p.lat, lng: p.lng });
+    } else {
+      const q = IMG_QUALITIES[getSetting('imgQuality')] || IMG_QUALITIES.medium;
+      staged.img = await fileToDataURL(file, q.maxSide, q.quality);
+    }
+    updateThumb();
+  };
+
   // Schließen ohne Speichern: beim Anlegen den frischen POI entfernen,
   // beim Bearbeiten das Anzeige-Popup wiederherstellen
   const onPopupClose = () => {
@@ -519,15 +567,7 @@ export function openPoiDialog(map, p, mode) {
     pickImage(async file => {
       imgBtn.disabled = true;
       try {
-        // Server-Modus (Editor): Bild verkleinern + hochladen → URL.
-        // Sonst (statische App): Base64-DataURL wie gehabt.
-        if (typeof map.imageStore === 'function') {
-          staged.img = await map.imageStore(file, { lat: p.lat, lng: p.lng });
-        } else {
-          const q = IMG_QUALITIES[getSetting('imgQuality')] || IMG_QUALITIES.medium;
-          staged.img = await fileToDataURL(file, q.maxSide, q.quality);
-        }
-        updateThumb();
+        await setStagedImageFromFile(file);
       } catch (e) {
         alert(t('imageError', { msg: e?.message || e }));
       } finally {
