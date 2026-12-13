@@ -160,10 +160,21 @@ body.dragging-photos #dropOverlay{ display:flex; }
   padding:4px; border:1px solid #e6e6e6; border-radius:6px; background:#fafafa;
 }
 .tl-wiki-item{
-  text-align:left; padding:3px 6px; border:1px solid #bbb; border-radius:4px;
+  display:flex; gap:8px; align-items:flex-start; text-align:left;
+  padding:4px 6px; border:1px solid #bbb; border-radius:4px;
   background:#fff; font:inherit; cursor:pointer;
 }
 .tl-wiki-item:hover{ background:#eef4ff; border-color:#88aaff; }
+.tl-wiki-thumb{
+  width:48px; height:48px; flex:0 0 auto; object-fit:cover;
+  border-radius:4px; background:#f0f0f0;
+}
+.tl-wiki-text{ min-width:0; display:flex; flex-direction:column; gap:2px; }
+.tl-wiki-title{ font-weight:600; }
+.tl-wiki-extract{
+  color:#555; font-size:11px; line-height:1.35;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
 
 /* Hilfe-Overlay */
 .tl-help-overlay{
