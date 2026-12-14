@@ -7,6 +7,7 @@ import { initMap, fitToMarkers } from '../js/map-core.js';
 import { setupPOIs, createPoi, renumberAndRoute } from '../js/map-pois.js';
 import { setupUI } from '../js/map-ui.js';
 import { setupIO } from '../js/map-io.js';
+import { setupStreetviewOverlay } from '../js/map-streetview-overlay.js';
 import { getSetting, setSetting } from '../js/map-settings.js';
 import { fileToTargetJpeg, dataURLToBytes } from '../js/map-utils.js';
 
@@ -626,6 +627,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setupPOIs(map);
   setupUI(map);
   setupIO(map);
+  setupStreetviewOverlay(map); // optionales Panoramax-Straßenfoto-Overlay
 
   // Server-Modus aktivieren (die js-Module fragen diese Hooks ab)
   map.imageStore = imageStore;

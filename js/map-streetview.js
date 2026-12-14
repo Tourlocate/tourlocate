@@ -36,19 +36,45 @@ export async function fetchStreetPhoto(lat, lng) {
 
   const assets = f.assets || {};
   const props = f.properties || {};
-  const producer = props['geovisio:producer']
-    || (f.providers || []).find(p => (p.roles || []).includes('producer'))?.name
-    || '';
-  const license = props.license || '';
-  const attribution = [producer, license].filter(Boolean).join(' · ') || 'Panoramax';
 
   return {
     id: f.id,
     img: assets.sd?.href || assets.hd?.href || assets.thumb?.href || '',
     thumb: assets.thumb?.href || assets.sd?.href || '',
     url: panoramaxPhotoUrl(f.id),
-    attribution,
+    attribution: featureAttribution(f),
     attributionUrl: panoramaxPhotoUrl(f.id),
     date: props.datetime || '',
   };
+}
+
+// Produzent · Lizenz aus einem Panoramax-Feature.
+function featureAttribution(f) {
+  const props = f.properties || {};
+  const producer = props['geovisio:producer']
+    || (f.providers || []).find(p => (p.roles || []).includes('producer'))?.name
+    || '';
+  const license = props.license || '';
+  return [producer, license].filter(Boolean).join(' · ') || 'Panoramax';
+}
+
+// Kamera-Positionen im sichtbaren Ausschnitt (für das Overlay). bbox =
+// [minLng, minLat, maxLng, maxLat]. Liefert bis zu `limit` Punkte
+// [{id, lat, lng, thumb, url, attribution}].
+export async function fetchStreetPhotosInBounds(bbox, limit = 150) {
+  const url = `${PANORAMAX}/api/search?bbox=${bbox.join(',')}&limit=${limit}`;
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  return (data.features || []).map(f => {
+    const [lng, lat] = f.geometry?.coordinates || [];
+    const assets = f.assets || {};
+    return {
+      id: f.id,
+      lat, lng,
+      thumb: assets.thumb?.href || assets.sd?.href || '',
+      url: panoramaxPhotoUrl(f.id),
+      attribution: featureAttribution(f),
+    };
+  }).filter(p => typeof p.lat === 'number' && typeof p.lng === 'number');
 }
