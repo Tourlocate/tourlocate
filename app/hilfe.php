@@ -302,8 +302,8 @@ if (tl_handle_lang_switch()) {
       'The button with the location pin on the map shows your own position as a blue dot with an accuracy circle (browser geolocation, HTTPS only).') ?></p>
     <h3><?= L('Kartenlayer &amp; Bild-Metadaten', 'Map layers &amp; image metadata') ?></h3>
     <p><?= L(
-      'Alle Kartenebenen sind frei lizenziert (OSM, CyclOSM, OpenTopoMap: CC-BY-SA; Satellit: Sentinel-2 cloudless von EOX, <strong>CC BY-NC-SA</strong> — nur für nicht-kommerzielle Nutzung). Beim ZIP-Export erhalten die Bilddateien <strong>EXIF-Daten</strong> mit Stationsname, Datum und GPS-Position.',
-      'All map layers are freely licensed (OSM, CyclOSM, OpenTopoMap: CC-BY-SA; satellite: Sentinel-2 cloudless by EOX, <strong>CC BY-NC-SA</strong> — non-commercial use only). On ZIP export the image files receive <strong>EXIF data</strong> with the stop name, date and GPS position.') ?></p>
+      'Alle Kartenebenen sind frei lizenziert (OSM, OpenTopoMap: CC-BY-SA; Satellit: Sentinel-2 cloudless von EOX, <strong>CC BY-NC-SA</strong> — nur für nicht-kommerzielle Nutzung). Beim ZIP-Export erhalten die Bilddateien <strong>EXIF-Daten</strong> mit Stationsname, Datum und GPS-Position.',
+      'All map layers are freely licensed (OSM, OpenTopoMap: CC-BY-SA; satellite: Sentinel-2 cloudless by EOX, <strong>CC BY-NC-SA</strong> — non-commercial use only). On ZIP export the image files receive <strong>EXIF data</strong> with the stop name, date and GPS position.') ?></p>
   </div>
 
   <div class="card">
