@@ -536,6 +536,10 @@ ${leafletJsBlock}
   var I=document.createElement('img');
   I.style.cssText='max-width:92vw;max-height:86vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5)';
   W.appendChild(I);
+  // Bild-Attribution als Bildunterschrift (CC-BY(-SA)-Pflicht, auch im Vollbild)
+  var C=document.createElement('div');
+  C.style.cssText='color:#ddd;font:500 12px/1.4 system-ui,sans-serif;text-align:center;max-width:92vw';
+  W.appendChild(C);
   if(ALLOW_DL){
     var DLB=document.createElement('button');
     DLB.type='button'; DLB.textContent='\\u2913 '+DL_LABEL;
@@ -559,6 +563,7 @@ ${leafletJsBlock}
     e.preventDefault();
     var src=b.getAttribute('data-img')||'', alt=b.getAttribute('data-title')||'';
     I.removeAttribute('src'); if(alt) I.alt=alt;
+    C.textContent=b.getAttribute('data-credit')||'';
     var T=new Image(); T.onload=function(){ I.src=src; W.style.display='flex'; };
     T.src=src;
   }, true);
@@ -608,7 +613,7 @@ ${leafletJsBlock}
         var linkHtml=_lu?'<div><a href="'+esc(_lu)+'" target="_blank" rel="noopener">'+esc(p.linkText||'Link')+'</a></div>':'';
         var _wu=safeUrl(p.wikipedia);
         var wikiHtml=_wu?'<div><a href="'+esc(_wu)+'" target="_blank" rel="noopener">'+esc('📖 '+(p.wikipediaText||'Wikipedia'))+'</a></div>':'';
-        var imgHtml=p.img?'<div><button type="button" class="thumb" data-img="'+esc(p.img)+'" data-title="'+esc(title)+'"><span class="tl-thumb"><img src="'+esc(p.img)+'" alt=""></span></button></div>':'';
+        var imgHtml=p.img?'<div><button type="button" class="thumb" data-img="'+esc(p.img)+'" data-title="'+esc(title)+'" data-credit="'+esc(p.imgAttribution||'')+'"><span class="tl-thumb"><img src="'+esc(p.img)+'" alt=""></span></button></div>':'';
         // Bild-Attribution (CC-BY(-SA)-Pflicht, muss im Export erhalten bleiben)
         var creditHtml='';
         if (p.img && p.imgAttribution) {

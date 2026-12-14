@@ -243,6 +243,9 @@ $locale = tl_lang() === 'en' ? 'en-GB' : 'de-DE';
   W.style.cssText='position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,.92);z-index:99999;padding:4vh';
   var I=document.createElement('img'); I.style.cssText='max-width:92vw;max-height:86vh;border-radius:10px';
   W.appendChild(I);
+  // Bild-Attribution als Bildunterschrift (CC-BY(-SA)-Pflicht, auch im Vollbild)
+  var C=document.createElement('div'); C.style.cssText='color:#ddd;font:500 12px/1.4 system-ui,sans-serif;text-align:center;max-width:92vw';
+  W.appendChild(C);
   if (D.allowDownload) {
     var DLB=document.createElement('button');
     DLB.type='button'; DLB.textContent=T.download;
@@ -262,7 +265,7 @@ $locale = tl_lang() === 'en' ? 'en-GB' : 'de-DE';
   document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ W.style.display='none'; } });
   document.addEventListener('click', function(e){
     var b=e.target.closest && e.target.closest('button.thumb'); if(!b) return;
-    I.src=b.getAttribute('data-img'); I.alt=b.getAttribute('data-title')||''; W.style.display='flex';
+    I.src=b.getAttribute('data-img'); I.alt=b.getAttribute('data-title')||''; C.textContent=b.getAttribute('data-credit')||''; W.style.display='flex';
   }, true);
 
   var markers=L.featureGroup().addTo(map);
@@ -276,7 +279,7 @@ $locale = tl_lang() === 'en' ? 'en-GB' : 'de-DE';
     var linkHtml=_lu?'<div><a href="'+esc(_lu)+'" target="_blank" rel="noopener">'+esc(p.linkText||T.link)+'</a></div>':'';
     var _wu=safeUrl(p.wikipedia);
     var wikiHtml=_wu?'<div><a href="'+esc(_wu)+'" target="_blank" rel="noopener">'+esc('📖 '+(p.wikipediaText||'Wikipedia'))+'</a></div>':'';
-    var imgHtml=p.img?'<div><button type="button" class="thumb" data-img="'+esc(p.img)+'" data-title="'+esc(title)+'"><span class="tl-thumb"><img src="'+esc(p.img)+'" alt=""></span></button></div>':'';
+    var imgHtml=p.img?'<div><button type="button" class="thumb" data-img="'+esc(p.img)+'" data-title="'+esc(title)+'" data-credit="'+esc(p.imgAttribution||'')+'"><span class="tl-thumb"><img src="'+esc(p.img)+'" alt=""></span></button></div>':'';
     // Bild-Attribution (CC-BY(-SA)-Pflicht, auch in der geteilten Ansicht)
     var creditHtml='';
     if (p.img && p.imgAttribution){ var _cu=safeUrl(p.imgAttributionUrl); creditHtml=_cu?'<div class="tl-credit"><a href="'+esc(_cu)+'" target="_blank" rel="noopener">'+esc(p.imgAttribution)+'</a></div>':'<div class="tl-credit">'+esc(p.imgAttribution)+'</div>'; }
