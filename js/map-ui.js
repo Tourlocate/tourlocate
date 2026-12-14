@@ -11,7 +11,6 @@ import { importFromWebdav, webdavErrorMessage } from './map-webdav.js';
 import { importPhotoFiles } from './map-photos.js';
 import { readExif } from './map-exif.js';
 import { fetchNearbyArticles, fetchImageAttribution } from './map-wikipedia.js';
-import { fetchStreetPhoto } from './map-streetview.js';
 
 const $ = id => document.getElementById(id);
 
@@ -497,72 +496,6 @@ export function openPoiDialog(map, p, mode) {
       wikiResults.textContent = t('wikiError');
     } finally {
       wikiBtn.disabled = false;
-    }
-  };
-
-  // 4b — „Straßenfoto in der Nähe" (Panoramax): das nächste Foto, das die
-  // Station im Blickfeld hat, als POI-Bild übernehmen (inkl. Attribution).
-  // Reine Dialog-Aktion → keine Karten-Ebene, Antippen-Geste bleibt unberührt.
-  const streetRow = document.createElement('div');
-  streetRow.className = 'tl-form-row';
-  const streetBtn = document.createElement('button');
-  streetBtn.type = 'button';
-  streetBtn.textContent = t('streetNearby');
-  streetRow.appendChild(streetBtn);
-  c.appendChild(streetRow);
-
-  const streetResults = document.createElement('div');
-  streetResults.className = 'tl-wiki-results';
-  streetResults.style.display = 'none';
-  c.appendChild(streetResults);
-
-  streetBtn.onclick = async ev => {
-    ev.stopPropagation();
-    streetBtn.disabled = true;
-    streetResults.style.display = 'block';
-    streetResults.textContent = t('streetSearching');
-    try {
-      const ll = p.marker.getLatLng();
-      const photo = await fetchStreetPhoto(ll.lat, ll.lng);
-      streetResults.textContent = '';
-      if (!photo) { streetResults.textContent = t('streetNone'); return; }
-
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'tl-wiki-item';
-      if (photo.thumb) {
-        const im = document.createElement('img');
-        im.className = 'tl-wiki-thumb';
-        im.src = photo.thumb;
-        im.alt = '';
-        im.loading = 'lazy';
-        item.appendChild(im);
-      }
-      const txt = document.createElement('div');
-      txt.className = 'tl-wiki-text';
-      const ttl = document.createElement('div');
-      ttl.className = 'tl-wiki-title';
-      ttl.textContent = t('streetPhoto');
-      txt.appendChild(ttl);
-      const sub = document.createElement('div');
-      sub.className = 'tl-wiki-extract';
-      sub.textContent = photo.attribution;
-      txt.appendChild(sub);
-      item.appendChild(txt);
-
-      item.onclick = async e2 => {
-        e2.stopPropagation();
-        streetResults.style.display = 'none';
-        await attachExternalImage(
-          photo.img,
-          () => Promise.resolve({ text: photo.attribution, url: photo.attributionUrl }),
-          t('streetReplaceImage'));
-      };
-      streetResults.appendChild(item);
-    } catch (e) {
-      streetResults.textContent = t('streetError');
-    } finally {
-      streetBtn.disabled = false;
     }
   };
 

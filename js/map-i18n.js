@@ -107,12 +107,6 @@ const STRINGS = {
     wikiError: 'Wikipedia-Suche fehlgeschlagen.',
     wikiRemove: 'Wikipedia-Verknüpfung entfernen',
     wikiReplaceImage: 'Vorhandenes Bild durch das Bild aus Wikimedia Commons ersetzen?',
-    streetNearby: 'Straßenfoto in der Nähe',
-    streetSearching: 'Suche Straßenfoto…',
-    streetPhoto: 'Straßenfoto (Panoramax)',
-    streetNone: 'Kein Straßenfoto in der Nähe gefunden.',
-    streetError: 'Straßenfoto-Suche fehlgeschlagen.',
-    streetReplaceImage: 'Vorhandenes Bild durch das Straßenfoto (Panoramax) ersetzen?',
     streetOverlay: 'Straßenfotos (Panoramax)',
     streetOverlayHint: 'Für Straßenfotos weiter hineinzoomen',
     streetOpenOn: 'Auf Panoramax ansehen',
@@ -154,7 +148,7 @@ const STRINGS = {
       <h3>WebDAV / Nextcloud</h3>
       <p>Unter „WebDAV-Bilder" kannst du einen Cloud-Ordner angeben; „Bilder importieren" liest alle Fotos daraus, legt Stationen an den <strong>GPS-Positionen aus den Bild-EXIF-Daten</strong> an und nummeriert sie nach Aufnahmedatum. Fotos ohne GPS-Daten werden übersprungen. Bei Nextcloud: Ordner-URL aus den Dateien-Einstellungen kopieren (endet auf <code>/remote.php/dav/files/BENUTZER/Ordner/</code>) und ein <strong>App-Passwort</strong> anlegen (Einstellungen → Sicherheit) statt des echten Passworts. <strong>Technische Voraussetzung:</strong> Die Datei <code>webdav-proxy.php</code> muss zusammen mit den übrigen Dateien auf einem PHP-fähigen Webhosting liegen — sie reicht die Anfrage serverseitig an die Cloud weiter, damit der Browser sie nicht direkt (und durch CORS blockiert) ansprechen muss.</p>
       <h3>Kartenlayer &amp; Bild-Metadaten</h3>
-      <p>Alle Kartenebenen sind frei lizenziert (OSM, CyclOSM, OpenTopoMap: CC-BY-SA; Satellit: Sentinel-2 cloudless von EOX, <strong>CC BY-NC-SA</strong> — nur für nicht-kommerzielle Nutzung). Beim ZIP-Export erhalten die Bilddateien <strong>EXIF-Daten</strong> mit Stationsname, Datum und GPS-Position.</p>
+      <p>Alle Kartenebenen sind frei lizenziert (OSM, OpenTopoMap: CC-BY-SA; Satellit: Sentinel-2 cloudless von EOX, <strong>CC BY-NC-SA</strong> — nur für nicht-kommerzielle Nutzung). Beim ZIP-Export erhalten die Bilddateien <strong>EXIF-Daten</strong> mit Stationsname, Datum und GPS-Position.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>Beim Export erscheint unten ein Hinweis „Tippen zum Herunterladen" — das ist normal, der Browser blockiert automatische Downloads.</p>
     `
@@ -258,12 +252,6 @@ const STRINGS = {
     wikiError: 'Wikipedia search failed.',
     wikiRemove: 'Remove Wikipedia link',
     wikiReplaceImage: 'Replace the existing image with the one from Wikimedia Commons?',
-    streetNearby: 'Nearby street photo',
-    streetSearching: 'Searching street photo…',
-    streetPhoto: 'Street photo (Panoramax)',
-    streetNone: 'No nearby street photo found.',
-    streetError: 'Street photo search failed.',
-    streetReplaceImage: 'Replace the existing image with the street photo (Panoramax)?',
     streetOverlay: 'Street photos (Panoramax)',
     streetOverlayHint: 'Zoom in further for street photos',
     streetOpenOn: 'View on Panoramax',
@@ -301,7 +289,7 @@ const STRINGS = {
       <h3>WebDAV / Nextcloud</h3>
       <p>Under "WebDAV images" you can point to a cloud folder; "Import images" reads all photos, creates stations at the <strong>GPS positions from the photos' EXIF data</strong> and numbers them by capture date. Photos without GPS data are skipped. For Nextcloud: copy the folder URL from the Files settings (ends in <code>/remote.php/dav/files/USER/folder/</code>) and create an <strong>app password</strong> (Settings → Security) instead of your real password. <strong>Technical requirement:</strong> the file <code>webdav-proxy.php</code> must be uploaded together with the other files on PHP-capable web hosting — it forwards the request server-side to the cloud so the browser doesn't have to contact it directly (which CORS would block).</p>
       <h3>Map layers &amp; image metadata</h3>
-      <p>All map layers are freely licensed (OSM, CyclOSM, OpenTopoMap: CC-BY-SA; satellite: Sentinel-2 cloudless by EOX, <strong>CC BY-NC-SA</strong> — non-commercial use only). On ZIP export, the image files receive <strong>EXIF data</strong> with station name, date and GPS position.</p>
+      <p>All map layers are freely licensed (OSM, OpenTopoMap: CC-BY-SA; satellite: Sentinel-2 cloudless by EOX, <strong>CC BY-NC-SA</strong> — non-commercial use only). On ZIP export, the image files receive <strong>EXIF data</strong> with station name, date and GPS position.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>On export, a "Tap to download" note appears at the bottom — this is normal, the browser blocks automatic downloads.</p>
     `
@@ -407,12 +395,6 @@ const STRINGS = {
     wikiError: 'Échec de la recherche Wikipédia.',
     wikiRemove: 'Retirer le lien Wikipédia',
     wikiReplaceImage: 'Remplacer l’image existante par celle de Wikimedia Commons ?',
-    streetNearby: 'Photo de rue à proximité',
-    streetSearching: 'Recherche d’une photo de rue…',
-    streetPhoto: 'Photo de rue (Panoramax)',
-    streetNone: 'Aucune photo de rue à proximité.',
-    streetError: 'Échec de la recherche de photo de rue.',
-    streetReplaceImage: 'Remplacer l’image existante par la photo de rue (Panoramax) ?',
     streetOverlay: 'Photos de rue (Panoramax)',
     streetOverlayHint: 'Zoomer davantage pour les photos de rue',
     streetOpenOn: 'Voir sur Panoramax',
@@ -450,7 +432,7 @@ const STRINGS = {
       <h3>WebDAV / Nextcloud</h3>
       <p>Sous « Images WebDAV », vous pouvez indiquer un dossier cloud ; « Importer les images » lit toutes les photos qui s’y trouvent, crée des points aux <strong>positions GPS issues des données EXIF des images</strong> et les numérote par date de prise de vue. Les photos sans données GPS sont ignorées. Pour Nextcloud : copiez l’URL du dossier depuis les réglages de Fichiers (elle se termine par <code>/remote.php/dav/files/UTILISATEUR/Dossier/</code>) et créez un <strong>mot de passe d’application</strong> (Paramètres → Sécurité) au lieu du vrai mot de passe. <strong>Prérequis technique :</strong> le fichier <code>webdav-proxy.php</code> doit se trouver avec les autres fichiers sur un hébergement compatible PHP — il relaie la requête côté serveur vers le cloud, afin que le navigateur n’ait pas à s’y adresser directement (ce que CORS bloquerait).</p>
       <h3>Couches de carte et métadonnées des images</h3>
-      <p>Toutes les couches de carte sont sous licence libre (OSM, CyclOSM, OpenTopoMap : CC-BY-SA ; satellite : Sentinel-2 cloudless d’EOX, <strong>CC BY-NC-SA</strong> — usage non commercial uniquement). Lors de l’export ZIP, les fichiers image reçoivent des <strong>données EXIF</strong> avec le nom du point, la date et la position GPS.</p>
+      <p>Toutes les couches de carte sont sous licence libre (OSM, OpenTopoMap : CC-BY-SA ; satellite : Sentinel-2 cloudless d’EOX, <strong>CC BY-NC-SA</strong> — usage non commercial uniquement). Lors de l’export ZIP, les fichiers image reçoivent des <strong>données EXIF</strong> avec le nom du point, la date et la position GPS.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>Lors de l’export, une mention « Appuyer pour télécharger » apparaît en bas — c’est normal, le navigateur bloque les téléchargements automatiques.</p>
     `
@@ -554,12 +536,6 @@ const STRINGS = {
     wikiError: 'Error en la búsqueda de Wikipedia.',
     wikiRemove: 'Quitar el enlace de Wikipedia',
     wikiReplaceImage: '¿Reemplazar la imagen existente por la de Wikimedia Commons?',
-    streetNearby: 'Foto de calle cercana',
-    streetSearching: 'Buscando foto de calle…',
-    streetPhoto: 'Foto de calle (Panoramax)',
-    streetNone: 'No se encontró ninguna foto de calle cercana.',
-    streetError: 'Error en la búsqueda de foto de calle.',
-    streetReplaceImage: '¿Reemplazar la imagen existente por la foto de calle (Panoramax)?',
     streetOverlay: 'Fotos de calle (Panoramax)',
     streetOverlayHint: 'Acerca más para ver fotos de calle',
     streetOpenOn: 'Ver en Panoramax',
@@ -597,7 +573,7 @@ const STRINGS = {
       <h3>WebDAV / Nextcloud</h3>
       <p>En «Imágenes WebDAV» puedes indicar una carpeta en la nube; «Importar imágenes» lee todas las fotos de ahí, crea puntos en las <strong>posiciones GPS de los datos EXIF de las imágenes</strong> y las numera por fecha de captura. Las fotos sin datos GPS se omiten. En Nextcloud: copia la URL de la carpeta desde los ajustes de Archivos (termina en <code>/remote.php/dav/files/USUARIO/Carpeta/</code>) y crea una <strong>contraseña de aplicación</strong> (Ajustes → Seguridad) en lugar de la contraseña real. <strong>Requisito técnico:</strong> el archivo <code>webdav-proxy.php</code> debe estar junto a los demás archivos en un alojamiento compatible con PHP — reenvía la petición al cloud del lado del servidor, para que el navegador no tenga que dirigirse a él directamente (lo que CORS bloquearía).</p>
       <h3>Capas del mapa y metadatos de las imágenes</h3>
-      <p>Todas las capas del mapa tienen licencia libre (OSM, CyclOSM, OpenTopoMap: CC-BY-SA; satélite: Sentinel-2 cloudless de EOX, <strong>CC BY-NC-SA</strong> — solo para uso no comercial). En la exportación ZIP, los archivos de imagen reciben <strong>datos EXIF</strong> con el nombre del punto, la fecha y la posición GPS.</p>
+      <p>Todas las capas del mapa tienen licencia libre (OSM, OpenTopoMap: CC-BY-SA; satélite: Sentinel-2 cloudless de EOX, <strong>CC BY-NC-SA</strong> — solo para uso no comercial). En la exportación ZIP, los archivos de imagen reciben <strong>datos EXIF</strong> con el nombre del punto, la fecha y la posición GPS.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>Al exportar aparece abajo un aviso «Toca para descargar» — es normal, el navegador bloquea las descargas automáticas.</p>
     `
