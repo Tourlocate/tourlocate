@@ -11,6 +11,7 @@ import { importFromWebdav, webdavErrorMessage } from './map-webdav.js';
 import { importPhotoFiles } from './map-photos.js';
 import { readExif } from './map-exif.js';
 import { fetchNearbyArticles, fetchImageAttribution } from './map-wikipedia.js';
+import { fetchStreetPhoto } from './map-streetview.js';
 
 const $ = id => document.getElementById(id);
 
@@ -481,26 +482,13 @@ export function openPoiDialog(map, p, mode) {
           staged.wikipediaText = h.title;
           updateWikiAttached();
           wikiResults.style.display = 'none';
-          // Artikelbild übernehmen. Ohne vorhandenes Bild automatisch; ist schon
-          // eines gesetzt (eigenes ODER von einem früheren Artikel), vorher
-          // fragen — so bleibt ein bewusst gewähltes eigenes Bild geschützt.
-          // Über setStagedImageFromFile → export-taugliche Base64/Upload-URL (Filter B).
-          if (h.thumb && (!staged.img || confirm(t('wikiReplaceImage')))) {
-            try {
-              const resp = await fetch(h.thumb, { mode: 'cors' });
-              if (resp.ok) {
-                const blob = await resp.blob();
-                await setStagedImageFromFile(
-                  new File([blob], 'wikipedia.jpg', { type: blob.type || 'image/jpeg' }));
-                // Attribution ist für CC-BY(-SA)-Bilder Pflicht (auch im Export).
-                if (h.file) {
-                  const attr = await fetchImageAttribution(h.file);
-                  staged.imgAttribution = attr.text;
-                  staged.imgAttributionUrl = attr.url;
-                  updateThumb();
-                }
-              }
-            } catch (_) { /* Bild/Attribution optional — der Link ist bereits gesetzt */ }
+          // Artikelbild übernehmen (bei vorhandenem Bild mit Rückfrage); die
+          // Attribution kommt bei Wikipedia aus einem zweiten Commons-Request.
+          if (h.thumb) {
+            await attachExternalImage(
+              h.thumb,
+              () => h.file ? fetchImageAttribution(h.file) : Promise.resolve(null),
+              t('wikiReplaceImage'));
           }
         };
         wikiResults.appendChild(item);
@@ -509,6 +497,72 @@ export function openPoiDialog(map, p, mode) {
       wikiResults.textContent = t('wikiError');
     } finally {
       wikiBtn.disabled = false;
+    }
+  };
+
+  // 4b — „Straßenfoto in der Nähe" (Panoramax): das nächste Foto, das die
+  // Station im Blickfeld hat, als POI-Bild übernehmen (inkl. Attribution).
+  // Reine Dialog-Aktion → keine Karten-Ebene, Antippen-Geste bleibt unberührt.
+  const streetRow = document.createElement('div');
+  streetRow.className = 'tl-form-row';
+  const streetBtn = document.createElement('button');
+  streetBtn.type = 'button';
+  streetBtn.textContent = t('streetNearby');
+  streetRow.appendChild(streetBtn);
+  c.appendChild(streetRow);
+
+  const streetResults = document.createElement('div');
+  streetResults.className = 'tl-wiki-results';
+  streetResults.style.display = 'none';
+  c.appendChild(streetResults);
+
+  streetBtn.onclick = async ev => {
+    ev.stopPropagation();
+    streetBtn.disabled = true;
+    streetResults.style.display = 'block';
+    streetResults.textContent = t('streetSearching');
+    try {
+      const ll = p.marker.getLatLng();
+      const photo = await fetchStreetPhoto(ll.lat, ll.lng);
+      streetResults.textContent = '';
+      if (!photo) { streetResults.textContent = t('streetNone'); return; }
+
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'tl-wiki-item';
+      if (photo.thumb) {
+        const im = document.createElement('img');
+        im.className = 'tl-wiki-thumb';
+        im.src = photo.thumb;
+        im.alt = '';
+        im.loading = 'lazy';
+        item.appendChild(im);
+      }
+      const txt = document.createElement('div');
+      txt.className = 'tl-wiki-text';
+      const ttl = document.createElement('div');
+      ttl.className = 'tl-wiki-title';
+      ttl.textContent = t('streetPhoto');
+      txt.appendChild(ttl);
+      const sub = document.createElement('div');
+      sub.className = 'tl-wiki-extract';
+      sub.textContent = photo.attribution;
+      txt.appendChild(sub);
+      item.appendChild(txt);
+
+      item.onclick = async e2 => {
+        e2.stopPropagation();
+        streetResults.style.display = 'none';
+        await attachExternalImage(
+          photo.img,
+          () => Promise.resolve({ text: photo.attribution, url: photo.attributionUrl }),
+          t('streetReplaceImage'));
+      };
+      streetResults.appendChild(item);
+    } catch (e) {
+      streetResults.textContent = t('streetError');
+    } finally {
+      streetBtn.disabled = false;
     }
   };
 
@@ -600,6 +654,26 @@ export function openPoiDialog(map, p, mode) {
     staged.imgAttribution = '';
     staged.imgAttributionUrl = '';
     updateThumb();
+  };
+
+  // Externes Bild (Wikipedia/Panoramax) als POI-Bild übernehmen. Bei schon
+  // vorhandenem Bild erst nachfragen; dann Bild laden (CORS→Base64/Upload,
+  // Filter B) und die Attribution setzen (CC-BY(-SA)-Pflicht, auch im Export).
+  // getAttribution() liefert {text, url} (oder null) und wird erst NACH der
+  // Rückfrage aufgerufen — bei „Nein" entfällt ein evtl. Zusatz-Request.
+  const attachExternalImage = async (srcUrl, getAttribution, confirmMsg) => {
+    if (!srcUrl) return;
+    if (staged.img && !confirm(confirmMsg)) return;
+    try {
+      const resp = await fetch(srcUrl, { mode: 'cors' });
+      if (!resp.ok) return;
+      const blob = await resp.blob();
+      await setStagedImageFromFile(new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' }));
+      const attr = await getAttribution();
+      staged.imgAttribution = attr?.text || '';
+      staged.imgAttributionUrl = attr?.url || '';
+      updateThumb();
+    } catch (_) { /* Bild/Attribution optional */ }
   };
 
   // Schließen ohne Speichern: beim Anlegen den frischen POI entfernen,
