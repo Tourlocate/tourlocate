@@ -27,7 +27,9 @@ export function initMap() {
     activeBase: TILE_LAYERS.OSM
   };
 
-  L.control.layers(
+  // Referenz behalten, damit optionale Overlays (z. B. Panoramax-Straßenfotos)
+  // sich nachträglich per addOverlay einklinken können.
+  map.layerControl = L.control.layers(
     TILE_LAYERS,
     { POIs: map.markersLayer, Route: map.routeLayer }
   ).addTo(map);
