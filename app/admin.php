@@ -274,6 +274,12 @@ $csrf = csrf_token();
 
   <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Straßenfotos', 'Street photos') ?></div>
   <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integPano"> <?= L('Panoramax-Overlay (Kamera-Marker, CC-BY-SA) im Editor anbieten', 'Offer Panoramax overlay (camera markers, CC-BY-SA) in the editor') ?></label>
+  <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integMap"> <?= L('Mapillary-Overlay (Kamera-Marker) im Editor anbieten', 'Offer Mapillary overlay (camera markers) in the editor') ?></label>
+  <div style="display:flex;flex-direction:column;gap:3px;margin:4px 0 0 26px">
+    <label style="font-size:12px;color:#667"><?= L('Mapillary-Zugriffstoken (Client-Token, erforderlich)', 'Mapillary access token (client token, required)') ?></label>
+    <input id="integMapToken" type="text" autocomplete="off" spellcheck="false" placeholder="MLY|…" style="max-width:420px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <span style="font-size:12px;color:#8a6d00"><?= L('Hinweis: Mapillary-Bilder dürfen laut Nutzungsbedingungen nur <strong>live angezeigt</strong> werden (kein Übernehmen als POI-Bild, kein Export). Der Token ist ein öffentlicher read-only Client-Token und im Editor-Quelltext sichtbar. Token erstellen unter mapillary.com → Developer.', 'Note: per the terms, Mapillary images may only be <strong>displayed live</strong> (no use as a POI image, no export). The token is a public read-only client token and visible in the editor source. Create one at mapillary.com → Developer.') ?></span>
+  </div>
 
   <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
     <button id="integSaveBtn"><?= L('Speichern', 'Save') ?></button>
@@ -717,6 +723,8 @@ async function loadIntegrations() {
   document.getElementById('integTopo').checked = !!layers.Topo;
   document.getElementById('integSat').checked = !!layers.Satellit;
   document.getElementById('integPano').checked = !!g.panoramax;
+  document.getElementById('integMap').checked = !!(g.mapillary && g.mapillary.enabled);
+  document.getElementById('integMapToken').value = s.mapillaryToken || '';
 }
 document.getElementById('integSaveBtn').onclick = async () => {
   const saved = document.getElementById('integSaved');
@@ -724,7 +732,9 @@ document.getElementById('integSaveBtn').onclick = async () => {
   const s = await api('setintegrations', {
     topo: document.getElementById('integTopo').checked ? 1 : 0,
     satellite: document.getElementById('integSat').checked ? 1 : 0,
-    panoramax: document.getElementById('integPano').checked ? 1 : 0
+    panoramax: document.getElementById('integPano').checked ? 1 : 0,
+    mapillary: document.getElementById('integMap').checked ? 1 : 0,
+    mapillaryToken: document.getElementById('integMapToken').value
   });
   if (s.ok) { saved.textContent = T.saved; setTimeout(() => { saved.textContent = ''; }, 2500); }
   else { saved.style.color = '#c0392b'; saved.textContent = s.error || T.err; }
