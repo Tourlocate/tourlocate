@@ -278,6 +278,8 @@ $csrf = csrf_token();
   <script>window.TL_EDITOR = {
     pid: <?= $pid ?>, csrf: <?= json_encode($csrf) ?>, isNew: <?= $isNew ? 'true' : 'false' ?>,
     locale: <?= json_encode(tl_lang() === 'en' ? 'en-GB' : 'de-DE') ?>,
+    // Dienste/Integrationen (Phase 0) — von der JS-Karte gelesen (map-core, editor.js)
+    integrations: <?= json_encode(tl_integrations()) ?>,
     // Dynamische Meldungen für editor.js (serverseitig zur Kontosprache gewählt)
     t: {
       uploadFail:       <?= json_encode(L('Upload fehlgeschlagen', 'Upload failed')) ?>,

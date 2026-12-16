@@ -27,10 +27,18 @@ export function initMap() {
     activeBase: TILE_LAYERS.OSM
   };
 
+  // Admin-Auswahl, welche Basis-Layer angeboten werden (Server-Version, Phase 0:
+  // window.TL_EDITOR.integrations.layers). Ohne Config (statische App) → alle.
+  // OSM bleibt immer dabei (Standardkarte).
+  const layerCfg = window.TL_EDITOR?.integrations?.layers;
+  const baseLayers = layerCfg
+    ? Object.fromEntries(Object.entries(TILE_LAYERS).filter(([k]) => k === 'OSM' || layerCfg[k] !== false))
+    : TILE_LAYERS;
+
   // Referenz behalten, damit optionale Overlays (z. B. Panoramax-Straßenfotos)
   // sich nachträglich per addOverlay einklinken können.
   map.layerControl = L.control.layers(
-    TILE_LAYERS,
+    baseLayers,
     { POIs: map.markersLayer, Route: map.routeLayer }
   ).addTo(map);
   map.on('baselayerchange', e => { map.state.activeBase = e.layer; });

@@ -262,6 +262,25 @@ $csrf = csrf_token();
   </div>
   </details>
 
+  <details class="sec admin-only">
+  <summary><?= L('Dienste / Integrationen', 'Services / integrations') ?></summary>
+  <p style="font-size:13px;color:#667;margin:0 0 6px"><?= L('Zusätzliche Karten-Layer und Dienste für den Editor. Die Einstellungen werden in der Datenbank gespeichert und bleiben bei einem Neu-Deploy erhalten.', 'Additional map layers and services for the editor. Settings are stored in the database and preserved across redeploys.') ?></p>
+  <p style="font-size:13px;color:#8a6d00;margin:0 0 12px;padding:8px 10px;background:#fff8e6;border:1px solid #f0d890;border-radius:7px">⚠️ <?= L('Jede Quelle hat eigene Nutzungsbedingungen und Lizenzen. <strong>Du als Betreiber musst selbst prüfen</strong>, ob die jeweilige Nutzung — auch das Einbetten in exportierte Dateien — für deinen Einsatz erlaubt ist.', 'Each source has its own terms of use and licenses. <strong>As the operator you must verify yourself</strong> whether the respective use — including embedding into exported files — is permitted for your scenario.') ?></p>
+
+  <div style="font-size:13px;font-weight:600;margin:8px 0 4px"><?= L('Karten-Layer im Editor', 'Map layers in the editor') ?></div>
+  <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px;color:#889"><input type="checkbox" checked disabled> OSM (<?= L('immer aktiv', 'always on') ?>)</label>
+  <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integTopo"> OpenTopoMap (CC-BY-SA)</label>
+  <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integSat"> <?= L('Satellit — Sentinel-2 (EOX, CC&nbsp;BY-NC-SA, nur nicht-kommerziell)', 'Satellite — Sentinel-2 (EOX, CC&nbsp;BY-NC-SA, non-commercial only)') ?></label>
+
+  <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Straßenfotos', 'Street photos') ?></div>
+  <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integPano"> <?= L('Panoramax-Overlay (Kamera-Marker, CC-BY-SA) im Editor anbieten', 'Offer Panoramax overlay (camera markers, CC-BY-SA) in the editor') ?></label>
+
+  <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+    <button id="integSaveBtn"><?= L('Speichern', 'Save') ?></button>
+    <span id="integSaved" style="font-size:12px;color:#1e7d34"></span>
+  </div>
+  </details>
+
   <div class="msg" id="msg"></div>
 </div>
 
@@ -690,8 +709,29 @@ document.getElementById('mailTestBtn').onclick = async () => {
   else { mm.style.color = '#c0392b'; mm.textContent = s.error || T.sendFail; }
 };
 
+// ---- Dienste / Integrationen ----
+async function loadIntegrations() {
+  const s = await api('integrations');
+  if (!s.ok) return;
+  const g = s.integrations || {}, layers = g.layers || {};
+  document.getElementById('integTopo').checked = !!layers.Topo;
+  document.getElementById('integSat').checked = !!layers.Satellit;
+  document.getElementById('integPano').checked = !!g.panoramax;
+}
+document.getElementById('integSaveBtn').onclick = async () => {
+  const saved = document.getElementById('integSaved');
+  saved.style.color = '#1e7d34'; saved.textContent = '';
+  const s = await api('setintegrations', {
+    topo: document.getElementById('integTopo').checked ? 1 : 0,
+    satellite: document.getElementById('integSat').checked ? 1 : 0,
+    panoramax: document.getElementById('integPano').checked ? 1 : 0
+  });
+  if (s.ok) { saved.textContent = T.saved; setTimeout(() => { saved.textContent = ''; }, 2500); }
+  else { saved.style.color = '#c0392b'; saved.textContent = s.error || T.err; }
+};
+
 loadRegSettings(); loadInvites();
-loadUsers(); loadAudit(); loadReports(); loadLegal(); loadMailSettings();
+loadUsers(); loadAudit(); loadReports(); loadLegal(); loadMailSettings(); loadIntegrations();
 
 // Nur-Lese-Modus (DSB): alle Einstell-/Verwaltungs-Elemente sperren. Die
 // Lese-Buttons in den Tabellen (Inhalte/Einblick) bleiben nutzbar; der
