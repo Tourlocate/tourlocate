@@ -627,7 +627,8 @@ window.addEventListener('DOMContentLoaded', () => {
   setupPOIs(map);
   setupUI(map);
   setupIO(map);
-  setupStreetviewOverlay(map); // optionales Panoramax-Straßenfoto-Overlay
+  // Panoramax-Overlay nur, wenn der Admin es freigeschaltet hat (Phase 0)
+  if (window.TL_EDITOR?.integrations?.panoramax) setupStreetviewOverlay(map);
 
   // Server-Modus aktivieren (die js-Module fragen diese Hooks ab)
   map.imageStore = imageStore;

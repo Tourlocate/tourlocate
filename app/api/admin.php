@@ -147,6 +147,11 @@ switch ($action) {
             'configured' => tl_mail_configured(),
         ]);
         break;
+
+    case 'integrations':
+        // Dienste/Integrationen (Phase 0): Panoramax-Overlay + Layer-Auswahl.
+        json_out(['ok' => true, 'integrations' => tl_integrations()]);
+        break;
 }
 
 // Ab hier nur noch schreibende Aktionen. Der reine DSB darf alles sehen,
@@ -384,6 +389,16 @@ switch ($action) {
             tl_setting_set('smtp_pass_enc', tl_secret_pack($pw));
         }
         tl_audit($aid, 'edit_mailsettings', null, null, 'SMTP-Einstellungen geändert');
+        json_out(['ok' => true]);
+        break;
+
+    case 'setintegrations':
+        // Dienste/Integrationen speichern. Nur bool-Schalter → '1'/'0'.
+        $b = static fn ($k) => !empty($input[$k]) ? '1' : '0';
+        tl_setting_set('integ_panoramax', $b('panoramax'));
+        tl_setting_set('integ_layer_topo', $b('topo'));
+        tl_setting_set('integ_layer_satellite', $b('satellite'));
+        tl_audit($aid, 'edit_integrations', null, null, 'Dienste/Integrationen geändert');
         json_out(['ok' => true]);
         break;
 

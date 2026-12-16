@@ -488,6 +488,31 @@ function tl_setting_set(string $key, string $value): void
     )->execute([$key, $value, $value]);
 }
 
+// ---- Dienste/Integrationen (Phase 0) --------------------------------
+// Admin-konfigurierbare Integrationen (app_settings → persistentes Volume,
+// überleben Deploys). Wird in editor.php an die JS-Karte durchgereicht
+// (window.TL_EDITOR.integrations). Jeder Betreiber muss selbst prüfen, ob die
+// jeweilige Datenquelle/Lizenz zu seiner Nutzung passt (Hinweis im Admin-UI).
+function tl_integration_bool(string $key, bool $default): bool
+{
+    $v = tl_setting($key, null);
+    return $v === null ? $default : ($v === '1');
+}
+
+function tl_integrations(): array
+{
+    return [
+        // Panoramax-Straßenfoto-Overlay im Editor (opt-in, Standard aus)
+        'panoramax' => tl_integration_bool('integ_panoramax', false),
+        // Welche optionalen Basiskarten-Layer der Editor anbietet (OSM immer)
+        'layers' => [
+            'OSM'      => true,
+            'Topo'     => tl_integration_bool('integ_layer_topo', true),
+            'Satellit' => tl_integration_bool('integ_layer_satellite', true),
+        ],
+    ];
+}
+
 // Registrierungsmodus: open | invite | closed (Standard: open)
 function tl_registration_mode(): string
 {
