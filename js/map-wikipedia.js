@@ -1,4 +1,5 @@
-// 4a — Wikipedia-Verknüpfung: Artikel in der Nähe eines POI finden.
+// 4a — Wikimedia in der Nähe: Wikipedia-Artikel (mit Link + Bild) UND
+// Wikimedia-Commons-Bilder zu einem POI finden.
 //
 // Nutzt die Wikimedia-GeoSearch (als Generator) — key-los und per `origin=*`
 // CORS-fähig, also direkt aus dem Browser aufrufbar (kein Proxy nötig). Ein
@@ -111,4 +112,47 @@ export async function fetchImageAttribution(fileName) {
   } catch (_) {
     return { text: 'Wikimedia Commons', url: commonsFileUrl };
   }
+}
+
+// Commons-Bilder in der Nähe (georeferenziert, File-Namespace) — analog zu den
+// Artikeln oben, aber direkt aus Wikimedia Commons. EIN key-loser Request
+// liefert pro Treffer Thumbnail, Autor/Lizenz (extmetadata) und Koordinaten.
+// Ergebnis [{title, img, attribution, attributionUrl, dist}], nach Entfernung
+// sortiert; `img` ist ein `thumbSize` breites Thumbnail zum Anzeigen UND
+// Übernehmen (fileToDataURL verkleinert ohnehin). Das sind normale Fotos der
+// Orte (keine 360°-Verzerrung wie Panoramax) → als POI-Bild geeignet.
+export async function fetchNearbyCommonsImages(lat, lng, { radius = 1000, limit = 15, thumbSize = 640 } = {}) {
+  const url = 'https://commons.wikimedia.org/w/api.php'
+    + '?action=query&format=json&origin=*'
+    + '&generator=geosearch&ggsnamespace=6'
+    + `&ggscoord=${lat}%7C${lng}&ggsradius=${radius}&ggslimit=${limit}`
+    + '&prop=imageinfo|coordinates'
+    + `&iiprop=url|extmetadata&iiurlwidth=${thumbSize}&iiextmetadatafilter=Artist|LicenseShortName`;
+  // Wie bei den Artikeln: vereinzelt leere Antwort (Edge-Caching) → ein Retry.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+    if (pages.length || attempt === 1) {
+      return pages.map(pg => {
+        const info = (pg.imageinfo || [])[0] || {};
+        const ext = info.extmetadata || {};
+        const co = pg.coordinates && pg.coordinates[0];
+        const dist = co ? haversineKm([[lat, lng], [co.lat, co.lon]]) * 1000 : null;
+        const artist = stripHtml(ext.Artist?.value);
+        const license = (ext.LicenseShortName?.value || '').trim();
+        return {
+          title: pg.title.replace(/^File:/, ''),
+          img: info.thumburl || '',
+          attribution: [artist, license].filter(Boolean).join(' · ') || 'Wikimedia Commons',
+          attributionUrl: info.descriptionurl
+            || `https://commons.wikimedia.org/wiki/${encodeURIComponent(pg.title.replace(/ /g, '_'))}`,
+          dist,
+        };
+      }).filter(p => p.img) // Dateien ohne Raster-Thumbnail (z. B. PDF/SVG) weglassen
+        .sort((a, b) => (a.dist ?? Infinity) - (b.dist ?? Infinity));
+    }
+  }
+  return [];
 }
