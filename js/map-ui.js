@@ -10,7 +10,7 @@ import { bindPoiPopup, createPoi, renumberAndRoute, removePoi, removeLastPoi, cl
 import { importFromWebdav, webdavErrorMessage } from './map-webdav.js';
 import { importPhotoFiles } from './map-photos.js';
 import { readExif } from './map-exif.js';
-import { fetchNearbyArticles, fetchImageAttribution } from './map-wikipedia.js';
+import { fetchNearbyArticles, fetchImageAttribution, fetchNearbyCommonsImages } from './map-wikipedia.js';
 
 const $ = id => document.getElementById(id);
 
@@ -496,6 +496,74 @@ export function openPoiDialog(map, p, mode) {
       wikiResults.textContent = t('wikiError');
     } finally {
       wikiBtn.disabled = false;
+    }
+  };
+
+  // 4a (Commons) — „Bild aus der Nähe (Commons)": georeferenzierte Wikimedia-
+  // Commons-Fotos; ausgewähltes Bild wird als POI-Bild übernommen (inkl.
+  // Attribution). Normale Ortsfotos → als POI-Bild geeignet. Reine
+  // Dialog-Aktion → keine Karten-Ebene, Antippen-Geste bleibt unberührt.
+  const commonsRow = document.createElement('div');
+  commonsRow.className = 'tl-form-row';
+  const commonsBtn = document.createElement('button');
+  commonsBtn.type = 'button';
+  commonsBtn.textContent = t('commonsNearby');
+  commonsRow.appendChild(commonsBtn);
+  c.appendChild(commonsRow);
+
+  const commonsResults = document.createElement('div');
+  commonsResults.className = 'tl-wiki-results';
+  commonsResults.style.display = 'none';
+  c.appendChild(commonsResults);
+
+  commonsBtn.onclick = async ev => {
+    ev.stopPropagation();
+    commonsBtn.disabled = true;
+    commonsResults.style.display = 'block';
+    commonsResults.textContent = t('commonsSearching');
+    try {
+      const ll = p.marker.getLatLng();
+      const hits = await fetchNearbyCommonsImages(ll.lat, ll.lng);
+      commonsResults.textContent = '';
+      if (!hits.length) { commonsResults.textContent = t('commonsNone'); return; }
+      hits.forEach(h => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'tl-wiki-item';
+
+        const im = document.createElement('img');
+        im.className = 'tl-wiki-thumb';
+        im.src = h.img;
+        im.alt = '';
+        im.loading = 'lazy';
+        item.appendChild(im);
+
+        const txt = document.createElement('div');
+        txt.className = 'tl-wiki-text';
+        const ttl = document.createElement('div');
+        ttl.className = 'tl-wiki-title';
+        ttl.textContent = h.dist != null ? `${h.title} · ${fmtDist(h.dist)}` : h.title;
+        txt.appendChild(ttl);
+        const sub = document.createElement('div');
+        sub.className = 'tl-wiki-extract';
+        sub.textContent = h.attribution;
+        txt.appendChild(sub);
+        item.appendChild(txt);
+
+        item.onclick = async e2 => {
+          e2.stopPropagation();
+          commonsResults.style.display = 'none';
+          await attachExternalImage(
+            h.img,
+            () => Promise.resolve({ text: h.attribution, url: h.attributionUrl }),
+            t('commonsReplaceImage'));
+        };
+        commonsResults.appendChild(item);
+      });
+    } catch (e) {
+      commonsResults.textContent = t('commonsError');
+    } finally {
+      commonsBtn.disabled = false;
     }
   };
 
