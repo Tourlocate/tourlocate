@@ -501,9 +501,18 @@ function tl_integration_bool(string $key, bool $default): bool
 
 function tl_integrations(): array
 {
+    // Mapillary: Token NUR ausliefern, wenn aktiviert (sonst gar nicht im
+    // Client sichtbar). Token ist ein read-only Client-Token (wie bei osmapp),
+    // liegt aber nur im Editor (angemeldete Nutzer), nicht in der Nur-Ansicht.
+    $mapillary = tl_integration_bool('integ_mapillary', false);
     return [
         // Panoramax-Straßenfoto-Overlay im Editor (opt-in, Standard aus)
         'panoramax' => tl_integration_bool('integ_panoramax', false),
+        // Mapillary-Overlay (token-pflichtig, opt-in, nur live)
+        'mapillary' => [
+            'enabled' => $mapillary,
+            'token'   => $mapillary ? tl_setting('integ_mapillary_token', '') : '',
+        ],
         // Welche optionalen Basiskarten-Layer der Editor anbietet (OSM immer)
         'layers' => [
             'OSM'      => true,

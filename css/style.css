@@ -186,11 +186,13 @@ body.dragging-photos #dropOverlay{ display:flex; }
 .tl-credit a{ color:#777; }
 
 /* 4b — Panoramax-Straßenfoto-Overlay: Kamera-Marker, Hinweis, Popup */
-.tl-cam{
+.tl-cam, .tl-cam-mapillary{
   display:grid; place-items:center; width:22px; height:22px;
-  border-radius:50%; background:#0a8f6e; border:2px solid #fff;
+  border-radius:50%; border:2px solid #fff;
   box-shadow:0 0 3px rgba(0,0,0,.4); cursor:pointer;
 }
+.tl-cam{ background:#0a8f6e; }            /* Panoramax: teal */
+.tl-cam-mapillary{ background:#1f6feb; }  /* Mapillary: blau (zur Unterscheidung) */
 .tl-cam-hint{
   background:rgba(255,255,255,.92); border:1px solid #ccc; border-radius:6px;
   padding:4px 8px; font:12px/1.3 system-ui,sans-serif; color:#444;

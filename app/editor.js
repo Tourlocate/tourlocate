@@ -8,6 +8,7 @@ import { setupPOIs, createPoi, renumberAndRoute } from '../js/map-pois.js';
 import { setupUI } from '../js/map-ui.js';
 import { setupIO } from '../js/map-io.js';
 import { setupStreetviewOverlay } from '../js/map-streetview-overlay.js';
+import { setupMapillaryOverlay } from '../js/map-mapillary.js';
 import { getSetting, setSetting } from '../js/map-settings.js';
 import { fileToTargetJpeg, dataURLToBytes } from '../js/map-utils.js';
 
@@ -629,6 +630,9 @@ window.addEventListener('DOMContentLoaded', () => {
   setupIO(map);
   // Panoramax-Overlay nur, wenn der Admin es freigeschaltet hat (Phase 0)
   if (window.TL_EDITOR?.integrations?.panoramax) setupStreetviewOverlay(map);
+  // Mapillary-Overlay nur bei Freischaltung UND vorhandenem Token
+  const mly = window.TL_EDITOR?.integrations?.mapillary;
+  if (mly?.enabled && mly.token) setupMapillaryOverlay(map, mly.token);
 
   // Server-Modus aktivieren (die js-Module fragen diese Hooks ab)
   map.imageStore = imageStore;
