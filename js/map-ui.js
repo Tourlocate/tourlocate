@@ -800,6 +800,17 @@ export function setupUI(map) {
   };
   map.onTrackChanged = updateTrackOption;
 
+  // Admin-Config (Server-Version): „Kein Routing" → die Option „Route"
+  // entfernen und einen evtl. aktiven Route-Modus auf Luftlinie umstellen.
+  if (window.TL_EDITOR?.integrations?.routing?.engine === 'none') {
+    const sel = $('lineModeSel');
+    sel?.querySelector('option[value="route"]')?.remove();
+    if (getSetting('lineMode') === 'route') {
+      setSetting('lineMode', 'straight');
+      if (sel) sel.value = 'straight';
+    }
+  }
+
   // onclick-Zuweisung ist idempotent → gefahrlos wiederholbar (bfcache/DDG)
   const bindToolbar = () => {
     $('undoBtn').onclick = () => {

@@ -281,6 +281,23 @@ $csrf = csrf_token();
     <span style="font-size:12px;color:#8a6d00"><?= L('Hinweis: Mapillary-Bilder dürfen laut Nutzungsbedingungen nur <strong>live angezeigt</strong> werden (kein Übernehmen als POI-Bild, kein Export). Der Token ist ein öffentlicher read-only Client-Token und im Editor-Quelltext sichtbar. Token erstellen unter mapillary.com → Developer.', 'Note: per the terms, Mapillary images may only be <strong>displayed live</strong> (no use as a POI image, no export). The token is a public read-only client token and visible in the editor source. Create one at mapillary.com → Developer.') ?></span>
   </div>
 
+  <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Routing (Straßenroute)', 'Routing (road route)') ?></div>
+  <div style="display:flex;flex-direction:column;gap:6px;max-width:460px">
+    <label style="font-size:12px;color:#667"><?= L('Engine', 'Engine') ?></label>
+    <select id="integRoutingEngine" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit">
+      <option value=""><?= L('Standard (FOSSGIS-OSRM-Demo)', 'Default (FOSSGIS OSRM demo)') ?></option>
+      <option value="osrm"><?= L('Eigener OSRM-Server', 'Own OSRM server') ?></option>
+      <option value="graphhopper">GraphHopper</option>
+      <option value="valhalla">Valhalla</option>
+      <option value="none"><?= L('Kein Routing (Option „Route" ausblenden)', 'No routing (hide the “Route” option)') ?></option>
+    </select>
+    <label style="font-size:12px;color:#667"><?= L('Basis-URL', 'Base URL') ?></label>
+    <input id="integRoutingUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://…" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <label style="font-size:12px;color:#667"><?= L('API-Key (nur GraphHopper, optional bei eigener Instanz)', 'API key (GraphHopper only, optional for own instance)') ?></label>
+    <input id="integRoutingKey" type="text" autocomplete="off" spellcheck="false" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <span style="font-size:12px;color:#8a6d00"><?= L('URL-Formate: OSRM z. B. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> wird durch car/bike/foot ersetzt) oder eine feste Instanz; GraphHopper die Basis vor <code>/route</code> (z. B. <code>https://graphhopper.com/api/1</code>); Valhalla die Basis vor <code>/route</code>. <strong>Lizenz/Fair-Use selbst prüfen.</strong> Ein hier eingetragener GraphHopper-Key ist im Editor-Quelltext sichtbar — für echte Geheimhaltung wäre ein Server-Proxy nötig.', 'URL formats: OSRM e.g. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> is replaced by car/bike/foot) or a fixed instance; GraphHopper the base before <code>/route</code> (e.g. <code>https://graphhopper.com/api/1</code>); Valhalla the base before <code>/route</code>. <strong>Check license / fair use yourself.</strong> A GraphHopper key entered here is visible in the editor source — real secrecy would need a server proxy.') ?></span>
+  </div>
+
   <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
     <button id="integSaveBtn"><?= L('Speichern', 'Save') ?></button>
     <span id="integSaved" style="font-size:12px;color:#1e7d34"></span>
@@ -725,6 +742,10 @@ async function loadIntegrations() {
   document.getElementById('integPano').checked = !!g.panoramax;
   document.getElementById('integMap').checked = !!(g.mapillary && g.mapillary.enabled);
   document.getElementById('integMapToken').value = s.mapillaryToken || '';
+  const r = g.routing || {};
+  document.getElementById('integRoutingEngine').value = r.engine || '';
+  document.getElementById('integRoutingUrl').value = r.url || '';
+  document.getElementById('integRoutingKey').value = s.routingKey || '';
 }
 document.getElementById('integSaveBtn').onclick = async () => {
   const saved = document.getElementById('integSaved');
@@ -734,7 +755,10 @@ document.getElementById('integSaveBtn').onclick = async () => {
     satellite: document.getElementById('integSat').checked ? 1 : 0,
     panoramax: document.getElementById('integPano').checked ? 1 : 0,
     mapillary: document.getElementById('integMap').checked ? 1 : 0,
-    mapillaryToken: document.getElementById('integMapToken').value
+    mapillaryToken: document.getElementById('integMapToken').value,
+    routingEngine: document.getElementById('integRoutingEngine').value,
+    routingUrl: document.getElementById('integRoutingUrl').value,
+    routingKey: document.getElementById('integRoutingKey').value
   });
   if (s.ok) { saved.textContent = T.saved; setTimeout(() => { saved.textContent = ''; }, 2500); }
   else { saved.style.color = '#c0392b'; saved.textContent = s.error || T.err; }
