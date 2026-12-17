@@ -505,7 +505,20 @@ function tl_integrations(): array
     // Client sichtbar). Token ist ein read-only Client-Token (wie bei osmapp),
     // liegt aber nur im Editor (angemeldete Nutzer), nicht in der Nur-Ansicht.
     $mapillary = tl_integration_bool('integ_mapillary', false);
+    // Routing: engine '' = FOSSGIS-OSRM-Standard (unverändert), 'none' = aus.
+    // GraphHopper-Key nur ausliefern, wenn diese Engine aktiv ist (begrenzt die
+    // Client-Sichtbarkeit; für echte Geheimhaltung ist ein Proxy nötig, s. P1).
+    $rEngine = (string) tl_setting('routing_engine', '');
+    if (!in_array($rEngine, ['', 'osrm', 'graphhopper', 'valhalla', 'none'], true)) {
+        $rEngine = '';
+    }
     return [
+        // Routing-Engine (Server-Version). Ohne Config: FOSSGIS-OSRM-Standard.
+        'routing' => [
+            'engine' => $rEngine,
+            'url'    => tl_setting('routing_url', ''),
+            'key'    => $rEngine === 'graphhopper' ? tl_setting('routing_key', '') : '',
+        ],
         // Panoramax-Straßenfoto-Overlay im Editor (opt-in, Standard aus)
         'panoramax' => tl_integration_bool('integ_panoramax', false),
         // Mapillary-Overlay (token-pflichtig, opt-in, nur live)

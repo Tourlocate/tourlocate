@@ -1,10 +1,10 @@
 // Grundkarte, Layer, Suche & Routing
 
-import { DEFAULT_VIEW, TILE_LAYERS, ROUTING_PROFILES } from './map-config.js';
+import { DEFAULT_VIEW, TILE_LAYERS } from './map-config.js';
 import { getSetting } from './map-settings.js';
 import { t } from './map-i18n.js';
 import { haversineKm } from './map-utils.js';
-import { routeOsrm } from './map-routing.js';
+import { route, routingEnabled } from './map-routing.js';
 
 export function initMap() {
   // Zoom unten rechts — oben links sitzt der Seitenleisten-Knopf
@@ -296,10 +296,12 @@ export function setRouteWaypoints(map) {
   // 'route' → echte Straßenroute über den Router-Adapter (asynchron). Die
   // Geometrie wird selbst gezeichnet (kein LRM mehr). Verspätete Antworten
   // werden per Anfrage-Zähler verworfen, falls inzwischen umgeschaltet wurde.
-  const serviceUrl = ROUTING_PROFILES[getSetting('profile')] || ROUTING_PROFILES.car;
+  // Engine/URL kommt aus der Admin-Config (Server-Version); ohne Config gilt
+  // der FOSSGIS-OSRM-Standard.
+  const routing = window.TL_EDITOR?.integrations?.routing;
   const waypoints = pois.map(p => ({ lat: p.lat, lng: p.lng }));
   const my = ++map._routeReqId;
-  routeOsrm(serviceUrl, waypoints).then(({ coords, km }) => {
+  route(routing, getSetting('profile'), waypoints).then(({ coords, km }) => {
     if (my !== map._routeReqId || getSetting('lineMode') !== 'route') return;
     map.routeLayer.clearLayers();
     L.polyline(coords, { weight: 4, color: '#d33' }).addTo(map.routeLayer);

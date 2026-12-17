@@ -156,6 +156,7 @@ switch ($action) {
             'ok'             => true,
             'integrations'   => tl_integrations(),
             'mapillaryToken' => tl_setting('integ_mapillary_token', ''),
+            'routingKey'     => tl_setting('routing_key', ''),
         ]);
         break;
 }
@@ -406,6 +407,11 @@ switch ($action) {
         tl_setting_set('integ_layer_satellite', $b('satellite'));
         tl_setting_set('integ_mapillary', $b('mapillary'));
         tl_setting_set('integ_mapillary_token', tl_str_limit(trim((string) ($input['mapillaryToken'] ?? '')), 500));
+        // Routing: Engine (Whitelist), Basis-URL + optionaler Key.
+        $re = (string) ($input['routingEngine'] ?? '');
+        tl_setting_set('routing_engine', in_array($re, ['', 'osrm', 'graphhopper', 'valhalla', 'none'], true) ? $re : '');
+        tl_setting_set('routing_url', tl_str_limit(trim((string) ($input['routingUrl'] ?? '')), 500));
+        tl_setting_set('routing_key', tl_str_limit(trim((string) ($input['routingKey'] ?? '')), 500));
         tl_audit($aid, 'edit_integrations', null, null, 'Dienste/Integrationen geändert');
         json_out(['ok' => true]);
         break;
