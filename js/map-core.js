@@ -4,6 +4,7 @@ import { DEFAULT_VIEW, TILE_LAYERS, ROUTING_PROFILES } from './map-config.js';
 import { getSetting } from './map-settings.js';
 import { t } from './map-i18n.js';
 import { haversineKm } from './map-utils.js';
+import { routeOsrm } from './map-routing.js';
 
 export function initMap() {
   // Zoom unten rechts — oben links sitzt der Seitenleisten-Knopf
@@ -15,6 +16,7 @@ export function initMap() {
 
   map.markersLayer = L.featureGroup().addTo(map);
   map.routeLayer = L.featureGroup().addTo(map);
+  map._routeReqId = 0; // Anfrage-Zähler: verwirft verspätete Routing-Antworten
 
   // Zentraler App-Zustand: POIs sind die Quelle der Wahrheit,
   // Marker nur deren Darstellung.
@@ -50,7 +52,6 @@ export function initMap() {
       .addTo(map);
   }
 
-  createRoutingControl(map);
   setupLocateControl(map);
 
   return map;
@@ -188,45 +189,9 @@ function setupLocateControl(map) {
   ctrl.addTo(map);
 }
 
-// Routing-Control für das aktuell eingestellte Profil (neu) aufbauen;
-// zeichnet keine eigenen Marker, Panel bleibt versteckt
-function createRoutingControl(map) {
-  if (map.routingControl) {
-    map.removeControl(map.routingControl);
-  }
-
-  const serviceUrl = ROUTING_PROFILES[getSetting('profile')] || ROUTING_PROFILES.car;
-  map.routingControl = L.Routing.control({
-    waypoints: [],
-    fitSelectedRoutes: false,
-    show: false,
-    addWaypoints: false,
-    draggableWaypoints: false,
-    createMarker: () => null,
-    router: L.Routing.osrmv1({ serviceUrl })
-  }).addTo(map);
-  map.routingControl.getContainer().style.display = 'none';
-
-  map.routingControl.on('routesfound', e => {
-    // Verspätete Antworten ignorieren, wenn inzwischen umgeschaltet wurde
-    if (getSetting('lineMode') !== 'route') return;
-    map.routeLayer.clearLayers();
-    const route = e.routes[0];
-    map.routeLayer.addLayer(L.Routing.line(route));
-    map.state.routeCoords = route.coordinates.map(ll => [ll.lat, ll.lng]);
-    map.state.lastKm = route.summary.totalDistance / 1000;
-    renderRouteInfo(map);
-  });
-
-  map.routingControl.on('routingerror', () => {
-    if (getSetting('lineMode') !== 'route') return;
-    document.getElementById('routeinfo').textContent = t('routeError');
-  });
-}
-
-// Nach Profilwechsel aufrufen: Control neu aufbauen und Route neu rechnen
+// Nach Profilwechsel aufrufen: Route neu rechnen (der Adapter liest das
+// aktuelle Profil selbst; es gibt kein Routing-Control mehr).
 export function applyRoutingSettings(map) {
-  createRoutingControl(map);
   setRouteWaypoints(map);
 }
 
@@ -274,7 +239,6 @@ export function setRouteWaypoints(map) {
   map.routeLayer.clearLayers();
 
   if (pois.length < 2 || mode === 'none') {
-    map.routingControl.setWaypoints([]);
     map.state.routeCoords = [];
     map.state.lastKm = 0;
     renderRouteInfo(map);
@@ -286,7 +250,6 @@ export function setRouteWaypoints(map) {
   // echte Track-Teil gezeichnet; ist eine Station daneben gezogen, wird
   // dieser Abschnitt zur geraden Linie (die Track-Punkte dort entfallen).
   if (mode === 'track') {
-    map.routingControl.setWaypoints([]);
     const track = map.state.track;
     if (!track || track.length < 2) {
       map.state.routeCoords = [];
@@ -322,7 +285,6 @@ export function setRouteWaypoints(map) {
   }
 
   if (mode === 'straight') {
-    map.routingControl.setWaypoints([]);
     const coords = pois.map(p => [p.lat, p.lng]);
     L.polyline(coords, { weight: 4, color: '#d33' }).addTo(map.routeLayer);
     map.state.routeCoords = coords;
@@ -331,7 +293,24 @@ export function setRouteWaypoints(map) {
     return;
   }
 
-  map.routingControl.setWaypoints(pois.map(p => L.latLng(p.lat, p.lng)));
+  // 'route' → echte Straßenroute über den Router-Adapter (asynchron). Die
+  // Geometrie wird selbst gezeichnet (kein LRM mehr). Verspätete Antworten
+  // werden per Anfrage-Zähler verworfen, falls inzwischen umgeschaltet wurde.
+  const serviceUrl = ROUTING_PROFILES[getSetting('profile')] || ROUTING_PROFILES.car;
+  const waypoints = pois.map(p => ({ lat: p.lat, lng: p.lng }));
+  const my = ++map._routeReqId;
+  routeOsrm(serviceUrl, waypoints).then(({ coords, km }) => {
+    if (my !== map._routeReqId || getSetting('lineMode') !== 'route') return;
+    map.routeLayer.clearLayers();
+    L.polyline(coords, { weight: 4, color: '#d33' }).addTo(map.routeLayer);
+    map.state.routeCoords = coords;
+    map.state.lastKm = km;
+    renderRouteInfo(map);
+  }).catch(() => {
+    if (my !== map._routeReqId || getSetting('lineMode') !== 'route') return;
+    // OSRM-Demo ist rate-limited/flaky: Meldung statt stillem Fehler.
+    document.getElementById('routeinfo').textContent = t('routeError');
+  });
 }
 
 // Karte an alle Marker anpassen
