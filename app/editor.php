@@ -98,6 +98,7 @@ $csrf = csrf_token();
         <div style="display:flex;gap:6px;margin-bottom:12px">
           <input id="shareUrl" type="text" readonly style="flex:1;padding:8px;border:1px solid #cbd2d9;border-radius:7px;font:inherit;background:#f7f9fb">
           <button id="shareCopy" style="padding:8px 12px;border:1px solid #cbd2d9;border-radius:7px;background:#fff;cursor:pointer"><?= L('Kopieren', 'Copy') ?></button>
+          <button id="shareShareBtn" style="display:none;padding:8px 12px;border:1px solid #cbd2d9;border-radius:7px;background:#fff;cursor:pointer"><?= L('Teilen', 'Share') ?></button>
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:8px">
           <input type="checkbox" id="sharePwToggle"> <?= L('Mit Passwort schützen', 'Protect with password') ?>
