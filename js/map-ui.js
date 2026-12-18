@@ -11,6 +11,7 @@ import { importFromWebdav, webdavErrorMessage } from './map-webdav.js';
 import { importPhotoFiles } from './map-photos.js';
 import { readExif } from './map-exif.js';
 import { fetchNearbyArticles, fetchImageAttribution, fetchNearbyCommonsImages } from './map-wikipedia.js';
+import { buildDialogOverpass } from './map-overpass-ui.js';
 
 const $ = id => document.getElementById(id);
 
@@ -498,6 +499,24 @@ export function openPoiDialog(map, p, mode) {
       wikiBtn.disabled = false;
     }
   };
+
+  // 4c — „Ort aus OSM übernehmen" (Overpass): Treffer um die Markerposition;
+  // ein ausgewählter Ort füllt Name + (falls getaggt) Wikipedia-Link und rastet
+  // den POI auf die OSM-Koordinate. Nur wenn der Admin Overpass freigeschaltet
+  // hat (Config über window.TL_EDITOR.integrations). Reine Dialog-Aktion.
+  buildDialogOverpass(
+    c,
+    window.TL_EDITOR?.integrations?.overpass,
+    () => p.marker.getLatLng(),
+    (r) => {
+      nameInput.value = r.name;
+      staged.wikipedia = r.wikipedia || '';
+      staged.wikipediaText = r.wikipedia ? r.name : '';
+      updateWikiAttached();
+      p.marker.setLatLng([r.lat, r.lng]);
+      p.lat = r.lat; p.lng = r.lng;
+      renumberAndRoute(map);
+    });
 
   // 4a (Commons) — „Bild aus der Nähe (Commons)": georeferenzierte Wikimedia-
   // Commons-Fotos; ausgewähltes Bild wird als POI-Bild übernommen (inkl.

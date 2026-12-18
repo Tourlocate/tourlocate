@@ -525,6 +525,13 @@ function tl_integrations(): array
         ],
         // Panoramax-Straßenfoto-Overlay im Editor (opt-in, Standard aus)
         'panoramax' => tl_integration_bool('integ_panoramax', false),
+        // Overpass „Orte in der Nähe" (opt-in). Endpunkt admin-konfigurierbar,
+        // Default die öffentliche Instanz (oft überlastet → eigener empfohlen).
+        'overpass' => [
+            'enabled' => tl_integration_bool('integ_overpass', false),
+            // Leer gespeichert → auf die öffentliche Instanz zurückfallen.
+            'url'     => (tl_setting('integ_overpass_url', '') ?: 'https://overpass-api.de/api/interpreter'),
+        ],
         // Mapillary-Overlay (token-pflichtig, opt-in, nur live)
         'mapillary' => [
             'enabled' => $mapillary,

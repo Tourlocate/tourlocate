@@ -224,6 +224,11 @@ return [
     'Panoramax-Overlay (Kamera-Marker, CC-BY-SA) im Editor anbieten' => 'Proposer la couche Panoramax (marqueurs caméra, CC-BY-SA) dans l’éditeur',
     'Mapillary-Overlay (Kamera-Marker) im Editor anbieten' => 'Proposer la couche Mapillary (marqueurs caméra) dans l’éditeur',
     'Mapillary-Zugriffstoken (Client-Token, erforderlich)' => 'Jeton d’accès Mapillary (jeton client, requis)',
+    // Orte in der Nähe (Overpass)
+    'Orte in der Nähe (OSM)' => 'Lieux à proximité (OSM)',
+    '„Orte in der Nähe" über Overpass im Editor anbieten (OSM-Orte als Station übernehmen, inkl. Wikipedia-Tag)' => '« Lieux à proximité » via Overpass dans l’éditeur (ajouter des lieux OSM comme points, avec le tag Wikipedia)',
+    'Overpass-Endpunkt (URL)' => 'Point d’accès Overpass (URL)',
+    'Leer lassen = öffentliche Instanz <code>overpass-api.de</code> (oft überlastet/ratenbegrenzt → eigene Instanz oder ein Mirror empfohlen). <strong>Fair-Use selbst beachten.</strong> Die Abfrage läuft direkt aus dem Browser (CORS-fähiger Endpunkt nötig).' => 'Laisser vide = instance publique <code>overpass-api.de</code> (souvent surchargée/limitée → instance propre ou miroir recommandé). <strong>Respectez l’usage équitable vous-même.</strong> La requête part directement du navigateur (un point d’accès compatible CORS est nécessaire).',
     // Routing
     'Routing (Straßenroute)' => 'Itinéraire (route)',
     'Engine' => 'Moteur',

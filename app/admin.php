@@ -281,6 +281,14 @@ $csrf = csrf_token();
     <span style="font-size:12px;color:#8a6d00"><?= L('Hinweis: Mapillary-Bilder dürfen laut Nutzungsbedingungen nur <strong>live angezeigt</strong> werden (kein Übernehmen als POI-Bild, kein Export). Der Token ist ein öffentlicher read-only Client-Token und im Editor-Quelltext sichtbar. Token erstellen unter mapillary.com → Developer.', 'Note: per the terms, Mapillary images may only be <strong>displayed live</strong> (no use as a POI image, no export). The token is a public read-only client token and visible in the editor source. Create one at mapillary.com → Developer.') ?></span>
   </div>
 
+  <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Orte in der Nähe (OSM)', 'Nearby places (OSM)') ?></div>
+  <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integOverpass"> <?= L('„Orte in der Nähe" über Overpass im Editor anbieten (OSM-Orte als Station übernehmen, inkl. Wikipedia-Tag)', 'Offer “nearby places” via Overpass in the editor (add OSM places as stations, incl. Wikipedia tag)') ?></label>
+  <div style="display:flex;flex-direction:column;gap:3px;margin:4px 0 0 26px">
+    <label style="font-size:12px;color:#667"><?= L('Overpass-Endpunkt (URL)', 'Overpass endpoint (URL)') ?></label>
+    <input id="integOverpassUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://overpass-api.de/api/interpreter" style="max-width:460px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <span style="font-size:12px;color:#8a6d00"><?= L('Leer lassen = öffentliche Instanz <code>overpass-api.de</code> (oft überlastet/ratenbegrenzt → eigene Instanz oder ein Mirror empfohlen). <strong>Fair-Use selbst beachten.</strong> Die Abfrage läuft direkt aus dem Browser (CORS-fähiger Endpunkt nötig).', 'Leave empty = public instance <code>overpass-api.de</code> (often overloaded/rate-limited → own instance or a mirror recommended). <strong>Mind fair use yourself.</strong> The query runs directly from the browser (a CORS-enabled endpoint is required).') ?></span>
+  </div>
+
   <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Routing (Straßenroute)', 'Routing (road route)') ?></div>
   <div style="display:flex;flex-direction:column;gap:6px;max-width:460px">
     <label style="font-size:12px;color:#667"><?= L('Engine', 'Engine') ?></label>
@@ -741,6 +749,8 @@ async function loadIntegrations() {
   document.getElementById('integTopo').checked = !!layers.Topo;
   document.getElementById('integSat').checked = !!layers.Satellit;
   document.getElementById('integPano').checked = !!g.panoramax;
+  document.getElementById('integOverpass').checked = !!(g.overpass && g.overpass.enabled);
+  document.getElementById('integOverpassUrl').value = s.overpassUrl || '';
   document.getElementById('integMap').checked = !!(g.mapillary && g.mapillary.enabled);
   document.getElementById('integMapToken').value = s.mapillaryToken || '';
   const r = g.routing || {};
@@ -756,6 +766,8 @@ document.getElementById('integSaveBtn').onclick = async () => {
     topo: document.getElementById('integTopo').checked ? 1 : 0,
     satellite: document.getElementById('integSat').checked ? 1 : 0,
     panoramax: document.getElementById('integPano').checked ? 1 : 0,
+    overpass: document.getElementById('integOverpass').checked ? 1 : 0,
+    overpassUrl: document.getElementById('integOverpassUrl').value,
     mapillary: document.getElementById('integMap').checked ? 1 : 0,
     mapillaryToken: document.getElementById('integMapToken').value,
     routingEngine: document.getElementById('integRoutingEngine').value,
