@@ -400,14 +400,22 @@ function setupShare() {
     catch { $('shareUrl').select(); document.execCommand('copy'); shareMsg(T.linkCopied); }
   };
 
-  // Nativer „Teilen"-Knopf (öffnet die App-Auswahl des Systems) — nur zeigen,
-  // wenn der Browser die Web-Share-API unterstützt (v. a. mobil/HTTPS).
+  // Nativer „Teilen"-Knopf (öffnet die App-Auswahl des Systems). In der
+  // Capacitor-App stellt die Android-WebView `navigator.share` NICHT bereit →
+  // dort das native Share-Plugin nutzen; im echten Mobil-Browser die
+  // Web-Share-API; auf dem Desktop keins von beiden (Knopf bleibt verborgen).
   const shareShareBtn = $('shareShareBtn');
   if (shareShareBtn) {
-    if (navigator.share) shareShareBtn.style.display = '';
+    const Cap = window.Capacitor;
+    const nativeShare = (Cap && Cap.isNativePlatform && Cap.isNativePlatform()
+      && Cap.Plugins && Cap.Plugins.Share) ? Cap.Plugins.Share : null;
+    if (nativeShare || navigator.share) shareShareBtn.style.display = '';
     shareShareBtn.onclick = async () => {
-      try { await navigator.share({ title: $('titleInput').value || 'Tourlocate', url: $('shareUrl').value }); }
-      catch (e) { /* Nutzer hat abgebrochen — ignorieren */ }
+      const opts = { title: $('titleInput').value || 'Tourlocate', url: $('shareUrl').value };
+      try {
+        if (nativeShare) await nativeShare.share(opts);
+        else await navigator.share(opts);
+      } catch (e) { /* Nutzer hat abgebrochen — ignorieren */ }
     };
   }
 }
