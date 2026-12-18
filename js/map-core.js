@@ -276,6 +276,47 @@ async function routeBySegments(map, routing, profile, pois) {
   return { coords, km };
 }
 
+// P2 (Persistenz) — die Abschnitts-Geometrie der AKTUELLEN Route serialisieren,
+// damit der Editor sie in der Präsentation mitspeichert. Beim Öffnen wird der
+// Cache daraus vorbefüllt → unveränderte Abschnitte müssen nicht neu geroutet
+// werden. Mitgespeichert wird die „Signatur" (Engine/URL/Profil), unter der die
+// Geometrie entstand; stimmt sie beim Laden nicht mehr, wird neu geroutet.
+// Nur im 'route'-Modus sinnvoll; Luftlinien-Fallbacks sind nicht im Cache und
+// werden daher auch nicht persistiert.
+export function serializeRouteSegments(map) {
+  const routing = window.TL_EDITOR?.integrations?.routing;
+  const profile = getSetting('profile');
+  const pois = map.state.pois;
+  const segments = [];
+  if (getSetting('lineMode') === 'route') {
+    for (let i = 0; i < pois.length - 1; i++) {
+      const a = { lat: pois[i].lat, lng: pois[i].lng };
+      const b = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
+      const s = map._segCache.get(segKey(routing, profile, a, b));
+      if (s) segments.push({ a: [a.lat, a.lng], b: [b.lat, b.lng], coords: s.coords, km: s.km });
+    }
+  }
+  return { sig: { engine: (routing && routing.engine) || '', url: (routing && routing.url) || '', profile }, segments };
+}
+
+// Gegenstück: gespeicherte Abschnitte in den Sitzungs-Cache übernehmen. Nur,
+// wenn Engine/URL/Profil heute noch dieselben sind (sonst wäre die Geometrie
+// nicht mehr gültig → neu routen). Vor renumberAndRoute aufrufen.
+export function hydrateRouteSegments(map, saved) {
+  if (!saved || !saved.sig || !Array.isArray(saved.segments)) return;
+  const routing = window.TL_EDITOR?.integrations?.routing;
+  const profile = getSetting('profile');
+  if (saved.sig.engine !== ((routing && routing.engine) || '') ||
+      saved.sig.url !== ((routing && routing.url) || '') ||
+      saved.sig.profile !== profile) return;
+  for (const s of saved.segments) {
+    if (!Array.isArray(s.a) || !Array.isArray(s.b) || !Array.isArray(s.coords)) continue;
+    const a = { lat: s.a[0], lng: s.a[1] };
+    const b = { lat: s.b[0], lng: s.b[1] };
+    map._segCache.set(segKey(routing, profile, a, b), { coords: s.coords, km: s.km });
+  }
+}
+
 // Verbindung gemäß Einstellung neu aufbauen:
 // 'route' → OSRM, 'straight' → Luftlinie, 'track' → aufgezeichnete
 // Strecke, 'none' → nichts
