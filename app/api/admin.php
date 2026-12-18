@@ -157,6 +157,9 @@ switch ($action) {
             'integrations'   => tl_integrations(),
             'mapillaryToken' => tl_setting('integ_mapillary_token', ''),
             'routingKey'     => tl_setting('routing_key', ''),
+            // Roh fürs Formular (leer = öffentlicher Default); tl_integrations()
+            // ersetzt Leer durch die Default-URL, hier soll der echte Wert stehen.
+            'overpassUrl'    => tl_setting('integ_overpass_url', ''),
         ]);
         break;
 }
@@ -403,6 +406,8 @@ switch ($action) {
         // Dienste/Integrationen speichern. Nur bool-Schalter → '1'/'0'.
         $b = static fn ($k) => !empty($input[$k]) ? '1' : '0';
         tl_setting_set('integ_panoramax', $b('panoramax'));
+        tl_setting_set('integ_overpass', $b('overpass'));
+        tl_setting_set('integ_overpass_url', tl_str_limit(trim((string) ($input['overpassUrl'] ?? '')), 300));
         tl_setting_set('integ_layer_topo', $b('topo'));
         tl_setting_set('integ_layer_satellite', $b('satellite'));
         tl_setting_set('integ_mapillary', $b('mapillary'));
