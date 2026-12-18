@@ -17,6 +17,7 @@ export function initMap() {
   map.markersLayer = L.featureGroup().addTo(map);
   map.routeLayer = L.featureGroup().addTo(map);
   map._routeReqId = 0; // Anfrage-Zähler: verwirft verspätete Routing-Antworten
+  map._segCache = new Map(); // Abschnitts-Cache (P2): Segment-Schlüssel → {coords, km}
 
   // Zentraler App-Zustand: POIs sind die Quelle der Wahrheit,
   // Marker nur deren Darstellung.
@@ -229,6 +230,52 @@ export function trackAnchor(track, lat, lng) {
   return { on: distM <= TRACK_ON_M, i };
 }
 
+// P2 — Abschnitts-Routing: Jeder Abschnitt (POI i → i+1) wird EINZELN geroutet
+// und unter einem Schlüssel aus Engine/URL/Profil + beiden Koordinaten
+// zwischengespeichert. Verschiebt/ergänzt man eine Station, ändern sich nur die
+// angrenzenden Abschnitte — alle übrigen kommen unverändert aus dem Cache. Das
+// spart Anfragen und löst nebenbei das GraphHopper-5-Wegpunkte-Limit (jede
+// Anfrage hat nur 2 Wegpunkte). Fehlt/floppt ein Abschnitt, fällt er auf die
+// Luftlinie zurück (wird NICHT gecacht), damit die Route immer gezeichnet wird.
+function segKey(routing, profile, a, b) {
+  const eng = (routing && routing.engine) || '';
+  const url = (routing && routing.url) || '';
+  return `${eng}|${url}|${profile}|${a.lat},${a.lng}|${b.lat},${b.lng}`;
+}
+
+async function routeBySegments(map, routing, profile, pois) {
+  const cache = map._segCache;
+  const segs = []; // je Abschnitt {coords, km}
+  const jobs = [];
+  for (let i = 0; i < pois.length - 1; i++) {
+    const a = { lat: pois[i].lat, lng: pois[i].lng };
+    const b = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
+    const key = segKey(routing, profile, a, b);
+    const idx = i;
+    if (cache.has(key)) {
+      segs[idx] = cache.get(key);
+      continue;
+    }
+    jobs.push(
+      route(routing, profile, [a, b])
+        .then(({ coords, km }) => { const s = { coords, km }; cache.set(key, s); segs[idx] = s; })
+        .catch(() => {
+          const coords = [[a.lat, a.lng], [b.lat, b.lng]];
+          segs[idx] = { coords, km: haversineKm(coords) }; // Luftlinie, nicht cachen
+        })
+    );
+  }
+  await Promise.all(jobs);
+  // Abschnitte zur Gesamtlinie fügen (Nahtpunkt nicht doppeln), km summieren.
+  const coords = [];
+  let km = 0;
+  for (const s of segs) {
+    km += s.km;
+    for (let j = (coords.length ? 1 : 0); j < s.coords.length; j++) coords.push(s.coords[j]);
+  }
+  return { coords, km };
+}
+
 // Verbindung gemäß Einstellung neu aufbauen:
 // 'route' → OSRM, 'straight' → Luftlinie, 'track' → aufgezeichnete
 // Strecke, 'none' → nichts
@@ -299,18 +346,19 @@ export function setRouteWaypoints(map) {
   // Engine/URL kommt aus der Admin-Config (Server-Version); ohne Config gilt
   // der FOSSGIS-OSRM-Standard.
   const routing = window.TL_EDITOR?.integrations?.routing;
-  const waypoints = pois.map(p => ({ lat: p.lat, lng: p.lng }));
   const my = ++map._routeReqId;
-  route(routing, getSetting('profile'), waypoints).then(({ coords, km }) => {
+  routeBySegments(map, routing, getSetting('profile'), pois).then(({ coords, km }) => {
     if (my !== map._routeReqId || getSetting('lineMode') !== 'route') return;
     map.routeLayer.clearLayers();
-    L.polyline(coords, { weight: 4, color: '#d33' }).addTo(map.routeLayer);
+    if (coords.length > 1) L.polyline(coords, { weight: 4, color: '#d33' }).addTo(map.routeLayer);
     map.state.routeCoords = coords;
     map.state.lastKm = km;
     renderRouteInfo(map);
   }).catch(() => {
+    // Sollte praktisch nicht eintreten (jeder Abschnitt fängt Fehler selbst ab
+    // und fällt auf die Luftlinie zurück) — als Sicherheitsnetz dennoch die
+    // bekannte flaky-OSRM-Meldung.
     if (my !== map._routeReqId || getSetting('lineMode') !== 'route') return;
-    // OSRM-Demo ist rate-limited/flaky: Meldung statt stillem Fehler.
     document.getElementById('routeinfo').textContent = t('routeError');
   });
 }
