@@ -352,9 +352,10 @@
     const LS = nativeLive();
     if (LS) {
       try {
-        const r = await LS.isRunning();
-        if (r && r.running) return;        // läuft schon (z. B. nach Seitenwechsel)
         if (uploadSecret) {                // frischer Start/Resume mit Secret
+          // Immer aufrufen — startet den Dienst bzw. hebt einen zuvor per
+          // prepare() gestarteten „Verbinde…"-Dienst auf „wird geteilt" (mit
+          // Upload). Der Dienst meldet Standort-Updates nur einmal an.
           await LS.startSharing({
             url: new URL('api/live.php?action=push', location.href).href,
             token: token,
@@ -363,7 +364,9 @@
           });
           return;
         }
-        // Kein Secret (Resume nach Prozess-Kill) → unten watchPosition als Notnagel.
+        const r = await LS.isRunning();
+        if (r && r.running) return;        // kein Secret, läuft schon (z. B. nach Seitenwechsel)
+        // Kein Secret, läuft nicht (Resume nach Prozess-Kill) → watchPosition unten.
       } catch (e) { /* Fallback unten */ }
     }
 
@@ -424,8 +427,17 @@
 
     // opts.replace=true: eine bereits laufende (evtl. fremde) Sitzung ersetzen.
     async start(label, ttl, opts) {
+      // Native App: Dienst sofort im „Verbinde…"-Zustand starten, damit die
+      // Benachrichtigung nicht erst nach der Server-Runde erscheint. prepare()
+      // gibt es nur in neueren App-Versionen — sonst unverändert (Browser: null).
+      const LS = nativeLive();
+      let prepared = false;
+      if (LS && LS.prepare) {
+        try { await LS.prepare({ lang: currentLang() }); prepared = true; } catch (e) {}
+      }
       const d = await api('start', { label, ttl, replace: (opts && opts.replace) ? 1 : undefined });
       if (d.ok && d.existing) {        // läuft schon → Aufrufer fragt den Nutzer
+        if (prepared) { try { await LS.stopSharing(); } catch (e) {} } // „Verbinde…"-Dienst wieder stoppen
         setForeign(d.session);
         return d;
       }
@@ -433,6 +445,8 @@
         try { localStorage.setItem(MY_TOKEN_KEY, d.token); } catch (e) {}
         foreignShare = null;
         begin(d.token, d.expiresAt, false, d.uploadSecret);
+      } else if (prepared) {           // Serverfehler → „Verbinde…"-Dienst stoppen
+        try { await LS.stopSharing(); } catch (e) {}
       }
       return d;
     },
