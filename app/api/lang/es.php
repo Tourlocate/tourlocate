@@ -227,6 +227,7 @@ return [
     'Kein Routing (Option „Route" ausblenden)' => 'Sin rutas (ocultar la opción «Ruta»)',
     'Basis-URL' => 'URL base',
     'API-Key (nur GraphHopper, optional bei eigener Instanz)' => 'Clave API (solo GraphHopper, opcional para instancia propia)',
+    'Server-Proxy für den Key verwenden (GraphHopper) — Key bleibt serverseitig, nicht im Editor-Quelltext' => 'Usar el proxy del servidor para la clave (GraphHopper): la clave permanece en el servidor, no en el código del editor',
     'Hinweis: Mapillary-Bilder dürfen laut Nutzungsbedingungen nur <strong>live angezeigt</strong> werden (kein Übernehmen als POI-Bild, kein Export). Der Token ist ein öffentlicher read-only Client-Token und im Editor-Quelltext sichtbar. Token erstellen unter mapillary.com → Developer.' => 'Nota: según las condiciones de uso, las imágenes de Mapillary solo pueden <strong>mostrarse en directo</strong> (no se pueden usar como imagen de punto ni exportar). El token es un token de cliente público de solo lectura y es visible en el código del editor. Crea uno en mapillary.com → Developer.',
     'Testmail an mich senden' => 'Enviarme un correo de prueba',
     'Sende Testmail…' => 'Enviando correo de prueba…',

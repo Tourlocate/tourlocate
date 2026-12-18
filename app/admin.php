@@ -295,6 +295,7 @@ $csrf = csrf_token();
     <input id="integRoutingUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://…" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
     <label style="font-size:12px;color:#667"><?= L('API-Key (nur GraphHopper, optional bei eigener Instanz)', 'API key (GraphHopper only, optional for own instance)') ?></label>
     <input id="integRoutingKey" type="text" autocomplete="off" spellcheck="false" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:2px"><input type="checkbox" id="integRoutingProxy"> <?= L('Server-Proxy für den Key verwenden (GraphHopper) — Key bleibt serverseitig, nicht im Editor-Quelltext', 'Use the server proxy for the key (GraphHopper) — the key stays server-side, not in the editor source') ?></label>
     <span style="font-size:12px;color:#8a6d00"><?= L('URL-Formate: OSRM z. B. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> wird durch car/bike/foot ersetzt) oder eine feste Instanz; GraphHopper die Basis vor <code>/route</code> (z. B. <code>https://graphhopper.com/api/1</code>); Valhalla die Basis vor <code>/route</code>. <strong>Lizenz/Fair-Use selbst prüfen.</strong> Ein hier eingetragener GraphHopper-Key ist im Editor-Quelltext sichtbar — für echte Geheimhaltung wäre ein Server-Proxy nötig.', 'URL formats: OSRM e.g. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> is replaced by car/bike/foot) or a fixed instance; GraphHopper the base before <code>/route</code> (e.g. <code>https://graphhopper.com/api/1</code>); Valhalla the base before <code>/route</code>. <strong>Check license / fair use yourself.</strong> A GraphHopper key entered here is visible in the editor source — real secrecy would need a server proxy.') ?></span>
   </div>
 
@@ -746,6 +747,7 @@ async function loadIntegrations() {
   document.getElementById('integRoutingEngine').value = r.engine || '';
   document.getElementById('integRoutingUrl').value = r.url || '';
   document.getElementById('integRoutingKey').value = s.routingKey || '';
+  document.getElementById('integRoutingProxy').checked = !!r.proxy;
 }
 document.getElementById('integSaveBtn').onclick = async () => {
   const saved = document.getElementById('integSaved');
@@ -758,7 +760,8 @@ document.getElementById('integSaveBtn').onclick = async () => {
     mapillaryToken: document.getElementById('integMapToken').value,
     routingEngine: document.getElementById('integRoutingEngine').value,
     routingUrl: document.getElementById('integRoutingUrl').value,
-    routingKey: document.getElementById('integRoutingKey').value
+    routingKey: document.getElementById('integRoutingKey').value,
+    routingProxy: document.getElementById('integRoutingProxy').checked ? 1 : 0
   });
   if (s.ok) { saved.textContent = T.saved; setTimeout(() => { saved.textContent = ''; }, 2500); }
   else { saved.style.color = '#c0392b'; saved.textContent = s.error || T.err; }

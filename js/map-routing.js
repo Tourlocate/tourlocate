@@ -37,6 +37,15 @@ export async function routeOsrm(serviceUrl, waypoints) {
 // wenn gesetzt (eigene Instanzen brauchen oft keinen).
 const GH_PROFILE = { car: 'car', bike: 'bike', foot: 'foot' };
 
+function parseGraphHopper(data) {
+  const path = data.paths && data.paths[0];
+  if (!path || !path.points) throw new Error('no route');
+  return {
+    coords: path.points.coordinates.map(c => [c[1], c[0]]),
+    km: (path.distance || 0) / 1000,
+  };
+}
+
 export async function routeGraphHopper(baseUrl, profile, waypoints, key) {
   const pts = waypoints.map(w => `point=${w.lat},${w.lng}`).join('&');
   const url = `${baseUrl.replace(/\/$/, '')}/route?${pts}`
@@ -44,13 +53,18 @@ export async function routeGraphHopper(baseUrl, profile, waypoints, key) {
     + (key ? `&key=${encodeURIComponent(key)}` : '');
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  const path = data.paths && data.paths[0];
-  if (!path || !path.points) throw new Error('no route');
-  return {
-    coords: path.points.coordinates.map(c => [c[1], c[0]]),
-    km: (path.distance || 0) / 1000,
-  };
+  return parseGraphHopper(await res.json());
+}
+
+// GraphHopper über den Server-Proxy (app/api/route.php): der Key bleibt
+// serverseitig. Relative URL → funktioniert nur im Editor (/app/…). Der Proxy
+// ergänzt Profil-Mapping/Key und reicht die GraphHopper-Antwort 1:1 durch.
+export async function routeGraphHopperProxy(profile, waypoints) {
+  const points = waypoints.map(w => `${w.lat},${w.lng}`).join(';');
+  const url = `api/route.php?points=${encodeURIComponent(points)}&profile=${encodeURIComponent(profile)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return parseGraphHopper(await res.json());
 }
 
 // ---- Valhalla --------------------------------------------------------
@@ -106,6 +120,8 @@ export function route(routing, profile, waypoints) {
   const engine = routing?.engine || '';
   const url = routing?.url || '';
   if (engine === 'none') return Promise.reject(new Error('routing disabled'));
+  // GraphHopper: über den Server-Proxy (Key serverseitig) oder direkt mit Key.
+  if (engine === 'graphhopper' && routing?.proxy) return routeGraphHopperProxy(profile, waypoints);
   if (engine === 'graphhopper' && url) return routeGraphHopper(url, profile, waypoints, routing.key);
   if (engine === 'valhalla' && url) return routeValhalla(url, profile, waypoints);
   if (engine === 'osrm' && url) return routeOsrm(url.replace('{profile}', profile), waypoints);
