@@ -55,6 +55,34 @@ if (count($ghPoints) < 2) {
     route_fail(400, 'Mindestens zwei Punkte nötig.');
 }
 
+// --- Serverseitiger Routing-Cache (P2) ---
+// Schlüssel aus Instanz + Profil + Punkten (OHNE Key — dieselbe Route ist
+// unabhängig vom Key). Mit dem Abschnitts-Routing sind das 2-Punkt-Anfragen,
+// die sich über Nutzer/Sitzungen hinweg stark wiederholen → hoher Cache-Nutzen
+// und weniger GraphHopper-API-Aufrufe (Rate-/Kontingent-Schonung). Best-effort:
+// Fehler im Cache dürfen das Routing nie blockieren.
+define('ROUTE_CACHE_TTL', 30 * 24 * 3600); // 30 Tage
+$cacheKey = hash('sha256', rtrim($base, '/') . "\n" . $ghProfile . "\n" . $pointsRaw);
+$cacheNow = time();
+$db = null;
+try {
+    $db = db();
+    $db->exec('CREATE TABLE IF NOT EXISTS route_cache ('
+        . 'cache_key TEXT PRIMARY KEY, body TEXT NOT NULL, '
+        . 'content_type TEXT NOT NULL, created_at INTEGER NOT NULL)');
+    $st = $db->prepare('SELECT body, content_type, created_at FROM route_cache WHERE cache_key = ?');
+    $st->execute([$cacheKey]);
+    $hit = $st->fetch(PDO::FETCH_ASSOC);
+    if ($hit && ($cacheNow - (int) $hit['created_at']) < ROUTE_CACHE_TTL) {
+        header('Content-Type: ' . $hit['content_type']);
+        header('X-Route-Cache: hit');
+        echo $hit['body'];
+        exit;
+    }
+} catch (\Throwable $e) {
+    $db = null; // Cache nicht verfügbar → ohne Cache weiter
+}
+
 $targetUrl = rtrim($base, '/') . '/route?' . implode('&', $ghPoints)
     . '&profile=' . rawurlencode($ghProfile)
     . '&points_encoded=false&instructions=false'
@@ -136,8 +164,24 @@ if (strlen($responseBody) > ROUTE_MAX_BYTES) {
     route_fail(502, 'Antwort zu groß.');
 }
 
+// Erfolgreiche Antwort in den Cache legen (best-effort) + gelegentlich alte
+// Einträge wegräumen. Nur Status 200 wird gecacht (keine Fehler/Rate-Limits).
+if ($db !== null && $status === 200) {
+    try {
+        $db->prepare('INSERT OR REPLACE INTO route_cache (cache_key, body, content_type, created_at) VALUES (?, ?, ?, ?)')
+            ->execute([$cacheKey, $responseBody, $contentType, $cacheNow]);
+        if (random_int(1, 50) === 1) {
+            $db->prepare('DELETE FROM route_cache WHERE created_at < ?')
+                ->execute([$cacheNow - ROUTE_CACHE_TTL]);
+        }
+    } catch (\Throwable $e) {
+        /* Cache ist best-effort — Fehler ignorieren */
+    }
+}
+
 // Antwort der Engine 1:1 durchreichen (ohne X-Proxy-Error → der Client
 // erkennt daran, dass der Fehler von GraphHopper kommt, nicht vom Proxy).
 http_response_code($status);
 header('Content-Type: ' . $contentType);
+header('X-Route-Cache: miss');
 echo $responseBody;
