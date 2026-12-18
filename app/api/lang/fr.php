@@ -232,6 +232,7 @@ return [
     'Kein Routing (Option „Route" ausblenden)' => 'Pas d’itinéraire (masquer l’option « Route »)',
     'Basis-URL' => 'URL de base',
     'API-Key (nur GraphHopper, optional bei eigener Instanz)' => 'Clé API (GraphHopper uniquement, facultative pour une instance propre)',
+    'Server-Proxy für den Key verwenden (GraphHopper) — Key bleibt serverseitig, nicht im Editor-Quelltext' => 'Utiliser le proxy serveur pour la clé (GraphHopper) — la clé reste côté serveur, pas dans le source de l’éditeur',
     'Hinweis: Mapillary-Bilder dürfen laut Nutzungsbedingungen nur <strong>live angezeigt</strong> werden (kein Übernehmen als POI-Bild, kein Export). Der Token ist ein öffentlicher read-only Client-Token und im Editor-Quelltext sichtbar. Token erstellen unter mapillary.com → Developer.' => 'Remarque : selon les conditions d’utilisation, les images Mapillary ne peuvent être <strong>affichées qu’en direct</strong> (pas de reprise comme image de point, pas d’export). Le jeton est un jeton client public en lecture seule, visible dans le source de l’éditeur. Créez-en un sur mapillary.com → Developer.',
     'Testmail an mich senden' => 'M’envoyer un e-mail de test',
     'Sende Testmail…' => 'Envoi de l’e-mail de test…',

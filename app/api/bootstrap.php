@@ -512,12 +512,16 @@ function tl_integrations(): array
     if (!in_array($rEngine, ['', 'osrm', 'graphhopper', 'valhalla', 'none'], true)) {
         $rEngine = '';
     }
+    $rProxy = tl_integration_bool('integ_routing_proxy', false);
     return [
         // Routing-Engine (Server-Version). Ohne Config: FOSSGIS-OSRM-Standard.
+        // Key NUR in den Client, wenn GraphHopper UND KEIN Proxy; mit Proxy
+        // (app/api/route.php) bleibt der Key serverseitig.
         'routing' => [
             'engine' => $rEngine,
             'url'    => tl_setting('routing_url', ''),
-            'key'    => $rEngine === 'graphhopper' ? tl_setting('routing_key', '') : '',
+            'proxy'  => $rProxy,
+            'key'    => ($rEngine === 'graphhopper' && !$rProxy) ? tl_setting('routing_key', '') : '',
         ],
         // Panoramax-Straßenfoto-Overlay im Editor (opt-in, Standard aus)
         'panoramax' => tl_integration_bool('integ_panoramax', false),
