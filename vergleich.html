@@ -163,10 +163,10 @@
   var PART={de:'teilw.',en:'partly',fr:'partiel',es:'parcial'};
 
   var UI = {
-    sub:   { de:' — Versionsvergleich, Stand November 2026',
-             en:' — version comparison, as of November 2026',
-             fr:' — comparatif des versions, état novembre 2026',
-             es:' — comparativa de versiones, a noviembre de 2026' },
+    sub:   { de:' — Versionsvergleich, Stand Dezember 2026',
+             en:' — version comparison, as of December 2026',
+             fr:' — comparatif des versions, état décembre 2026',
+             es:' — comparativa de versiones, a diciembre de 2026' },
     back:  { de:'‹ Zur Demo', en:'‹ Back to demo',
              fr:'‹ Retour à la démo', es:'‹ Volver a la demostración' },
     cols:  {
@@ -230,6 +230,18 @@
       s:{de:'läuft weiter bei gesperrtem Display / minimierter App', en:'keeps running with screen locked / app minimized', fr:'continue écran verrouillé / appli minimisée', es:'sigue con la pantalla bloqueada / app minimizada'},
       v:['n','n','y'], mark:['','²',''] },
 
+    { cat:{ de:'Optionale Dienste (offene Daten)', en:'Optional services (open data)', fr:'Services optionnels (données ouvertes)', es:'Servicios opcionales (datos abiertos)' } },
+    { l:{de:'Wikipedia-Artikel & Fotos in der Nähe', en:'Wikipedia articles & photos nearby', fr:'Articles Wikipédia et photos à proximité', es:'Artículos de Wikipedia y fotos cercanas'},
+      s:{de:'als Link bzw. Stationsbild (Wikipedia / Wikimedia Commons)', en:'as a link or stop image (Wikipedia / Wikimedia Commons)', fr:'comme lien ou image du point (Wikipédia / Wikimedia Commons)', es:'como enlace o imagen del punto (Wikipedia / Wikimedia Commons)'}, v:['y','y','y'] },
+    { l:{de:'Straßenfotos-Overlay (Panoramax)', en:'Street photo overlay (Panoramax)', fr:'Couche photos de rue (Panoramax)', es:'Capa de fotos de calle (Panoramax)'},
+      s:{de:'Kamera-Marker auf der Karte, offen/CC-BY-SA', en:'camera markers on the map, open/CC-BY-SA', fr:'marqueurs appareil photo sur la carte, ouvert/CC-BY-SA', es:'marcadores de cámara en el mapa, abierto/CC-BY-SA'}, v:['y','y','y'], mark:['','⁴','⁴'] },
+    { l:{de:'Straßenfotos Mapillary (größere Abdeckung)', en:'Mapillary street photos (larger coverage)', fr:'Photos de rue Mapillary (couverture plus large)', es:'Fotos de calle Mapillary (mayor cobertura)'},
+      s:{de:'Token nötig, nur Live-Anzeige', en:'token required, live display only', fr:'jeton requis, affichage en direct uniquement', es:'token necesario, solo visualización en vivo'}, v:['n','y','y'], mark:['','⁴','⁴'] },
+    { l:{de:'Orte in der Nähe (Overpass / OSM)', en:'Nearby places (Overpass / OSM)', fr:'Lieux à proximité (Overpass / OSM)', es:'Lugares cercanos (Overpass / OSM)'},
+      s:{de:'OSM-Objekte nach Kategorie/Tag als Station übernehmen', en:'add OSM objects by category/tag as stops', fr:'ajouter des objets OSM par catégorie/tag comme points', es:'añadir objetos OSM por categoría/etiqueta como puntos'}, v:['n','y','y'], mark:['','⁴','⁴'] },
+    { l:{de:'Wählbare Routing-Engine', en:'Selectable routing engine', fr:'Moteur d’itinéraire au choix', es:'Motor de rutas seleccionable'},
+      s:{de:'OSRM (Standard), GraphHopper oder Valhalla', en:'OSRM (default), GraphHopper or Valhalla', fr:'OSRM (par défaut), GraphHopper ou Valhalla', es:'OSRM (predeterminado), GraphHopper o Valhalla'}, v:['n','y','y'], mark:['','⁴','⁴'] },
+
     { cat:{ de:'Verwaltung & Betrieb (mit Konto)', en:'Administration & operation (with account)', fr:'Administration et exploitation (avec compte)', es:'Administración y operación (con cuenta)' } },
     { l:{de:'Rollen: Admin & Teilnehmer', en:'Roles: admin & participant', fr:'Rôles : admin et participant', es:'Roles: administrador y participante'}, v:['n','y','y'] },
     { l:{de:'Anmeldung mit Passwort + 2FA (TOTP)', en:'Login with password + 2FA (TOTP)', fr:'Connexion par mot de passe + 2FA (TOTP)', es:'Inicio de sesión con contraseña + 2FA (TOTP)'}, v:['n','y','y'] },
@@ -256,22 +268,26 @@
     de:[
       '¹ <strong>WebDAV in der Demo/Standalone-Version:</strong> braucht <code>webdav-proxy.php</code> auf einem eigenen PHP-Server; auf der rein statischen GitHub-Pages-Demo nicht verfügbar.',
       '² <strong>Live-Standort im Browser:</strong> funktioniert im Vordergrund, pausiert aber bei gesperrtem Display oder Tab im Hintergrund (Browser-Sandbox). Die Android-App läuft dank Vordergrunddienst durchgehend weiter.',
-      '³ <strong>Freie Karte in der App:</strong> der Planer läuft lokal ohne Server; nur die Konto-Funktionen (Speichern, Teilen, Verwaltung) brauchen die Serverinstanz — die Administration ist nach Login mit einem Admin-Konto auch in der App möglich.'
+      '³ <strong>Freie Karte in der App:</strong> der Planer läuft lokal ohne Server; nur die Konto-Funktionen (Speichern, Teilen, Verwaltung) brauchen die Serverinstanz — die Administration ist nach Login mit einem Admin-Konto auch in der App möglich.',
+      '⁴ <strong>Optionale Dienste der Userversion:</strong> von der Administration im Admin-Bereich freizuschalten (bei Bedarf mit Endpunkt/Token/Schlüssel). In der nativen App gilt dieselbe Server-Einstellung.'
     ],
     en:[
       '¹ <strong>WebDAV in the demo/standalone version:</strong> needs <code>webdav-proxy.php</code> on your own PHP server; not available on the purely static GitHub Pages demo.',
       '² <strong>Live location in the browser:</strong> works in the foreground but pauses when the screen is locked or the tab is in the background (browser sandbox). The Android app keeps running thanks to a foreground service.',
-      '³ <strong>Free map in the app:</strong> the planner runs locally without a server; only the account features (saving, sharing, administration) need the server instance — administration is possible in the app too after logging in with an admin account.'
+      '³ <strong>Free map in the app:</strong> the planner runs locally without a server; only the account features (saving, sharing, administration) need the server instance — administration is possible in the app too after logging in with an admin account.',
+      '⁴ <strong>Optional services in the user edition:</strong> enabled by the administration in the admin area (with an endpoint/token/key where needed). The native app uses the same server setting.'
     ],
     fr:[
       '¹ <strong>WebDAV dans la version démo/autonome :</strong> nécessite <code>webdav-proxy.php</code> sur votre propre serveur PHP ; non disponible sur la démo purement statique de GitHub Pages.',
       '² <strong>Position en temps réel dans le navigateur :</strong> fonctionne au premier plan, mais se met en pause lorsque l’écran est verrouillé ou l’onglet en arrière-plan (bac à sable du navigateur). L’application Android continue de fonctionner grâce à un service de premier plan.',
-      '³ <strong>Carte libre dans l’appli :</strong> le planificateur fonctionne localement sans serveur ; seules les fonctions de compte (enregistrement, partage, administration) nécessitent l’instance serveur — l’administration est aussi possible dans l’appli après connexion avec un compte admin.'
+      '³ <strong>Carte libre dans l’appli :</strong> le planificateur fonctionne localement sans serveur ; seules les fonctions de compte (enregistrement, partage, administration) nécessitent l’instance serveur — l’administration est aussi possible dans l’appli après connexion avec un compte admin.',
+      '⁴ <strong>Services optionnels de la version utilisateur :</strong> à activer par l’administration dans l’espace admin (avec point d’accès/jeton/clé le cas échéant). L’application native utilise le même réglage serveur.'
     ],
     es:[
       '¹ <strong>WebDAV en la versión demo/autónoma:</strong> necesita <code>webdav-proxy.php</code> en tu propio servidor PHP; no disponible en la demo puramente estática de GitHub Pages.',
       '² <strong>Ubicación en tiempo real en el navegador:</strong> funciona en primer plano, pero se pausa con la pantalla bloqueada o la pestaña en segundo plano (zona de pruebas del navegador). La aplicación Android sigue funcionando gracias a un servicio en primer plano.',
-      '³ <strong>Mapa libre en la app:</strong> el planificador funciona localmente sin servidor; solo las funciones de cuenta (guardar, compartir, administración) necesitan la instancia del servidor — la administración también es posible en la app tras iniciar sesión con una cuenta de administrador.'
+      '³ <strong>Mapa libre en la app:</strong> el planificador funciona localmente sin servidor; solo las funciones de cuenta (guardar, compartir, administración) necesitan la instancia del servidor — la administración también es posible en la app tras iniciar sesión con una cuenta de administrador.',
+      '⁴ <strong>Servicios opcionales de la versión de usuario:</strong> los activa la administración en el área de administración (con endpoint/token/clave si procede). La app nativa usa la misma configuración del servidor.'
     ]
   };
 

@@ -64,7 +64,8 @@ if (tl_handle_lang_switch()) {
       <a href="#live">7. <?= L('Live-Standort teilen', 'Sharing live location') ?></a><br>
       <a href="#sicherheit">8. <?= L('Sicherheit (Passwort &amp; 2FA)', 'Security (password &amp; 2FA)') ?></a><br>
       <a href="#app">9. <?= L('Android-App', 'Android app') ?></a><br>
-      <a href="#tipps">10. <?= L('Tipps &amp; Besonderheiten', 'Tips &amp; special notes') ?></a>
+      <a href="#dienste">10. <?= L('Zusatzfunktionen (optionale Dienste)', 'Extra features (optional services)') ?></a><br>
+      <a href="#tipps">11. <?= L('Tipps &amp; Besonderheiten', 'Tips &amp; special notes') ?></a>
     </p>
   </div>
 
@@ -286,8 +287,38 @@ if (tl_handle_lang_switch()) {
     </ul>
   </div>
 
+  <div class="card" id="dienste">
+    <h2>10. <?= L('Zusatzfunktionen (optionale Dienste)', 'Extra features (optional services)') ?></h2>
+    <p><?= L(
+      'Je nachdem, was die Administration freigeschaltet hat, bietet der Editor Zusatzfunktionen, um Stationen mit Inhalten aus <strong>offenen Daten</strong> anzureichern. Alle beziehen ihre Daten aus freien Quellen (OpenStreetMap, Wikipedia u.&nbsp;a.).',
+      'Depending on what the administration has enabled, the editor offers extra features to enrich stops with content from <strong>open data</strong>. They all draw on free sources (OpenStreetMap, Wikipedia, etc.).') ?></p>
+
+    <h3><?= L('Wikipedia &amp; Fotos in der Nähe', 'Wikipedia &amp; photos nearby') ?></h3>
+    <p><?= L(
+      'Beim Bearbeiten einer Station: <strong>„Wikipedia-Artikel in der Nähe"</strong> sucht passende Artikel und hängt einen als Link an (mit Artikelbild); <strong>„Bild aus der Nähe (Commons)"</strong> übernimmt ein ortsbezogenes Foto aus Wikimedia Commons als Stationsbild — jeweils mit korrekter Quellen-/Lizenzangabe.',
+      'When editing a stop: <strong>“Wikipedia articles nearby”</strong> finds matching articles and attaches one as a link (with the article image); <strong>“Photo nearby (Commons)”</strong> adds a location-based photo from Wikimedia Commons as the stop image — each with the correct source/licence credit.') ?></p>
+
+    <h3><?= L('Straßenfotos (Panoramax / Mapillary)', 'Street photos (Panoramax / Mapillary)') ?></h3>
+    <p><?= L(
+      'Eine einschaltbare Kartenebene mit <strong>Kamera-Markern</strong>: hineinzoomen, einen Marker antippen → Foto auf Straßenebene. <strong>Panoramax</strong> ist offen und frei lizenziert (CC-BY-SA), <strong>Mapillary</strong> hat eine größere Abdeckung, darf aber nur <strong>live angezeigt</strong> werden (nicht als Stationsbild übernehmen).',
+      'A switchable map layer with <strong>camera markers</strong>: zoom in, tap a marker → a street-level photo. <strong>Panoramax</strong> is open and freely licensed (CC-BY-SA); <strong>Mapillary</strong> has larger coverage but may only be <strong>shown live</strong> (not taken over as a stop image).') ?></p>
+
+    <h3><?= L('Orte in der Nähe (Overpass)', 'Nearby places (Overpass)') ?></h3>
+    <p><?= L(
+      '<strong>Overpass</strong> ist eine Abfrage über die <strong>OpenStreetMap-Datenbank</strong> — eine Art Data-Mining: Du wählst eine Kategorie (Museen, Aussichtspunkte, Gastronomie&nbsp;…) oder gibst ein eigenes <strong>OSM-Tag</strong> ein (z.&nbsp;B. <code>amenity=cafe</code> oder <code>emergency=defibrillator</code>). Alle passenden <strong>Datenelemente</strong> im Kartenausschnitt werden herausgefiltert und lassen sich mit einem Tipp als Station übernehmen — inklusive vorhandener Wikipedia-Verknüpfung.',
+      '<strong>Overpass</strong> is a query over the <strong>OpenStreetMap database</strong> — a kind of data mining: you pick a category (museums, viewpoints, food &amp; drink …) or enter your own <strong>OSM tag</strong> (e.g. <code>amenity=cafe</code> or <code>emergency=defibrillator</code>). All matching <strong>data elements</strong> in the current map view are filtered out and can be added as stops with one tap — including any existing Wikipedia link.') ?></p>
+    <p><?= L(
+      'Zwei Wege: der Knopf <strong>📍 „Orte in der Nähe entdecken"</strong> auf der Karte (mehrere Orte auf einmal) und die Aktion <strong>„Ort aus OSM übernehmen"</strong> beim Bearbeiten einer Station. Hinweis: öffentliche Overpass-Server sind oft überlastet — bei „nicht erreichbar" später erneut versuchen.',
+      'Two ways: the <strong>📍 “Discover nearby places”</strong> button on the map (several places at once) and the <strong>“Use place from OSM”</strong> action when editing a stop. Note: public Overpass servers are often overloaded — if it says “unavailable”, try again later.') ?></p>
+
+    <h3><?= L('Routing-Engine', 'Routing engine') ?></h3>
+    <p><?= L(
+      'Die Streckenberechnung für die Verbindungsart <strong>„Route"</strong> kann über verschiedene Dienste laufen. Standard ist <strong>OSRM</strong>; die Administration kann stattdessen <strong>GraphHopper</strong> oder <strong>Valhalla</strong> einrichten. Für dich ändert sich dabei nur Qualität bzw. Geschwindigkeit der berechneten Route.',
+      'The route calculation for the <strong>“Route”</strong> connection type can run via different services. The default is <strong>OSRM</strong>; the administration can set up <strong>GraphHopper</strong> or <strong>Valhalla</strong> instead. For you, only the quality or speed of the calculated route changes.') ?></p>
+  </div>
+
   <div class="card" id="tipps">
-    <h2>10. <?= L('Tipps &amp; Besonderheiten', 'Tips &amp; special notes') ?></h2>
+    <h2>11. <?= L('Tipps &amp; Besonderheiten', 'Tips &amp; special notes') ?></h2>
     <h3><?= L('iPhone &amp; iPad', 'iPhone &amp; iPad') ?></h3>
     <p><?= L(
       'Exportierte Dateien landen in der Dateien-App; GeoJSON/GPX lassen sich von dort über „Teilen" wieder importieren. Die exportierte <strong>HTML-Datei</strong> zeigt die Dateien-App-Vorschau nur eingeschränkt — besser eine App mit eingebautem Browser verwenden (z.&nbsp;B. „Documents" von Readdle) oder die Datei in eine Cloud laden und den Link in Safari öffnen.',
