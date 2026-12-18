@@ -95,8 +95,8 @@ $csrf = csrf_token();
         <input type="checkbox" id="shareToggle"> <?= L('Öffentlichen Link aktivieren', 'Enable public link') ?>
       </label>
       <div id="shareBody" style="display:none">
-        <div style="display:flex;gap:6px;margin-bottom:12px">
-          <input id="shareUrl" type="text" readonly style="flex:1;padding:8px;border:1px solid #cbd2d9;border-radius:7px;font:inherit;background:#f7f9fb">
+        <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
+          <input id="shareUrl" type="text" readonly style="flex:1 1 180px;min-width:0;padding:8px;border:1px solid #cbd2d9;border-radius:7px;font:inherit;background:#f7f9fb">
           <button id="shareCopy" style="padding:8px 12px;border:1px solid #cbd2d9;border-radius:7px;background:#fff;cursor:pointer"><?= L('Kopieren', 'Copy') ?></button>
           <button id="shareShareBtn" style="display:none;padding:8px 12px;border:1px solid #cbd2d9;border-radius:7px;background:#fff;cursor:pointer"><?= L('Teilen', 'Share') ?></button>
         </div>
