@@ -399,6 +399,17 @@ function setupShare() {
     try { await navigator.clipboard.writeText($('shareUrl').value); shareMsg(T.linkCopied); }
     catch { $('shareUrl').select(); document.execCommand('copy'); shareMsg(T.linkCopied); }
   };
+
+  // Nativer „Teilen"-Knopf (öffnet die App-Auswahl des Systems) — nur zeigen,
+  // wenn der Browser die Web-Share-API unterstützt (v. a. mobil/HTTPS).
+  const shareShareBtn = $('shareShareBtn');
+  if (shareShareBtn) {
+    if (navigator.share) shareShareBtn.style.display = '';
+    shareShareBtn.onclick = async () => {
+      try { await navigator.share({ title: $('titleInput').value || 'Tourlocate', url: $('shareUrl').value }); }
+      catch (e) { /* Nutzer hat abgebrochen — ignorieren */ }
+    };
+  }
 }
 
 // ---- WebDAV-Dauerverbindung (Cloud-Ordner, Cron-Import) -------------
