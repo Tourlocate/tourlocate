@@ -15,6 +15,16 @@ export function panoramaxPhotoUrl(id) {
   return `${PANORAMAX}/#focus=pic&pic=${id}`;
 }
 
+// 360°/Panorama-Aufnahme? Panoramax markiert sie über das Sichtfeld
+// (pers:interior_orientation.field_of_view = 360 bei equirektangular). Solche
+// Bilder sehen als flaches Thumbnail verzerrt aus → im Overlay ausgeblendet,
+// damit nur „normale" Perspektivfotos erscheinen.
+function isPanoramic(f) {
+  const io = (f.properties || {})['pers:interior_orientation'] || {};
+  const fov = io.field_of_view;
+  return typeof fov === 'number' && fov >= 180;
+}
+
 // Produzent · Lizenz aus einem Panoramax-Feature.
 function featureAttribution(f) {
   const props = f.properties || {};
@@ -33,7 +43,7 @@ export async function fetchStreetPhotosInBounds(bbox, limit = 150) {
   const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
-  return (data.features || []).map(f => {
+  return (data.features || []).filter(f => !isPanoramic(f)).map(f => {
     const [lng, lat] = f.geometry?.coordinates || [];
     const assets = f.assets || {};
     return {

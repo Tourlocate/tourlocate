@@ -16,12 +16,15 @@ const GRAPH = 'https://graph.mapillary.com/images';
 export async function fetchMapillaryImagesInBounds(bbox, token, limit = 150) {
   const [w, s, e, n] = bbox;
   const url = `${GRAPH}?access_token=${encodeURIComponent(token)}`
-    + '&fields=id,thumb_256_url,computed_geometry,geometry'
+    + '&fields=id,thumb_256_url,computed_geometry,geometry,camera_type'
     + `&bbox=${w},${s},${e},${n}&limit=${limit}`;
   const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
-  return (data.data || []).map(im => {
+  // 360°-Aufnahmen (camera_type spherical/equirectangular) ausblenden — als
+  // flaches Thumbnail wären sie verzerrt; nur Perspektivfotos zeigen.
+  const isPano = ct => { ct = (ct || '').toLowerCase(); return ct === 'spherical' || ct === 'equirectangular'; };
+  return (data.data || []).filter(im => !isPano(im.camera_type)).map(im => {
     const g = im.computed_geometry || im.geometry;
     const c = g && g.coordinates; // [lng, lat]
     if (!c) return null;
