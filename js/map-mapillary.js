@@ -16,11 +16,15 @@ const GRAPH = 'https://graph.mapillary.com/images';
 export async function fetchMapillaryImagesInBounds(bbox, token, limit = 150) {
   const [w, s, e, n] = bbox;
   const url = `${GRAPH}?access_token=${encodeURIComponent(token)}`
-    + '&fields=id,thumb_256_url,computed_geometry,geometry'
+    + '&fields=id,thumb_256_url,computed_geometry,geometry,camera_type'
     + `&bbox=${w},${s},${e},${n}&limit=${limit}`;
   const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
+  // 360°-Aufnahmen werden NICHT ausgeblendet, sondern im Overlay nur mittig
+  // beschnitten (sonst als flaches Thumbnail verzerrt). camera_type bei 360:
+  // spherical/equirectangular.
+  const isPano = ct => { ct = (ct || '').toLowerCase(); return ct === 'spherical' || ct === 'equirectangular'; };
   return (data.data || []).map(im => {
     const g = im.computed_geometry || im.geometry;
     const c = g && g.coordinates; // [lng, lat]
@@ -31,6 +35,7 @@ export async function fetchMapillaryImagesInBounds(bbox, token, limit = 150) {
       thumb: im.thumb_256_url || '',
       url: `https://www.mapillary.com/app/?pKey=${im.id}&focus=photo`,
       attribution: 'Mapillary (CC-BY-SA)',
+      pano: isPano(im.camera_type),
     };
   }).filter(Boolean);
 }
