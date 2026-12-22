@@ -25,6 +25,30 @@ function isPanoramic(f) {
   return typeof fov === 'number' && fov >= 180;
 }
 
+// 360°-Equirektangular-Bild auf einen flachen Mittelstreifen beschneiden (für
+// die POI-Bild-Übernahme). Lädt das Bild CORS-fähig und zeichnet den zentralen
+// Ausschnitt (≈ Vorwärtsblick, geringste Verzerrung) auf ein Canvas → JPEG-
+// Data-URL. Panoramax-Bilder sind CORS-fähig → Canvas bleibt „sauber".
+export function cropEquirectToFlat(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      const cw = Math.round(w * 0.34), ch = Math.round(h * 0.46); // zentrale ~34%×46%
+      const sx = Math.round((w - cw) / 2), sy = Math.round((h - ch) / 2);
+      const canvas = document.createElement('canvas');
+      canvas.width = cw; canvas.height = ch;
+      try {
+        canvas.getContext('2d').drawImage(img, sx, sy, cw, ch, 0, 0, cw, ch);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      } catch (e) { reject(e); }
+    };
+    img.onerror = () => reject(new Error('image load'));
+    img.src = url;
+  });
+}
+
 // Produzent · Lizenz aus einem Panoramax-Feature.
 function featureAttribution(f) {
   const props = f.properties || {};

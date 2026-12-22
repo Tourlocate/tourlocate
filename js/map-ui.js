@@ -4,14 +4,14 @@
 import { IMG_QUALITIES } from './map-config.js';
 import { getSetting, setSetting } from './map-settings.js';
 import { t, getLang, setLang, applyI18n } from './map-i18n.js';
-import { fileToDataURL, triggerBlobDownload } from './map-utils.js';
+import { fileToDataURL, triggerBlobDownload, haversineKm } from './map-utils.js';
 import { applyRoutingSettings, setRouteWaypoints, renderRouteInfo } from './map-core.js';
 import { bindPoiPopup, createPoi, renumberAndRoute, removePoi, removeLastPoi, clearPois, sortPois, pushUndo, popUndo, undo } from './map-pois.js';
 import { importFromWebdav, webdavErrorMessage } from './map-webdav.js';
 import { importPhotoFiles } from './map-photos.js';
 import { readExif } from './map-exif.js';
 import { fetchNearbyArticles, fetchImageAttribution, fetchNearbyCommonsImages } from './map-wikipedia.js';
-import { buildDialogOverpass } from './map-overpass-ui.js';
+import { fetchStreetPhotosInBounds, cropEquirectToFlat } from './map-streetview.js';
 
 const $ = id => document.getElementById(id);
 
@@ -532,23 +532,76 @@ export function openPoiDialog(map, p, mode) {
     }
   };
 
-  // 4c — „Ort aus OSM übernehmen" (Overpass): Treffer um die Markerposition;
-  // ein ausgewählter Ort füllt Name + (falls getaggt) Wikipedia-Link und rastet
-  // den POI auf die OSM-Koordinate. Nur wenn der Admin Overpass freigeschaltet
-  // hat (Config über window.TL_EDITOR.integrations). Reine Dialog-Aktion.
-  buildDialogOverpass(
-    c,
-    window.TL_EDITOR?.integrations?.overpass,
-    () => p.marker.getLatLng(),
-    (r) => {
-      nameInput.value = r.name;
-      staged.wikipedia = r.wikipedia || '';
-      staged.wikipediaText = r.wikipedia ? r.name : '';
-      updateWikiAttached();
-      p.marker.setLatLng([r.lat, r.lng]);
-      p.lat = r.lat; p.lng = r.lng;
-      renumberAndRoute(map);
-    });
+  // Straßenfoto (Panoramax) als POI-Bild übernehmen. Panoramax ist offen
+  // (CC-BY-SA) → speicher-/exporttauglich (anders als Mapillary). 360°-Bilder
+  // werden beim Übernehmen auf einen flachen Mittelstreifen beschnitten (sonst
+  // als POI-Bild verzerrt). Reine Dialog-Aktion, key-los wie Commons.
+  const panoRow = document.createElement('div');
+  panoRow.className = 'tl-form-row';
+  const panoBtn = document.createElement('button');
+  panoBtn.type = 'button';
+  panoBtn.textContent = t('panoNearby');
+  panoRow.appendChild(panoBtn);
+  c.appendChild(panoRow);
+
+  const panoResults = document.createElement('div');
+  panoResults.className = 'tl-wiki-results';
+  panoResults.style.display = 'none';
+  c.appendChild(panoResults);
+
+  panoBtn.onclick = async ev => {
+    ev.stopPropagation();
+    panoBtn.disabled = true;
+    panoResults.style.display = 'block';
+    panoResults.textContent = t('panoSearching');
+    try {
+      const ll = p.marker.getLatLng();
+      const d = 0.0025; // ~250 m Umkreis
+      const bbox = [ll.lng - d, ll.lat - d, ll.lng + d, ll.lat + d];
+      const hits = (await fetchStreetPhotosInBounds(bbox, 40))
+        .filter(h => h.full)
+        .map(h => ({ ...h, dist: haversineKm([[ll.lat, ll.lng], [h.lat, h.lng]]) * 1000 }))
+        .sort((a, b) => a.dist - b.dist)
+        .slice(0, 20);
+      panoResults.textContent = '';
+      if (!hits.length) { panoResults.textContent = t('panoNone'); return; }
+      hits.forEach(h => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'tl-wiki-item';
+        const im = document.createElement('img');
+        im.className = 'tl-wiki-thumb';
+        im.src = h.thumb; im.alt = ''; im.loading = 'lazy';
+        item.appendChild(im);
+        const txt = document.createElement('div');
+        txt.className = 'tl-wiki-text';
+        const ttl = document.createElement('div');
+        ttl.className = 'tl-wiki-title';
+        ttl.textContent = fmtDist(h.dist) + (h.pano ? ' · 360°' : '');
+        txt.appendChild(ttl);
+        const sub = document.createElement('div');
+        sub.className = 'tl-wiki-extract';
+        sub.textContent = h.attribution;
+        txt.appendChild(sub);
+        item.appendChild(txt);
+        item.onclick = async e2 => {
+          e2.stopPropagation();
+          panoResults.style.display = 'none';
+          // 360° → auf flachen Mittelstreifen beschneiden; sonst Originalbild.
+          const src = h.pano ? await cropEquirectToFlat(h.full).catch(() => h.full) : h.full;
+          await attachExternalImage(
+            src,
+            () => Promise.resolve({ text: h.attribution, url: h.url }),
+            t('panoReplaceImage'));
+        };
+        panoResults.appendChild(item);
+      });
+    } catch (e) {
+      panoResults.textContent = t('panoError');
+    } finally {
+      panoBtn.disabled = false;
+    }
+  };
 
   // 4a (Commons) — „Bild aus der Nähe (Commons)": georeferenzierte Wikimedia-
   // Commons-Fotos; ausgewähltes Bild wird als POI-Bild übernommen (inkl.
