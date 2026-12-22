@@ -128,6 +128,9 @@ function openExplorePopup(map, latlng, feat) {
 // ---- Aktiv-Logik (Hover-Cursor + Klick-Hook für map-pois) ------------------
 let activeMb = null;
 let moveHandler = null;
+let preclickHandler = null;
+// War beim aktuellen Klick ein Popup offen? (im 'preclick' erfasst, s. activate)
+let hadPopupOnClick = false;
 
 // Das „beste" anklickbare Objekt an einer Geo-Position: zuerst benannte
 // POIs/Objekte, dann POI/Gebäude. Leere Flächen (nur landcover o. Ä.) → null,
@@ -155,9 +158,25 @@ function featureAt(latlng) {
 
 function activate(map, mb) {
   activeMb = mb;
+  // „Erst-Klick schließt nur": War beim Klick schon ein Popup/Dialog offen,
+  // verwirft Leaflet es (closePopupOnClick) bereits im 'preclick'. Dieser Klick
+  // soll dann NICHTS weiter tun — kein neues Erkunden-Popup, keine neue Station;
+  // erst der nächste Klick erkundet/legt wieder an. Wir registrieren den
+  // preclick-Handler VOR dem Öffnen eines Popups (hier, beim Aktivieren) → er
+  // läuft vor Leaflets eigenem Schließen und sieht das Popup noch offen.
+  // isOpen() statt !!map._popup: Leaflet lässt die map._popup-Referenz nach dem
+  // Schließen stehen (stale) → die Referenz allein würde danach jeden Klick
+  // schlucken. isOpen() ist nach dem Schließen zuverlässig false.
+  preclickHandler = () => { hadPopupOnClick = !!(map._popup && map._popup.isOpen && map._popup.isOpen()); };
+  map.on('preclick', preclickHandler);
   // Klick-Hook: map-pois prüft map._osmExplore(e) VOR dem Anlegen/Schließen.
-  // true = Objekt erkundet (Popup geöffnet) → Geste nicht weiter behandeln.
+  // true = Klick behandelt (Objekt erkundet ODER nur Dialog geschlossen) →
+  // Geste nicht weiter behandeln.
   map._osmExplore = (e) => {
+    // War gerade noch ein Dialog offen? Dann soll dieser Klick ihn nur schließen
+    // → selbst schließen (deterministisch, unabhängig von Leaflets Timing) und
+    // schlucken, nichts anlegen/erkunden.
+    if (hadPopupOnClick) { hadPopupOnClick = false; map.closePopup(); return true; }
     const feat = featureAt(e.latlng);
     if (!feat) return false;
     openExplorePopup(map, e.latlng, feat);
@@ -173,6 +192,8 @@ function deactivate(map) {
   activeMb = null;
   delete map._osmExplore;
   if (moveHandler) { map.off('mousemove', moveHandler); moveHandler = null; }
+  if (preclickHandler) { map.off('preclick', preclickHandler); preclickHandler = null; }
+  hadPopupOnClick = false;
   map.getContainer().style.cursor = '';
 }
 
