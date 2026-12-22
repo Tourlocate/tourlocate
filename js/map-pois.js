@@ -279,6 +279,8 @@ export function setupPOIs(map) {
   if (L.Browser.mobile) {
     // Mobil: Tipp = Popup schließen oder neuen POI anlegen
     map.on('click', e => {
+      // „OSM interaktiv": Tap auf ein OSM-Objekt erkundet es (statt anzulegen).
+      if (map._osmExplore && map._osmExplore(e)) return;
       if (map._popup) {
         map.closePopup();
       } else {
@@ -289,8 +291,9 @@ export function setupPOIs(map) {
     // Mobil: Langdruck = neuer POI
     map.on('contextmenu', e => startCreation(e.latlng));
   } else {
-    // Desktop: Klick = Popup schließen
-    map.on('click', () => {
+    // Desktop: Klick = OSM-Objekt erkunden (OSM interaktiv) oder Popup schließen
+    map.on('click', e => {
+      if (map._osmExplore && map._osmExplore(e)) return;
       if (map._popup) map.closePopup();
     });
 
