@@ -8,7 +8,7 @@ Tourlocate is a static, no-build, client-side web app for planning a tour: doubl
 
 There is also a multi-user server version under `app/` (PHP + SQLite) that reuses the same `js/` modules; its architecture/security model is in `app/DESIGN.md`, its operation in the [docs site](https://tourlocate.github.io/docs/). **This file covers the static core.**
 
-Pinned CDN libraries (in `index.html`): Leaflet 1.9.4, Leaflet Control Geocoder, `@tmcw/togeojson` 5.8.1 (UMD global is lowercase `togeojson`), `heic2any` 0.0.4. (Leaflet Routing Machine was removed — routing now goes through `map-routing.js`.)
+Pinned CDN libraries (in `index.html`): Leaflet 1.9.4, Leaflet Control Geocoder **2.4.0** (the last callback-API version — 3.x+ switched to Promises, which breaks the callback-based adapter in `map-core.js`; keep it pinned), `@tmcw/togeojson` 5.8.1 (UMD global is lowercase `togeojson`), `heic2any` 0.0.4. (Leaflet Routing Machine was removed — routing now goes through `map-routing.js`.)
 
 ## Running
 
