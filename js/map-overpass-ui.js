@@ -77,7 +77,9 @@ export function setupOverpassControl(map, cfg) {
   if (!cfg || !cfg.enabled || !cfg.url) return;
 
   const Control = L.Control.extend({
-    options: { position: 'topleft' },
+    // Rechts oben (unter Lupe/Layer-Control) — links kollidiert im Editor mit
+    // Seitenleiste + ☰-Knopf (auf dem Handy teils verdeckt).
+    options: { position: 'topright' },
     onAdd() {
       const wrap = L.DomUtil.create('div', 'leaflet-bar tl-ovp-ctl');
       const btn = L.DomUtil.create('a', 'tl-ovp-toggle', wrap);
