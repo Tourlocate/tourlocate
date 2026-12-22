@@ -206,6 +206,38 @@ Entrypoint einmalig den Admin an (idempotent). Beide protokolliert
 (`setup_admin` / `seed_admin`). Das alte „registrieren + CLI `make-admin`" bleibt
 zusätzlich möglich.
 
+## Dienste/Integrationen & Routing
+
+Optionale Dienste werden im Admin-Bereich („Dienste/Integrationen") freigeschaltet
+und als `app_settings` (key/value) persistiert. `tl_integrations()` (bootstrap.php)
+baut daraus ein Config-Objekt, das `editor.php` als `window.TL_EDITOR.integrations`
+in den Editor-Client injiziert (Phase-0-Muster). **Keys/Token werden nur ausgeliefert,
+wenn der Dienst aktiv ist** (z. B. Mapillary-Token, GraphHopper-Key ohne Proxy).
+
+- **Routing** — der Client-Adapter `js/map-routing.js` ersetzt Leaflet Routing
+  Machine: Engines OSRM/GraphHopper/Valhalla, Default = FOSSGIS-OSRM (key-los).
+  Admin wählt Engine + URL (+ Key). **Segment-Routing (P2):** pro POI-Paar eine
+  2-Punkt-Anfrage mit Client-Cache → nur Geändertes neu routen, umgeht GraphHoppers
+  5-Punkte-Limit; der Editor persistiert die Segment-Geometrie in der Präsentation.
+  **Hybrid (P3):** `routing.coverage` (Bbox) + `routing.fallback` — ein Abschnitt
+  nutzt die Primär-Engine nur, wenn beide Enden in der Abdeckung liegen, sonst die
+  Fallback-Engine.
+- **`app/api/route.php`** — Server-Proxy für den GraphHopper-Key (bleibt
+  serverseitig, nicht im Editor-Quelltext). **Härtung wie `webdav-proxy.php`**:
+  https-only, Ziel-IP-Prüfung (`NO_PRIV_RANGE|NO_RES_RANGE`, blockt auch die
+  Cloud-Metadaten-IP), IP-Pinning gegen DNS-Rebinding, keine Redirects, Zeit-/
+  Größenlimit; nur für angemeldete Nutzer. **Serverseitiger Cache** (Tabelle
+  `route_cache`, Schlüssel `sha256(URL+Profil+Punkte)` ohne Key, TTL 30 Tage,
+  best-effort) → weniger GraphHopper-Aufrufe, über Nutzer geteilt.
+- **Overpass** („Orte in der Nähe", `js/map-overpass*.js`) — läuft **direkt aus
+  dem Browser** an einen **admin-konfigurierbaren** Endpunkt (öffentliche Instanzen
+  oft überlastet → eigener empfohlen); kein Proxy. Freie Tag-Eingaben werden mit
+  `freeTagFilter` streng gegen Overpass-QL-Injection validiert.
+- **Straßenfotos** (`map-streetview*`, `map-mapillary`, `map-photo-overlay`) —
+  Panoramax key-los/CC-BY-SA, Mapillary token-pflichtig + nur Live-Anzeige;
+  **Wikipedia/Commons** (`map-wikipedia.js`) key-los per GeoSearch, mit
+  Pflicht-Attribution beim Übernehmen eines Bildes.
+
 ## Cron
 
 Im Docker-Betrieb laufen beide als Hintergrundschleife im `docker/entrypoint.sh`
