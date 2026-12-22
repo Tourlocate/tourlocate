@@ -129,12 +129,19 @@ function openExplorePopup(map, latlng, feat) {
 let activeMb = null;
 let moveHandler = null;
 
-// Das „beste" anklickbare Objekt unter einem Container-Punkt: zuerst benannte
+// Das „beste" anklickbare Objekt an einer Geo-Position: zuerst benannte
 // POIs/Objekte, dann POI/Gebäude. Leere Flächen (nur landcover o. Ä.) → null,
 // damit dort die Antipp-zum-Erstellen-Geste erhalten bleibt (Filter A).
-function featureAt(point) {
+//
+// WICHTIG: NICHT mit Leaflets containerPoint abfragen — maplibre-gl-leaflet und
+// Leaflet teilen sich nicht denselben Pixel-Ursprung (nach dem Verschieben
+// verschiebt sich der containerPoint gegen das MapLibre-Canvas → es würde ein
+// Objekt DANEBEN getroffen). Stattdessen die geklickte latlng über MapLibre
+// selbst projizieren → trifft exakt das richtige Objekt.
+function featureAt(latlng) {
   if (!activeMb) return null;
-  const feats = activeMb.queryRenderedFeatures(point);
+  const pt = activeMb.project([latlng.lng, latlng.lat]);
+  const feats = activeMb.queryRenderedFeatures([pt.x, pt.y]);
   const named = f => !!(f.properties || {}).name;
   // Priorität: konkretes Objekt vor Flächen-/Ortslabel. Ein großes „place"-Label
   // (Stadt/Region) oder landcover darf einen POI darunter NICHT überdecken.
@@ -151,13 +158,13 @@ function activate(map, mb) {
   // Klick-Hook: map-pois prüft map._osmExplore(e) VOR dem Anlegen/Schließen.
   // true = Objekt erkundet (Popup geöffnet) → Geste nicht weiter behandeln.
   map._osmExplore = (e) => {
-    const feat = featureAt(e.containerPoint);
+    const feat = featureAt(e.latlng);
     if (!feat) return false;
     openExplorePopup(map, e.latlng, feat);
     return true;
   };
   moveHandler = (e) => {
-    map.getContainer().style.cursor = featureAt(e.containerPoint) ? 'pointer' : '';
+    map.getContainer().style.cursor = featureAt(e.latlng) ? 'pointer' : '';
   };
   map.on('mousemove', moveHandler);
 }
