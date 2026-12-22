@@ -10,6 +10,7 @@ import { setupIO } from '../js/map-io.js';
 import { setupStreetviewOverlay } from '../js/map-streetview-overlay.js';
 import { setupMapillaryOverlay } from '../js/map-mapillary.js';
 import { setupOverpassControl } from '../js/map-overpass-ui.js';
+import { setupOsmInteractive } from '../js/map-osm-interactive.js';
 import { getSetting, setSetting } from '../js/map-settings.js';
 import { fileToTargetJpeg, dataURLToBytes } from '../js/map-utils.js';
 
@@ -660,6 +661,8 @@ window.addEventListener('DOMContentLoaded', () => {
   if (mly?.enabled && mly.token) setupMapillaryOverlay(map, mly.token);
   // Overpass „Orte in der Nähe" — Karten-Control, nur bei Freischaltung (Phase 0)
   setupOverpassControl(map, window.TL_EDITOR?.integrations?.overpass);
+  // „OSM interaktiv"-Vektorebene (OpenFreeMap, key-los) als Basiskarte anbieten
+  setupOsmInteractive(map);
 
   // Server-Modus aktivieren (die js-Module fragen diese Hooks ab)
   map.imageStore = imageStore;
