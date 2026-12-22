@@ -10,7 +10,7 @@
 // Kartenebene — die Tipp-Geste auf leerer Karte bleibt unberührt.
 
 import { freeTagFilter, fetchNearby, fetchInBounds } from './map-overpass.js';
-import { OVERPASS_PRESETS, presetLabel } from './overpass-presets.js';
+import { OVERPASS_PRESETS, presetLabel, matchPresets } from './overpass-presets.js';
 import { createPoi, renumberAndRoute } from './map-pois.js';
 import { t, getLang } from './map-i18n.js';
 
@@ -141,6 +141,56 @@ export function setupOverpassControl(map, cfg) {
     },
   });
   map.addControl(new Control());
+
+  // A2 — Kategorie-Erkennung im Such(Geocoder)-Feld: Hooks setzen, die map-core
+  // beim Tippen abfragt. Tippt man „Defibrillator", bietet das Suchfeld die
+  // Kategorie an (neben Adressen); Auswahl sucht sie im Kartenausschnitt.
+  map._ovpAugment = (query) => matchPresets(query, getLang()).map(p => ({
+    name: `${p.icon} ${presetLabel(p)} — ${t('ovpInView')}`,
+    center: map.getCenter(),   // Platzhalter; markgeocode nutzt properties.tlPreset
+    bbox: map.getBounds(),
+    properties: { tlPreset: p },
+  }));
+  map._ovpPick = (preset) => runCategorySearch(map, cfg, preset);
+}
+
+// A2 — Overpass-Suche einer Kategorie im aktuellen Ausschnitt, ausgelöst aus dem
+// Suchfeld. Zeigt die Treffer in einem schwebenden Panel (wiederverwendet).
+function runCategorySearch(map, cfg, preset) {
+  let panel = document.getElementById('tl-ovp-searchpanel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'tl-ovp-searchpanel';
+    panel.className = 'tl-ovp-panel tl-ovp-floating';
+    document.body.appendChild(panel);
+    L.DomEvent.disableClickPropagation(panel);
+    L.DomEvent.disableScrollPropagation(panel);
+  }
+  panel.textContent = '';
+  panel.style.display = 'block';
+  const head = document.createElement('div');
+  head.className = 'tl-ovp-head';
+  const title = document.createElement('strong');
+  title.textContent = `${preset.icon} ${presetLabel(preset)}`;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'tl-ovp-close';
+  close.textContent = '×';
+  close.setAttribute('aria-label', '×');
+  close.onclick = () => { panel.style.display = 'none'; };
+  head.append(title, close);
+  panel.appendChild(head);
+  const results = document.createElement('div');
+  results.className = 'tl-ovp-results';
+  results.textContent = t('ovpSearching');
+  panel.appendChild(results);
+
+  fetchInBounds(cfg.url, map.getBounds(), { filter: preset.filter })
+    .then(hits => renderResults(results, hits, (r) => {
+      createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
+      renumberAndRoute(map);
+    }, t('ovpAdd'), preset.icon))
+    .catch(() => { results.textContent = t('ovpError'); });
 }
 
 // Trefferliste rendern. onPick(r) wird beim Antippen eines Treffers aufgerufen;
