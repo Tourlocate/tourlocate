@@ -302,3 +302,6 @@ body.dragging-photos #dropOverlay{ display:flex; }
   border:1px solid #2b6cb0; border-radius:6px; background:#2b6cb0; color:#fff;
   font:inherit; font-weight:600; cursor:pointer;
 }
+
+/* Straßenfoto-Thumbnail als Lightbox-Auslöser (sieht aus wie ein Bild) */
+.tl-cam-thumbbtn{ display:block; padding:0; border:0; background:none; cursor:zoom-in; line-height:0; }

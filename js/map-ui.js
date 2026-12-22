@@ -130,8 +130,20 @@ function ensureLightbox() {
   const img = document.createElement('img');
   img.style.cssText = 'max-width:92vw;max-height:86vh;display:block;margin:0 auto;visibility:hidden';
 
+  // Hülle ums Bild — für 360°-Straßenfotos als Crop-Rahmen (nur Mittelstreifen),
+  // sonst transparent/ohne Wirkung.
+  const imgWrap = document.createElement('div');
+  imgWrap.style.cssText = 'display:flex;align-items:center;justify-content:center';
+  imgWrap.appendChild(img);
+
   const cap = document.createElement('figcaption');
   cap.style.cssText = 'color:#fff;text-align:center;margin-top:10px;font:500 14px/1.4 system-ui,sans-serif';
+
+  // Optionaler „im Viewer öffnen"-Link (z. B. Panoramax-360-Viewer).
+  const link = document.createElement('a');
+  link.target = '_blank'; link.rel = 'noopener';
+  link.style.cssText = 'display:none;margin:8px auto 0;color:#9ec5ff;text-align:center;font:500 13px/1.4 system-ui,sans-serif';
+  link.addEventListener('click', ev => ev.stopPropagation());
 
   // Optionaler Download-Button (nur sichtbar, wenn die Einstellung an ist).
   // stopPropagation, damit der Klick nicht das Overlay schließt.
@@ -142,8 +154,9 @@ function ensureLightbox() {
   dl.addEventListener('click', ev => { ev.stopPropagation(); if (LB.dlHandler) LB.dlHandler(); });
 
   fig.appendChild(spinner);
-  fig.appendChild(img);
+  fig.appendChild(imgWrap);
   fig.appendChild(cap);
+  fig.appendChild(link);
   fig.appendChild(dl);
   overlay.appendChild(fig);
   document.body.appendChild(overlay);
@@ -162,7 +175,7 @@ function ensureLightbox() {
     if (overlay.style.display !== 'none' && e.key === 'Escape') close();
   });
 
-  LB = { overlay, img, cap, spinner, dl, last: null, dlHandler: null };
+  LB = { overlay, img, imgWrap, cap, spinner, dl, link, last: null, dlHandler: null };
 }
 
 // Lädt das gezeigte Bild herunter (data-URL ODER Server-URL — fetch kann beides).
@@ -179,13 +192,32 @@ async function downloadLightboxImage(href, title) {
   }
 }
 
-export function openLightbox(href, title = '', credit = '') {
+export function openLightbox(href, title = '', credit = '', opts = {}) {
   ensureLightbox();
   LB.spinner.style.display = 'flex';
   LB.spinner.textContent = t('loadingImage');
   LB.img.style.visibility = 'hidden';
   // Bild-Attribution (falls vorhanden) an die Bildunterschrift anhängen.
   LB.cap.textContent = [title, credit].filter(Boolean).join(' · ');
+
+  // 360°-Straßenfoto: Bild im Crop-Rahmen groß (nur Mittelstreifen) statt
+  // verzerrt; sonst normale, maximale Darstellung.
+  if (opts.pano) {
+    LB.imgWrap.style.cssText = 'position:relative;overflow:hidden;background:#000;display:block;width:min(92vw,900px);height:min(68vh,540px)';
+    LB.img.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;height:200%;max-width:none;visibility:hidden';
+  } else {
+    LB.imgWrap.style.cssText = 'display:flex;align-items:center;justify-content:center';
+    LB.img.style.cssText = 'max-width:92vw;max-height:86vh;display:block;margin:0 auto;visibility:hidden';
+  }
+  // Optionaler „im Viewer öffnen"-Link (z. B. Panoramax-360-Viewer).
+  if (opts.linkUrl) {
+    LB.link.href = opts.linkUrl;
+    LB.link.textContent = '↗ ' + (opts.linkText || '');
+    LB.link.style.display = 'block';
+  } else {
+    LB.link.style.display = 'none';
+  }
+
   // Download-Button je nach Einstellung ein-/ausblenden und verdrahten.
   if (getSetting('imgDownload') === 'on') {
     LB.dl.textContent = '⤓ ' + t('imgDownloadBtn');

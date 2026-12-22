@@ -9,6 +9,7 @@
 import { t } from './map-i18n.js';
 import { fetchStreetPhotosInBounds } from './map-streetview.js';
 import { createCameraOverlay } from './map-photo-overlay.js';
+import { openLightbox } from './map-ui.js';
 
 export function setupStreetviewOverlay(map) {
   createCameraOverlay(map, {
@@ -18,5 +19,11 @@ export function setupStreetviewOverlay(map) {
     fetchInBounds: fetchStreetPhotosInBounds,
     openText: t('streetOpenOn'),
     hintText: t('streetOverlayHint'),
+    // Panoramax ist offen (CC-BY-SA) → Großansicht IN Tourlocate (Lightbox).
+    // 360°-Bilder dort als flacher Crop + „im Viewer öffnen"-Link für das echte
+    // Rundum. (Mapillary bekommt das NICHT — ToS: nur Live-Anzeige/Viewer.)
+    onImageClick: (ph) => openLightbox(ph.full || ph.thumb, '', ph.attribution, {
+      pano: ph.pano, linkUrl: ph.url, linkText: t('streetOpenOn'),
+    }),
   });
 }
