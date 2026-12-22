@@ -243,6 +243,32 @@ function segKey(routing, profile, a, b) {
   return `${eng}|${url}|${profile}|${a.lat},${a.lng}|${b.lat},${b.lng}`;
 }
 
+// P3 (Hybrid Region + Fallback) — ein Abschnitt nutzt die PRIMÄR-Engine nur,
+// wenn BEIDE Enden im Abdeckungsbereich liegen (z. B. eigener Regional-Server);
+// sonst die FALLBACK-Engine (routing.fallback). Ohne coverage/fallback bleibt
+// alles bei der Primär-Engine (unverändertes Verhalten).
+function inCoverage(cov, p) {
+  return !!cov && p.lat >= cov.south && p.lat <= cov.north && p.lng >= cov.west && p.lng <= cov.east;
+}
+function pickRouting(routing, a, b) {
+  const cov = routing && routing.coverage;
+  const fb = routing && routing.fallback;
+  if (cov && fb && (!inCoverage(cov, a) || !inCoverage(cov, b))) return fb;
+  return routing;
+}
+// Signatur der GESAMTEN Routing-Konfiguration (inkl. Abdeckung/Fallback) — für
+// die Persistenz-Gültigkeit: ändert sich etwas davon, ist gespeicherte
+// Geometrie ungültig und wird neu geroutet.
+function routingSig(routing, profile) {
+  const r = routing || {};
+  return JSON.stringify({
+    e: r.engine || '', u: r.url || '', p: !!r.proxy,
+    cov: r.coverage || null,
+    fb: r.fallback ? { e: r.fallback.engine || '', u: r.fallback.url || '', p: !!r.fallback.proxy } : null,
+    profile,
+  });
+}
+
 async function routeBySegments(map, routing, profile, pois) {
   const cache = map._segCache;
   const segs = []; // je Abschnitt {coords, km}
@@ -250,14 +276,15 @@ async function routeBySegments(map, routing, profile, pois) {
   for (let i = 0; i < pois.length - 1; i++) {
     const a = { lat: pois[i].lat, lng: pois[i].lng };
     const b = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
-    const key = segKey(routing, profile, a, b);
+    const segRouting = pickRouting(routing, a, b); // P3: Primär- oder Fallback-Engine
+    const key = segKey(segRouting, profile, a, b);
     const idx = i;
     if (cache.has(key)) {
       segs[idx] = cache.get(key);
       continue;
     }
     jobs.push(
-      route(routing, profile, [a, b])
+      route(segRouting, profile, [a, b])
         .then(({ coords, km }) => { const s = { coords, km }; cache.set(key, s); segs[idx] = s; })
         .catch(() => {
           const coords = [[a.lat, a.lng], [b.lat, b.lng]];
@@ -292,11 +319,11 @@ export function serializeRouteSegments(map) {
     for (let i = 0; i < pois.length - 1; i++) {
       const a = { lat: pois[i].lat, lng: pois[i].lng };
       const b = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
-      const s = map._segCache.get(segKey(routing, profile, a, b));
+      const s = map._segCache.get(segKey(pickRouting(routing, a, b), profile, a, b));
       if (s) segments.push({ a: [a.lat, a.lng], b: [b.lat, b.lng], coords: s.coords, km: s.km });
     }
   }
-  return { sig: { engine: (routing && routing.engine) || '', url: (routing && routing.url) || '', profile }, segments };
+  return { sig: routingSig(routing, profile), segments };
 }
 
 // Gegenstück: gespeicherte Abschnitte in den Sitzungs-Cache übernehmen. Nur,
@@ -306,14 +333,15 @@ export function hydrateRouteSegments(map, saved) {
   if (!saved || !saved.sig || !Array.isArray(saved.segments)) return;
   const routing = window.TL_EDITOR?.integrations?.routing;
   const profile = getSetting('profile');
-  if (saved.sig.engine !== ((routing && routing.engine) || '') ||
-      saved.sig.url !== ((routing && routing.url) || '') ||
-      saved.sig.profile !== profile) return;
+  // Gesamte Routing-Signatur (inkl. Abdeckung/Fallback) muss passen — sonst neu
+  // routen. (Alte Präsentationen haben ein sig-Objekt statt -String → passt
+  // nicht → re-route, unkritisch.)
+  if (saved.sig !== routingSig(routing, profile)) return;
   for (const s of saved.segments) {
     if (!Array.isArray(s.a) || !Array.isArray(s.b) || !Array.isArray(s.coords)) continue;
     const a = { lat: s.a[0], lng: s.a[1] };
     const b = { lat: s.b[0], lng: s.b[1] };
-    map._segCache.set(segKey(routing, profile, a, b), { coords: s.coords, km: s.km });
+    map._segCache.set(segKey(pickRouting(routing, a, b), profile, a, b), { coords: s.coords, km: s.km });
   }
 }
 

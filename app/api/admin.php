@@ -160,6 +160,14 @@ switch ($action) {
             // Roh fürs Formular (leer = öffentlicher Default); tl_integrations()
             // ersetzt Leer durch die Default-URL, hier soll der echte Wert stehen.
             'overpassUrl'    => tl_setting('integ_overpass_url', ''),
+            // P3 (Hybrid): Roh-Werte fürs Formular (Bbox + Fallback).
+            'coverage'       => [
+                'n' => tl_setting('routing_cov_n', ''), 's' => tl_setting('routing_cov_s', ''),
+                'e' => tl_setting('routing_cov_e', ''), 'w' => tl_setting('routing_cov_w', ''),
+            ],
+            'fbEngine'       => tl_setting('routing_fb_engine', ''),
+            'fbUrl'          => tl_setting('routing_fb_url', ''),
+            'fbKey'          => tl_setting('routing_fb_key', ''),
         ]);
         break;
 }
@@ -418,6 +426,18 @@ switch ($action) {
         tl_setting_set('routing_url', tl_str_limit(trim((string) ($input['routingUrl'] ?? '')), 500));
         tl_setting_set('routing_key', tl_str_limit(trim((string) ($input['routingKey'] ?? '')), 500));
         tl_setting_set('integ_routing_proxy', $b('routingProxy'));
+        // P3 (Hybrid): Abdeckungs-Bbox + Fallback-Engine. Leere/ungültige
+        // Bbox-Werte werden als '' gespeichert → tl_integrations() wertet die
+        // Abdeckung dann als „nicht gesetzt" (kein Hybrid).
+        $num = static fn ($k) => is_numeric($input[$k] ?? null) ? (string) ($input[$k] + 0) : '';
+        tl_setting_set('routing_cov_n', $num('covN'));
+        tl_setting_set('routing_cov_s', $num('covS'));
+        tl_setting_set('routing_cov_e', $num('covE'));
+        tl_setting_set('routing_cov_w', $num('covW'));
+        $fe = (string) ($input['fbEngine'] ?? '');
+        tl_setting_set('routing_fb_engine', in_array($fe, ['', 'osrm', 'graphhopper', 'valhalla'], true) ? $fe : '');
+        tl_setting_set('routing_fb_url', tl_str_limit(trim((string) ($input['fbUrl'] ?? '')), 500));
+        tl_setting_set('routing_fb_key', tl_str_limit(trim((string) ($input['fbKey'] ?? '')), 500));
         tl_audit($aid, 'edit_integrations', null, null, 'Dienste/Integrationen geändert');
         json_out(['ok' => true]);
         break;

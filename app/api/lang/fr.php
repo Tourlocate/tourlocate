@@ -232,6 +232,17 @@ return [
     // Routing
     'Routing (Straßenroute)' => 'Itinéraire (route)',
     'Engine' => 'Moteur',
+    // Hybrid-Routing (P3)
+    'Hybrid-Routing (Region + Fallback)' => 'Routage hybride (région + repli)',
+    'Abdeckungsbereich der oben gewählten Engine (Bounding-Box). Abschnitte, die ganz darin liegen, nutzen die obige Engine; alle anderen die Fallback-Engine. Alle vier Felder leer = kein Hybrid.' => 'Zone de couverture du moteur choisi ci-dessus (rectangle englobant). Les tronçons entièrement à l’intérieur utilisent le moteur ci-dessus ; tous les autres, le moteur de repli. Les quatre champs vides = pas d’hybride.',
+    'Nord' => 'Nord',
+    'Süd' => 'Sud',
+    'Ost' => 'Est',
+    'West' => 'Ouest',
+    'Fallback-Engine (außerhalb der Abdeckung)' => 'Moteur de repli (hors couverture)',
+    'Fallback-Basis-URL (https://…)' => 'URL de base du repli (https://…)',
+    'Fallback-API-Key (nur GraphHopper)' => 'Clé API de repli (GraphHopper uniquement)',
+    'Der Fallback läuft <strong>ohne</strong> Server-Proxy — ein GraphHopper-Fallback-Key wäre im Editor-Quelltext sichtbar. Üblicher Fallback ist der FOSSGIS-OSRM-Standard (key-los, global).' => 'Le repli fonctionne <strong>sans</strong> proxy serveur — une clé GraphHopper de repli serait visible dans le source de l’éditeur. Le repli habituel est le moteur FOSSGIS-OSRM par défaut (sans clé, mondial).',
     'Standard (FOSSGIS-OSRM-Demo)' => 'Par défaut (démo FOSSGIS OSRM)',
     'Eigener OSRM-Server' => 'Serveur OSRM propre',
     'Kein Routing (Option „Route" ausblenden)' => 'Pas d’itinéraire (masquer l’option « Route »)',

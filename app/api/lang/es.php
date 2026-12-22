@@ -227,6 +227,17 @@ return [
     // Routing
     'Routing (Straßenroute)' => 'Rutas (ruta por carretera)',
     'Engine' => 'Motor',
+    // Rutas híbridas (P3)
+    'Hybrid-Routing (Region + Fallback)' => 'Rutas híbridas (región + alternativa)',
+    'Abdeckungsbereich der oben gewählten Engine (Bounding-Box). Abschnitte, die ganz darin liegen, nutzen die obige Engine; alle anderen die Fallback-Engine. Alle vier Felder leer = kein Hybrid.' => 'Área de cobertura del motor elegido arriba (cuadro delimitador). Los tramos totalmente dentro usan el motor de arriba; los demás, el motor alternativo. Los cuatro campos vacíos = sin híbrido.',
+    'Nord' => 'Norte',
+    'Süd' => 'Sur',
+    'Ost' => 'Este',
+    'West' => 'Oeste',
+    'Fallback-Engine (außerhalb der Abdeckung)' => 'Motor alternativo (fuera de la cobertura)',
+    'Fallback-Basis-URL (https://…)' => 'URL base de la alternativa (https://…)',
+    'Fallback-API-Key (nur GraphHopper)' => 'Clave API alternativa (solo GraphHopper)',
+    'Der Fallback läuft <strong>ohne</strong> Server-Proxy — ein GraphHopper-Fallback-Key wäre im Editor-Quelltext sichtbar. Üblicher Fallback ist der FOSSGIS-OSRM-Standard (key-los, global).' => 'La alternativa funciona <strong>sin</strong> proxy de servidor — una clave de GraphHopper alternativa sería visible en el código del editor. La alternativa habitual es el motor FOSSGIS-OSRM predeterminado (sin clave, global).',
     'Standard (FOSSGIS-OSRM-Demo)' => 'Predeterminado (demo FOSSGIS OSRM)',
     'Eigener OSRM-Server' => 'Servidor OSRM propio',
     'Kein Routing (Option „Route" ausblenden)' => 'Sin rutas (ocultar la opción «Ruta»)',

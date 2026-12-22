@@ -307,6 +307,27 @@ $csrf = csrf_token();
     <span style="font-size:12px;color:#8a6d00"><?= L('URL-Formate: OSRM z. B. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> wird durch car/bike/foot ersetzt) oder eine feste Instanz; GraphHopper die Basis vor <code>/route</code> (z. B. <code>https://graphhopper.com/api/1</code>); Valhalla die Basis vor <code>/route</code>. <strong>Lizenz/Fair-Use selbst prüfen.</strong> Ein hier eingetragener GraphHopper-Key ist im Editor-Quelltext sichtbar — für echte Geheimhaltung wäre ein Server-Proxy nötig.', 'URL formats: OSRM e.g. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> is replaced by car/bike/foot) or a fixed instance; GraphHopper the base before <code>/route</code> (e.g. <code>https://graphhopper.com/api/1</code>); Valhalla the base before <code>/route</code>. <strong>Check license / fair use yourself.</strong> A GraphHopper key entered here is visible in the editor source — real secrecy would need a server proxy.') ?></span>
   </div>
 
+  <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Hybrid-Routing (Region + Fallback)', 'Hybrid routing (region + fallback)') ?></div>
+  <div style="display:flex;flex-direction:column;gap:6px;max-width:460px">
+    <label style="font-size:12px;color:#667"><?= L('Abdeckungsbereich der oben gewählten Engine (Bounding-Box). Abschnitte, die ganz darin liegen, nutzen die obige Engine; alle anderen die Fallback-Engine. Alle vier Felder leer = kein Hybrid.', 'Coverage of the engine chosen above (bounding box). Segments fully inside use the engine above; all others use the fallback engine. All four empty = no hybrid.') ?></label>
+    <div style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px;align-items:center;max-width:380px">
+      <span style="font-size:12px;color:#667"><?= L('Nord', 'North') ?></span><input id="integCovN" type="number" step="any" placeholder="z. B. 48.9" style="padding:5px 7px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+      <span style="font-size:12px;color:#667"><?= L('Süd', 'South') ?></span><input id="integCovS" type="number" step="any" style="padding:5px 7px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+      <span style="font-size:12px;color:#667"><?= L('Ost', 'East') ?></span><input id="integCovE" type="number" step="any" style="padding:5px 7px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+      <span style="font-size:12px;color:#667"><?= L('West', 'West') ?></span><input id="integCovW" type="number" step="any" style="padding:5px 7px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    </div>
+    <label style="font-size:12px;color:#667"><?= L('Fallback-Engine (außerhalb der Abdeckung)', 'Fallback engine (outside coverage)') ?></label>
+    <select id="integFbEngine" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit">
+      <option value=""><?= L('Standard (FOSSGIS-OSRM-Demo)', 'Default (FOSSGIS OSRM demo)') ?></option>
+      <option value="osrm"><?= L('Eigener OSRM-Server', 'Own OSRM server') ?></option>
+      <option value="graphhopper">GraphHopper</option>
+      <option value="valhalla">Valhalla</option>
+    </select>
+    <input id="integFbUrl" type="text" autocomplete="off" spellcheck="false" placeholder="<?= L('Fallback-Basis-URL (https://…)', 'Fallback base URL (https://…)') ?>" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <input id="integFbKey" type="text" autocomplete="off" spellcheck="false" placeholder="<?= L('Fallback-API-Key (nur GraphHopper)', 'Fallback API key (GraphHopper only)') ?>" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <span style="font-size:12px;color:#8a6d00"><?= L('Der Fallback läuft <strong>ohne</strong> Server-Proxy — ein GraphHopper-Fallback-Key wäre im Editor-Quelltext sichtbar. Üblicher Fallback ist der FOSSGIS-OSRM-Standard (key-los, global).', 'The fallback runs <strong>without</strong> the server proxy — a GraphHopper fallback key would be visible in the editor source. The usual fallback is the FOSSGIS OSRM default (key-less, global).') ?></span>
+  </div>
+
   <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
     <button id="integSaveBtn"><?= L('Speichern', 'Save') ?></button>
     <span id="integSaved" style="font-size:12px;color:#1e7d34"></span>
@@ -758,6 +779,15 @@ async function loadIntegrations() {
   document.getElementById('integRoutingUrl').value = r.url || '';
   document.getElementById('integRoutingKey').value = s.routingKey || '';
   document.getElementById('integRoutingProxy').checked = !!r.proxy;
+  // P3 Hybrid: Roh-Werte (Bbox + Fallback)
+  const cov = s.coverage || {};
+  document.getElementById('integCovN').value = cov.n || '';
+  document.getElementById('integCovS').value = cov.s || '';
+  document.getElementById('integCovE').value = cov.e || '';
+  document.getElementById('integCovW').value = cov.w || '';
+  document.getElementById('integFbEngine').value = s.fbEngine || '';
+  document.getElementById('integFbUrl').value = s.fbUrl || '';
+  document.getElementById('integFbKey').value = s.fbKey || '';
 }
 document.getElementById('integSaveBtn').onclick = async () => {
   const saved = document.getElementById('integSaved');
@@ -773,7 +803,14 @@ document.getElementById('integSaveBtn').onclick = async () => {
     routingEngine: document.getElementById('integRoutingEngine').value,
     routingUrl: document.getElementById('integRoutingUrl').value,
     routingKey: document.getElementById('integRoutingKey').value,
-    routingProxy: document.getElementById('integRoutingProxy').checked ? 1 : 0
+    routingProxy: document.getElementById('integRoutingProxy').checked ? 1 : 0,
+    covN: document.getElementById('integCovN').value,
+    covS: document.getElementById('integCovS').value,
+    covE: document.getElementById('integCovE').value,
+    covW: document.getElementById('integCovW').value,
+    fbEngine: document.getElementById('integFbEngine').value,
+    fbUrl: document.getElementById('integFbUrl').value,
+    fbKey: document.getElementById('integFbKey').value
   });
   if (s.ok) { saved.textContent = T.saved; setTimeout(() => { saved.textContent = ''; }, 2500); }
   else { saved.style.color = '#c0392b'; saved.textContent = s.error || T.err; }
