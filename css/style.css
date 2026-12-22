@@ -292,11 +292,12 @@ body.dragging-photos #dropOverlay{ display:flex; }
 }
 
 /* Paket C — „OSM interaktiv": Erkunden-Popup eines angeklickten OSM-Objekts */
-.tl-osmi-pop{ display:flex; flex-direction:column; gap:5px; font:12px/1.35 system-ui,sans-serif; min-width:160px; }
-.tl-osmi-title{ font-weight:700; font-size:13px; }
+.tl-osmi-pop{ display:flex; flex-direction:column; gap:5px; font:12px/1.35 system-ui,sans-serif; min-width:160px; max-width:240px; overflow-wrap:anywhere; }
+.tl-osmi-title{ font-weight:700; font-size:13px; overflow-wrap:anywhere; }
 .tl-osmi-class{ color:#777; font-size:11px; text-transform:capitalize; }
-.tl-osmi-details{ color:#333; }
-.tl-osmi-details a{ color:#2b6cb0; }
+.tl-osmi-details{ color:#333; overflow-wrap:anywhere; }
+/* lange URLs/Tag-Listen umbrechen statt über den Dialog hinauslaufen zu lassen */
+.tl-osmi-details a{ color:#2b6cb0; overflow-wrap:anywhere; word-break:break-word; }
 .tl-osmi-add{
   margin-top:2px; align-self:flex-start; padding:4px 10px;
   border:1px solid #2b6cb0; border-radius:6px; background:#2b6cb0; color:#fff;
