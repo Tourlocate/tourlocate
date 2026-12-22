@@ -13,19 +13,9 @@
 import { haversineKm } from './map-utils.js';
 import { wikiArticleUrl, wikiLang } from './map-wikipedia.js';
 
-// Kuratierte Kategorien: Label-Schlüssel (i18n) + Overpass-Filterfragment. Die
-// Filter sind von UNS vorgegeben (vertrauenswürdig) → direkt in die Query. Freie
-// Nutzereingaben laufen dagegen über freeTagFilter() (strikt validiert).
-export const OVERPASS_CATEGORIES = [
-  { key: 'attraction', i18n: 'ovpCatAttraction', filter: '["tourism"="attraction"]' },
-  { key: 'museum',     i18n: 'ovpCatMuseum',     filter: '["tourism"="museum"]' },
-  { key: 'viewpoint',  i18n: 'ovpCatViewpoint',  filter: '["tourism"="viewpoint"]' },
-  { key: 'historic',   i18n: 'ovpCatHistoric',   filter: '["historic"]' },
-  { key: 'artwork',    i18n: 'ovpCatArtwork',    filter: '["tourism"="artwork"]' },
-  { key: 'food',       i18n: 'ovpCatFood',       filter: '["amenity"~"^(restaurant|cafe|bar|pub|fast_food|biergarten)$"]' },
-  { key: 'lodging',    i18n: 'ovpCatLodging',    filter: '["tourism"~"^(hotel|guest_house|hostel|chalet|camp_site)$"]' },
-  { key: 'nature',     i18n: 'ovpCatNature',     filter: '["leisure"~"^(park|garden|nature_reserve)$"]' },
-];
+// Die kuratierten Kategorien sind nach overpass-presets.js gewandert (iD-
+// Schema-angelehnt, mehrsprachig + Icons). Dieses Modul kümmert sich nur noch um
+// Query-Aufbau, Abruf und die freie Tag-Eingabe.
 
 // Freie Eingabe „key=value" oder „key" → sicheres Filterfragment, sonst null.
 // Streng validiert (nur [A-Za-z0-9_:-] bzw. Leerzeichen im Wert), damit nichts
