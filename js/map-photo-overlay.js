@@ -19,7 +19,7 @@ const CAM_SVG =
 // fetchInBounds liefert [{ id, lat, lng, thumb, url, attribution }].
 export function createCameraOverlay(map, opts) {
   const { label, attributionHtml, iconClass = 'tl-cam', fetchInBounds,
-          openText, hintText, minZoom = 15, limit = 150 } = opts;
+          openText, hintText, minZoom = 15, limit = 150, onImageClick = null } = opts;
 
   const layer = L.layerGroup();
   map.layerControl?.addOverlay(layer, label);
@@ -49,23 +49,32 @@ export function createCameraOverlay(map, opts) {
       const d = document.createElement('div');
       d.className = 'tl-cam-pop';
       if (ph.thumb) {
-        const a = document.createElement('a');
-        a.href = ph.url; a.target = '_blank'; a.rel = 'noopener';
         const img = document.createElement('img');
         img.className = 'tl-cam-thumb'; img.src = ph.thumb; img.alt = '';
+        let content = img;
         if (ph.pano) {
           // 360°/Equirektangular: nur den (am wenigsten verzerrten) Mittel-
           // streifen in einem Crop-Rahmen zeigen → wirkt wie ein normales Foto,
-          // ohne die Abdeckung zu verlieren. Vollbild gibt es im Viewer (Klick).
+          // ohne die Abdeckung zu verlieren. Vollansicht per Klick.
           img.classList.add('tl-cam-pano');
           const wrap = document.createElement('div');
           wrap.className = 'tl-cam-panowrap';
           wrap.appendChild(img);
-          a.appendChild(wrap);
-        } else {
-          a.appendChild(img);
+          content = wrap;
         }
-        d.appendChild(a);
+        if (onImageClick) {
+          // Großansicht IN Tourlocate (Lightbox) statt Wechsel zur Fremd-Seite.
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'tl-cam-thumbbtn';
+          btn.onclick = () => onImageClick(ph);
+          btn.appendChild(content);
+          d.appendChild(btn);
+        } else {
+          const a = document.createElement('a');
+          a.href = ph.url; a.target = '_blank'; a.rel = 'noopener';
+          a.appendChild(content);
+          d.appendChild(a);
+        }
       }
       const open = document.createElement('a');
       open.href = ph.url; open.target = '_blank'; open.rel = 'noopener';

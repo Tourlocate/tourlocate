@@ -50,6 +50,8 @@ export async function fetchStreetPhotosInBounds(bbox, limit = 150) {
       id: f.id,
       lat, lng,
       thumb: assets.thumb?.href || assets.sd?.href || '',
+      // Größeres Bild für die Lightbox (hd/sd, sonst thumb).
+      full: assets.hd?.href || assets.sd?.href || assets.thumb?.href || '',
       url: panoramaxPhotoUrl(f.id),
       attribution: featureAttribution(f),
       pano: isPanoramic(f),
