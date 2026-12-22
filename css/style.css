@@ -278,3 +278,15 @@ body.dragging-photos #dropOverlay{ display:flex; }
   font-size:18px; border:1px solid #cbd2d9; border-radius:6px; background:#fff; cursor:pointer;
 }
 @media (max-width:560px){ .tl-ovp-floating{ right:8px; left:8px; width:auto; } }
+
+/* 360°-Straßenfoto als Thumbnail: nur den (am wenigsten verzerrten) Mittel-
+   streifen des Equirektangular-Bildes zeigen → wirkt wie ein Normalfoto.
+   Vollbild im jeweiligen Viewer (Klick). */
+.tl-cam-panowrap{
+  position:relative; width:200px; max-width:60vw; height:130px;
+  overflow:hidden; border-radius:6px; background:#000; display:block;
+}
+.tl-cam-panowrap .tl-cam-pano{
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:auto; height:220%; max-width:none; border-radius:0;
+}

@@ -53,7 +53,18 @@ export function createCameraOverlay(map, opts) {
         a.href = ph.url; a.target = '_blank'; a.rel = 'noopener';
         const img = document.createElement('img');
         img.className = 'tl-cam-thumb'; img.src = ph.thumb; img.alt = '';
-        a.appendChild(img);
+        if (ph.pano) {
+          // 360°/Equirektangular: nur den (am wenigsten verzerrten) Mittel-
+          // streifen in einem Crop-Rahmen zeigen → wirkt wie ein normales Foto,
+          // ohne die Abdeckung zu verlieren. Vollbild gibt es im Viewer (Klick).
+          img.classList.add('tl-cam-pano');
+          const wrap = document.createElement('div');
+          wrap.className = 'tl-cam-panowrap';
+          wrap.appendChild(img);
+          a.appendChild(wrap);
+        } else {
+          a.appendChild(img);
+        }
         d.appendChild(a);
       }
       const open = document.createElement('a');
