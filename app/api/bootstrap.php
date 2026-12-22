@@ -513,6 +513,25 @@ function tl_integrations(): array
         $rEngine = '';
     }
     $rProxy = tl_integration_bool('integ_routing_proxy', false);
+    // P3 (Hybrid) — Abdeckungs-Bbox (nur gültig, wenn alle 4 Werte numerisch) +
+    // Fallback-Engine für Abschnitte außerhalb der Abdeckung. Fallback nutzt
+    // KEINEN Proxy; ein GraphHopper-Fallback-Key läge daher im Client (wie der
+    // nicht-proxied Primär-Key) — üblicher Fallback ist FOSSGIS-OSRM (key-los).
+    $cn = tl_setting('routing_cov_n', ''); $cs = tl_setting('routing_cov_s', '');
+    $ce = tl_setting('routing_cov_e', ''); $cw = tl_setting('routing_cov_w', '');
+    $coverage = (is_numeric($cn) && is_numeric($cs) && is_numeric($ce) && is_numeric($cw))
+        ? ['north' => (float) $cn, 'south' => (float) $cs, 'east' => (float) $ce, 'west' => (float) $cw]
+        : null;
+    $fbEngine = (string) tl_setting('routing_fb_engine', '');
+    if (!in_array($fbEngine, ['', 'osrm', 'graphhopper', 'valhalla'], true)) {
+        $fbEngine = '';
+    }
+    $fallback = $coverage ? [
+        'engine' => $fbEngine,
+        'url'    => tl_setting('routing_fb_url', ''),
+        'key'    => ($fbEngine === 'graphhopper') ? tl_setting('routing_fb_key', '') : '',
+        'proxy'  => false,
+    ] : null;
     return [
         // Routing-Engine (Server-Version). Ohne Config: FOSSGIS-OSRM-Standard.
         // Key NUR in den Client, wenn GraphHopper UND KEIN Proxy; mit Proxy
@@ -522,6 +541,10 @@ function tl_integrations(): array
             'url'    => tl_setting('routing_url', ''),
             'proxy'  => $rProxy,
             'key'    => ($rEngine === 'graphhopper' && !$rProxy) ? tl_setting('routing_key', '') : '',
+            // P3: null = kein Hybrid; sonst Primär-Engine innerhalb coverage,
+            // sonst fallback.
+            'coverage' => $coverage,
+            'fallback' => $fallback,
         ],
         // Panoramax-Straßenfoto-Overlay im Editor (opt-in, Standard aus)
         'panoramax' => tl_integration_bool('integ_panoramax', false),
