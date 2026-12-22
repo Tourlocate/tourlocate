@@ -9,7 +9,8 @@
 // Erstellen): Das Control-Panel ist ein Overlay AM Rand, keine klick-fangende
 // Kartenebene — die Tipp-Geste auf leerer Karte bleibt unberührt.
 
-import { OVERPASS_CATEGORIES, freeTagFilter, fetchNearby, fetchInBounds } from './map-overpass.js';
+import { freeTagFilter, fetchNearby, fetchInBounds } from './map-overpass.js';
+import { OVERPASS_PRESETS, presetLabel } from './overpass-presets.js';
 import { createPoi, renumberAndRoute } from './map-pois.js';
 import { t, getLang } from './map-i18n.js';
 
@@ -25,12 +26,13 @@ function buildCategoryPicker() {
 
   const chips = document.createElement('div');
   chips.className = 'tl-ovp-chips';
-  let activeKey = OVERPASS_CATEGORIES[0].key;
-  OVERPASS_CATEGORIES.forEach(cat => {
+  let activeKey = OVERPASS_PRESETS[0].key;
+  OVERPASS_PRESETS.forEach(cat => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'tl-ovp-chip';
-    b.textContent = t(cat.i18n);
+    b.textContent = `${cat.icon} ${presetLabel(cat)}`;
+    b.title = presetLabel(cat);
     b.dataset.key = cat.key;
     if (cat.key === activeKey) b.classList.add('active');
     b.onclick = ev => {
@@ -52,14 +54,17 @@ function buildCategoryPicker() {
   free.onclick = ev => ev.stopPropagation();
   el.appendChild(free);
 
+  const activePreset = () => OVERPASS_PRESETS.find(c => c.key === activeKey);
   return {
     el,
     getFilter() {
       const freeVal = free.value.trim();
       if (freeVal) return freeTagFilter(freeVal); // null, wenn ungültig
-      const cat = OVERPASS_CATEGORIES.find(c => c.key === activeKey);
+      const cat = activePreset();
       return cat ? cat.filter : null;
     },
+    // Symbol der aktiven Kategorie (für die Trefferliste); bei freiem Tag ein Pin.
+    getIcon() { return free.value.trim() ? '📍' : (activePreset()?.icon || '📍'); },
   };
 }
 
@@ -125,7 +130,7 @@ export function setupOverpassControl(map, cfg) {
           renderResults(results, hits, (r) => {
             createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
             renumberAndRoute(map);
-          }, t('ovpAdd'));
+          }, t('ovpAdd'), picker.getIcon());
         } catch (e) {
           results.textContent = t('ovpError');
         } finally {
@@ -139,8 +144,9 @@ export function setupOverpassControl(map, cfg) {
 }
 
 // Trefferliste rendern. onPick(r) wird beim Antippen eines Treffers aufgerufen;
-// actionLabel ist der Text des Aktions-Buttons je Treffer.
-function renderResults(container, hits, onPick, actionLabel) {
+// actionLabel ist der Text des Aktions-Buttons je Treffer; icon das (Kategorie-)
+// Symbol, das jedem Treffer vorangestellt wird.
+function renderResults(container, hits, onPick, actionLabel, icon = '') {
   container.textContent = '';
   if (!hits.length) { container.textContent = t('ovpNone'); return; }
   hits.forEach(r => {
@@ -150,7 +156,8 @@ function renderResults(container, hits, onPick, actionLabel) {
     txt.className = 'tl-ovp-item-text';
     const ttl = document.createElement('div');
     ttl.className = 'tl-ovp-item-title';
-    ttl.textContent = r.dist != null ? `${r.name} · ${fmtDist(r.dist)}` : r.name;
+    const nameWithDist = r.dist != null ? `${r.name} · ${fmtDist(r.dist)}` : r.name;
+    ttl.textContent = icon ? `${icon} ${nameWithDist}` : nameWithDist;
     txt.appendChild(ttl);
     if (r.wikipedia) {
       const w = document.createElement('div');
@@ -214,7 +221,7 @@ export function buildDialogOverpass(container, cfg, getLatLng, apply) {
     try {
       const ll = getLatLng();
       const hits = await fetchNearby(cfg.url, ll.lat, ll.lng, { filter });
-      renderResults(results, hits, (r) => { apply(r); results.style.display = 'none'; }, t('ovpUse'));
+      renderResults(results, hits, (r) => { apply(r); results.style.display = 'none'; }, t('ovpUse'), picker.getIcon());
     } catch (e) {
       results.textContent = t('ovpError');
     } finally {
