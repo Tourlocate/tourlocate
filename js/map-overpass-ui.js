@@ -9,7 +9,7 @@
 // Erstellen): Das Control-Panel ist ein Overlay AM Rand, keine klick-fangende
 // Kartenebene — die Tipp-Geste auf leerer Karte bleibt unberührt.
 
-import { freeTagFilter, fetchNearby, fetchInBounds } from './map-overpass.js';
+import { freeTagFilter, fetchInBounds } from './map-overpass.js';
 import { OVERPASS_PRESETS, presetLabel, matchPresets } from './overpass-presets.js';
 import { createPoi, renumberAndRoute } from './map-pois.js';
 import { t, getLang } from './map-i18n.js';
@@ -231,51 +231,3 @@ function renderResults(container, hits, onPick, actionLabel, icon = '') {
   });
 }
 
-// ---- (B) POI-Dialog-Baustein „Ort aus OSM übernehmen" ----------------------
-// Baut Button + Ergebnisbereich und hängt sie an `container`. `getLatLng()`
-// liefert die aktuelle Markerposition; `apply(r)` übernimmt einen Treffer in den
-// POI (von map-ui.js gestellt, damit es Name/Wikipedia/Position dort setzt).
-export function buildDialogOverpass(container, cfg, getLatLng, apply) {
-  if (!cfg || !cfg.enabled || !cfg.url) return;
-
-  const row = document.createElement('div');
-  row.className = 'tl-form-row';
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.textContent = t('ovpNearby');
-  row.appendChild(btn);
-  container.appendChild(row);
-
-  const picker = buildCategoryPicker();
-  picker.el.style.display = 'none';
-  container.appendChild(picker.el);
-
-  const results = document.createElement('div');
-  results.className = 'tl-ovp-results';
-  results.style.display = 'none';
-  container.appendChild(results);
-
-  btn.onclick = async ev => {
-    ev.stopPropagation();
-    // Erster Klick: Kategorie-Auswahl zeigen; erneuter Klick: suchen.
-    if (picker.el.style.display === 'none') {
-      picker.el.style.display = 'block';
-      btn.textContent = t('ovpSearch');
-      return;
-    }
-    const filter = picker.getFilter();
-    if (!filter) { results.style.display = 'block'; results.textContent = t('ovpBadTag'); return; }
-    btn.disabled = true;
-    results.style.display = 'block';
-    results.textContent = t('ovpSearching');
-    try {
-      const ll = getLatLng();
-      const hits = await fetchNearby(cfg.url, ll.lat, ll.lng, { filter });
-      renderResults(results, hits, (r) => { apply(r); results.style.display = 'none'; }, t('ovpUse'), picker.getIcon());
-    } catch (e) {
-      results.textContent = t('ovpError');
-    } finally {
-      btn.disabled = false;
-    }
-  };
-}
