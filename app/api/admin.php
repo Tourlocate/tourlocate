@@ -443,6 +443,10 @@ switch ($action) {
         tl_setting_set('routing_max_waypoints', (is_numeric($mw) && (int) $mw >= 2) ? (string) (int) $mw : '');
         $oe = (string) ($input['routingOnError'] ?? 'straight');
         tl_setting_set('routing_on_error', in_array($oe, ['straight', 'fallback'], true) ? $oe : 'straight');
+        // Geocoder (Suche): Engine (Whitelist) + optionaler eigener Endpunkt.
+        $ge = (string) ($input['geocoderEngine'] ?? '');
+        tl_setting_set('geocoder_engine', in_array($ge, ['', 'nominatim', 'photon'], true) ? $ge : '');
+        tl_setting_set('geocoder_url', tl_str_limit(trim((string) ($input['geocoderUrl'] ?? '')), 500));
         tl_audit($aid, 'edit_integrations', null, null, 'Dienste/Integrationen geändert');
         json_out(['ok' => true]);
         break;
