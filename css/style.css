@@ -277,9 +277,14 @@ body.dragging-photos #dropOverlay{ display:flex; }
 }
 .tl-ovp-pop-title{ font-weight:700; }
 .tl-ovp-pop-dist{ color:#667; font-size:12px; margin-bottom:4px; }
+.tl-ovp-pop-btns{ display:flex; gap:6px; margin-top:4px; flex-wrap:wrap; }
 .tl-ovp-pop-add{
-  margin-top:2px; padding:4px 10px; border:1px solid #2b6cb0; border-radius:6px;
+  padding:4px 10px; border:1px solid #2b6cb0; border-radius:6px;
   background:#2b6cb0; color:#fff; font:inherit; font-weight:600; cursor:pointer;
+}
+.tl-ovp-pop-more{
+  padding:4px 10px; border:1px solid #2b6cb0; border-radius:6px;
+  background:#fff; color:#2b6cb0; font:inherit; font-weight:600; cursor:pointer;
 }
 
 /* A2 — schwebendes Ergebnis-Panel der Kategorie-Suche aus dem Suchfeld */
