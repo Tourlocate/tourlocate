@@ -114,6 +114,41 @@ function buildCategoryPicker() {
   free.onclick = ev => ev.stopPropagation();
   el.appendChild(free);
 
+  // Kleine Einführung + klickbare Beispiel-Tags (viele kennen das key=value-
+  // Schema von OSM nicht). <details> = nativer Auf-/Zuklapper (auch mobil). Ein
+  // Beispiel anzuklicken füllt das Freitext-Feld.
+  const help = document.createElement('details');
+  help.className = 'tl-ovp-help';
+  const sum = document.createElement('summary');
+  sum.textContent = t('ovpFreeHelp');
+  help.appendChild(sum);
+  const intro = document.createElement('div');
+  intro.className = 'tl-ovp-help-intro';
+  intro.textContent = t('ovpFreeHelpIntro');
+  help.appendChild(intro);
+  const exWrap = document.createElement('div');
+  exWrap.className = 'tl-ovp-help-ex';
+  ['amenity=cafe', 'amenity=bench', 'amenity=drinking_water', 'shop=bakery',
+    'tourism=viewpoint', 'emergency=defibrillator', 'highway=bus_stop', 'leisure=playground']
+    .forEach(tag => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tl-ovp-help-tag'; b.textContent = tag;
+      b.onclick = ev => {
+        ev.stopPropagation();
+        free.value = tag;
+        free.dispatchEvent(new Event('input', { bubbles: true })); // Chip-Auswahl lösen
+        free.focus();
+      };
+      exWrap.appendChild(b);
+    });
+  help.appendChild(exWrap);
+  const more = document.createElement('a');
+  more.href = 'https://taginfo.openstreetmap.org/'; more.target = '_blank'; more.rel = 'noopener';
+  more.className = 'tl-ovp-help-more'; more.textContent = t('ovpFreeHelpMore');
+  more.onclick = ev => ev.stopPropagation();
+  help.appendChild(more);
+  el.appendChild(help);
+
   const activePreset = () => OVERPASS_PRESETS.find(c => c.key === activeKey);
   return {
     el,
