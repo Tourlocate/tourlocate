@@ -438,6 +438,11 @@ switch ($action) {
         tl_setting_set('routing_fb_engine', in_array($fe, ['', 'osrm', 'graphhopper', 'valhalla'], true) ? $fe : '');
         tl_setting_set('routing_fb_url', tl_str_limit(trim((string) ($input['fbUrl'] ?? '')), 500));
         tl_setting_set('routing_fb_key', tl_str_limit(trim((string) ($input['fbKey'] ?? '')), 500));
+        // Effizienz/Kontingent: Blockgröße (leer/<2 = automatisch) + Fehlerverhalten.
+        $mw = $input['routingMaxWaypoints'] ?? '';
+        tl_setting_set('routing_max_waypoints', (is_numeric($mw) && (int) $mw >= 2) ? (string) (int) $mw : '');
+        $oe = (string) ($input['routingOnError'] ?? 'straight');
+        tl_setting_set('routing_on_error', in_array($oe, ['straight', 'fallback'], true) ? $oe : 'straight');
         tl_audit($aid, 'edit_integrations', null, null, 'Dienste/Integrationen geändert');
         json_out(['ok' => true]);
         break;

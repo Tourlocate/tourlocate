@@ -304,6 +304,13 @@ $csrf = csrf_token();
     <label style="font-size:12px;color:#667"><?= L('API-Key (nur GraphHopper, optional bei eigener Instanz)', 'API key (GraphHopper only, optional for own instance)') ?></label>
     <input id="integRoutingKey" type="text" autocomplete="off" spellcheck="false" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
     <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:2px"><input type="checkbox" id="integRoutingProxy"> <?= L('Server-Proxy für den Key verwenden (GraphHopper) — Key bleibt serverseitig, nicht im Editor-Quelltext', 'Use the server proxy for the key (GraphHopper) — the key stays server-side, not in the editor source') ?></label>
+    <label style="font-size:12px;color:#667"><?= L('Max. Wegpunkte pro Routing-Anfrage (Blockgröße)', 'Max. waypoints per routing request (batch size)') ?> <span title="<?= L('Mehrere Abschnitte werden zu EINER Anfrage gebündelt → weniger Anfragen, weniger Rechenlast/Credits. Leer = sinnvoller Standard je Engine (GraphHopper-Free max. 5, eigener Server mehr). Höher spart mehr; ein fehlgeschlagener Block betrifft dafür mehr Abschnitte auf einmal. Beim Bearbeiten bleibt es günstig, da nur geänderte Abschnitte neu geroutet werden.', 'Several segments are bundled into ONE request → fewer requests, less load/credits. Empty = sensible per-engine default (GraphHopper free max. 5, own server more). Higher saves more; but one failed block then affects more segments at once. Editing stays cheap since only changed segments are re-routed.') ?>" style="cursor:help;color:#2b6cb0;font-weight:700">&#9432;</span></label>
+    <input id="integRoutingMaxWp" type="number" min="2" step="1" inputmode="numeric" placeholder="<?= L('automatisch', 'automatic') ?>" style="max-width:160px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <label style="font-size:12px;color:#667"><?= L('Verhalten bei Fehler / erschöpftem Kontingent', 'Behavior on error / exhausted quota') ?> <span title="<?= L('Lehnt die Engine einen Abschnitt ab (z. B. Tages-Kontingent aufgebraucht): „Luftlinie" zeichnet die betroffenen Abschnitte gerade (transparent, kein fremder Dienst wird ungefragt belastet). „Fallback-Engine" versucht sie über die unten konfigurierte Fallback-Engine. Bereits berechnete Abschnitte bleiben als echte Route erhalten; nach dem Kontingent-Reset wird automatisch wieder normal geroutet.', 'If the engine rejects a segment (e.g. daily quota used up): “Straight line” draws the affected segments straight (transparent, no other service is used unasked). “Fallback engine” tries them via the fallback engine configured below. Already computed segments keep their real route; after the quota resets, normal routing resumes automatically.') ?>" style="cursor:help;color:#2b6cb0;font-weight:700">&#9432;</span></label>
+    <select id="integRoutingOnError" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit;max-width:280px">
+      <option value="straight"><?= L('Luftlinie (transparent, Standard)', 'Straight line (transparent, default)') ?></option>
+      <option value="fallback"><?= L('Fallback-Engine verwenden', 'Use fallback engine') ?></option>
+    </select>
     <span style="font-size:12px;color:#8a6d00"><?= L('URL-Formate: OSRM z. B. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> wird durch car/bike/foot ersetzt) oder eine feste Instanz; GraphHopper die Basis vor <code>/route</code> (z. B. <code>https://graphhopper.com/api/1</code>); Valhalla die Basis vor <code>/route</code>. <strong>Lizenz/Fair-Use selbst prüfen.</strong> Ein hier eingetragener GraphHopper-Key ist im Editor-Quelltext sichtbar — für echte Geheimhaltung wäre ein Server-Proxy nötig.', 'URL formats: OSRM e.g. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> is replaced by car/bike/foot) or a fixed instance; GraphHopper the base before <code>/route</code> (e.g. <code>https://graphhopper.com/api/1</code>); Valhalla the base before <code>/route</code>. <strong>Check license / fair use yourself.</strong> A GraphHopper key entered here is visible in the editor source — real secrecy would need a server proxy.') ?></span>
   </div>
 
@@ -779,6 +786,8 @@ async function loadIntegrations() {
   document.getElementById('integRoutingUrl').value = r.url || '';
   document.getElementById('integRoutingKey').value = s.routingKey || '';
   document.getElementById('integRoutingProxy').checked = !!r.proxy;
+  document.getElementById('integRoutingMaxWp').value = (r.maxWaypoints && r.maxWaypoints >= 2) ? r.maxWaypoints : '';
+  document.getElementById('integRoutingOnError').value = r.onError || 'straight';
   // P3 Hybrid: Roh-Werte (Bbox + Fallback)
   const cov = s.coverage || {};
   document.getElementById('integCovN').value = cov.n || '';
@@ -804,6 +813,8 @@ document.getElementById('integSaveBtn').onclick = async () => {
     routingUrl: document.getElementById('integRoutingUrl').value,
     routingKey: document.getElementById('integRoutingKey').value,
     routingProxy: document.getElementById('integRoutingProxy').checked ? 1 : 0,
+    routingMaxWaypoints: document.getElementById('integRoutingMaxWp').value,
+    routingOnError: document.getElementById('integRoutingOnError').value,
     covN: document.getElementById('integCovN').value,
     covS: document.getElementById('integCovS').value,
     covE: document.getElementById('integCovE').value,
