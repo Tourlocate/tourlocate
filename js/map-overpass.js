@@ -30,6 +30,18 @@ export function freeTagFilter(input) {
   return null;
 }
 
+// Freitext (Name/Marke/Betreiber) → sicheres Overpass-Filterfragment, das Objekte
+// findet, deren name/brand/operator den Text (wörtlich, case-insensitiv) enthält —
+// z. B. „Edeka". Regex-Sonderzeichen werden escaped (→ wörtliche Suche), `"`/`\`
+// entfernt, damit nichts in die QL injiziert werden kann. Ab 2 Zeichen.
+export function nameBrandFilter(input) {
+  const s = (input || '').trim();
+  if (s.length < 2) return null;
+  const esc = s.replace(/["\\]/g, '').replace(/[.*+?^${}()|[\]]/g, '\\$&');
+  if (!esc) return null;
+  return `[~"^(name|brand|operator)$"~"${esc}",i]`;
+}
+
 // `wikipedia`-Tag (z. B. „de:Kölner Dom") → Artikel-URL. Ohne Sprachpräfix die
 // aktuelle UI-Sprache annehmen.
 function wikiUrlFromTag(tag) {
