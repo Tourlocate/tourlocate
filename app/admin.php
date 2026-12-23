@@ -262,6 +262,99 @@ $csrf = csrf_token();
   </div>
   </details>
 
+  <details class="sec admin-only">
+  <summary><?= L('Dienste / Integrationen', 'Services / integrations') ?></summary>
+  <p style="font-size:13px;color:#667;margin:0 0 6px"><?= L('Zusätzliche Karten-Layer und Dienste für den Editor. Die Einstellungen werden in der Datenbank gespeichert und bleiben bei einem Neu-Deploy erhalten.', 'Additional map layers and services for the editor. Settings are stored in the database and preserved across redeploys.') ?></p>
+  <p style="font-size:13px;color:#8a6d00;margin:0 0 12px;padding:8px 10px;background:#fff8e6;border:1px solid #f0d890;border-radius:7px">⚠️ <?= L('Jede Quelle hat eigene Nutzungsbedingungen und Lizenzen. <strong>Du als Betreiber musst selbst prüfen</strong>, ob die jeweilige Nutzung — auch das Einbetten in exportierte Dateien — für deinen Einsatz erlaubt ist. Alle Lizenz-, Quellen- und Fair-Use-Hinweise in diesem Bereich (und in der Dokumentation) sind nur eine unverbindliche Orientierung <strong>ohne jede Gewähr</strong>: Sie können unvollständig oder veraltet sein, und die Bedingungen der Anbieter können sich jederzeit ändern. Die rechtliche Verantwortung für den Betrieb liegt <strong>allein bei dir</strong>.', 'Each source has its own terms of use and licenses. <strong>As the operator you must verify this yourself</strong> — including whether embedding into exported files is permitted for your scenario. All license, attribution and fair-use notes in this area (and in the documentation) are only non-binding guidance <strong>without any warranty</strong>: they may be incomplete or outdated, and providers’ terms can change at any time. The legal responsibility for operation rests <strong>solely with you</strong>.') ?></p>
+
+  <div style="font-size:13px;font-weight:600;margin:8px 0 4px"><?= L('Karten-Layer im Editor', 'Map layers in the editor') ?></div>
+  <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px;color:#889"><input type="checkbox" checked disabled> OSM (<?= L('immer aktiv', 'always on') ?>)</label>
+  <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integTopo"> OpenTopoMap (CC-BY-SA)</label>
+  <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integSat"> <?= L('Satellit — Sentinel-2 (EOX, CC&nbsp;BY-NC-SA, nur nicht-kommerziell)', 'Satellite — Sentinel-2 (EOX, CC&nbsp;BY-NC-SA, non-commercial only)') ?></label>
+
+  <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Straßenfotos', 'Street photos') ?></div>
+  <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integPano"> <?= L('Panoramax-Overlay (Kamera-Marker, CC-BY-SA) im Editor anbieten', 'Offer Panoramax overlay (camera markers, CC-BY-SA) in the editor') ?></label>
+  <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integMap"> <?= L('Mapillary-Overlay (Kamera-Marker) im Editor anbieten', 'Offer Mapillary overlay (camera markers) in the editor') ?></label>
+  <div style="display:flex;flex-direction:column;gap:3px;margin:4px 0 0 26px">
+    <label style="font-size:12px;color:#667"><?= L('Mapillary-Zugriffstoken (Client-Token, erforderlich)', 'Mapillary access token (client token, required)') ?></label>
+    <input id="integMapToken" type="text" autocomplete="off" spellcheck="false" placeholder="MLY|…" style="max-width:420px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <span style="font-size:12px;color:#8a6d00"><?= L('Hinweis: Mapillary-Bilder dürfen laut Nutzungsbedingungen nur <strong>live angezeigt</strong> werden (kein Übernehmen als POI-Bild, kein Export). Der Token ist ein öffentlicher read-only Client-Token und im Editor-Quelltext sichtbar. Token erstellen unter mapillary.com → Developer.', 'Note: per the terms, Mapillary images may only be <strong>displayed live</strong> (no use as a POI image, no export). The token is a public read-only client token and visible in the editor source. Create one at mapillary.com → Developer.') ?></span>
+  </div>
+
+  <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Orte in der Nähe (OSM)', 'Nearby places (OSM)') ?></div>
+  <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integOverpass"> <?= L('„Orte in der Nähe" über Overpass im Editor anbieten (OSM-Orte als Station übernehmen, inkl. Wikipedia-Tag)', 'Offer “nearby places” via Overpass in the editor (add OSM places as stations, incl. Wikipedia tag)') ?></label>
+  <div style="display:flex;flex-direction:column;gap:3px;margin:4px 0 0 26px">
+    <label style="font-size:12px;color:#667"><?= L('Overpass-Endpunkt (URL)', 'Overpass endpoint (URL)') ?></label>
+    <input id="integOverpassUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://overpass-api.de/api/interpreter" style="max-width:460px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <span style="font-size:12px;color:#8a6d00"><?= L('Leer lassen = öffentliche Instanz <code>overpass-api.de</code> (oft überlastet/ratenbegrenzt → eigene Instanz oder ein Mirror empfohlen). <strong>Fair-Use selbst beachten.</strong> Die Abfrage läuft direkt aus dem Browser (CORS-fähiger Endpunkt nötig). Mehrere öffentliche EU-Instanzen dienen automatisch als Ausweich (Failover).', 'Leave empty = public instance <code>overpass-api.de</code> (often overloaded/rate-limited → own instance or a mirror recommended). <strong>Mind fair use yourself.</strong> The query runs directly from the browser (a CORS-enabled endpoint is required). Several public EU instances act as automatic failover.') ?></span>
+    <label style="font-size:12px;color:#667;margin-top:4px"><?= L('Max. Treffer pro Suche', 'Max. results per search') ?> <span title="<?= L('Obergrenze, wie viele Objekte eine Suche zurückgibt. Höher = mehr gefunden (die Marker werden zu Clustern gebündelt), aber etwas langsamer und mehr Last. Leer = 500. Für eine eigene Instanz kann man den Wert deutlich erhöhen.', 'Upper bound for how many objects a search returns. Higher = more found (markers are bundled into clusters), but a bit slower and more load. Empty = 500. With your own instance you can raise this considerably.') ?>" style="cursor:help;color:#2b6cb0;font-weight:700">&#9432;</span></label>
+    <input id="integOverpassLimit" type="number" min="1" step="1" inputmode="numeric" placeholder="500" style="max-width:160px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+  </div>
+
+  <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Suche (Geocoder)', 'Search (geocoder)') ?></div>
+  <div style="display:flex;flex-direction:column;gap:6px;max-width:460px">
+    <label style="font-size:12px;color:#667"><?= L('Suchmaschine', 'Search engine') ?> <span title="<?= L('Nominatim (Standard): präzise Adress-/Ortssuche, Treffer erst mit Enter. Photon (Komoot): Tippvervollständigung schon beim Tippen (flüssiger, tippfehlertolerant) — so wie osmapp es macht. Für intensiven Betrieb eine eigene Instanz einsetzen (unten eintragen); die öffentlichen Endpunkte haben Fair-Use-Grenzen.', 'Nominatim (default): precise address/place search, results on Enter. Photon (Komoot): type-ahead autocomplete while typing (smoother, typo-tolerant) — like osmapp does. For heavy use run your own instance (enter below); the public endpoints have fair-use limits.') ?>" style="cursor:help;color:#2b6cb0;font-weight:700">&#9432;</span></label>
+    <select id="integGeocoderEngine" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit;max-width:280px">
+      <option value=""><?= L('Nominatim (Standard)', 'Nominatim (default)') ?></option>
+      <option value="photon"><?= L('Photon (Autocomplete)', 'Photon (autocomplete)') ?></option>
+    </select>
+    <label style="font-size:12px;color:#667"><?= L('Eigener Endpunkt (optional)', 'Own endpoint (optional)') ?></label>
+    <input id="integGeocoderUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://…" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <span style="font-size:12px;color:#8a6d00"><?= L('Leer = öffentliche Instanz (Nominatim: <code>nominatim.openstreetmap.org</code>, Photon: <code>photon.komoot.io</code>). Eigene Photon-Instanz: Basis-URL <strong>ohne</strong> <code>/api</code>. <strong>Lizenz/Fair-Use selbst prüfen</strong> (ohne Gewähr).', 'Empty = public instance (Nominatim: <code>nominatim.openstreetmap.org</code>, Photon: <code>photon.komoot.io</code>). Own Photon instance: base URL <strong>without</strong> <code>/api</code>. <strong>Check license / fair use yourself</strong> (no warranty).') ?></span>
+  </div>
+
+  <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Routing (Straßenroute)', 'Routing (road route)') ?></div>
+  <div style="display:flex;flex-direction:column;gap:6px;max-width:460px">
+    <label style="font-size:12px;color:#667"><?= L('Engine', 'Engine') ?></label>
+    <select id="integRoutingEngine" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit">
+      <option value=""><?= L('Standard (FOSSGIS-OSRM-Demo)', 'Default (FOSSGIS OSRM demo)') ?></option>
+      <option value="osrm"><?= L('Eigener OSRM-Server', 'Own OSRM server') ?></option>
+      <option value="graphhopper">GraphHopper</option>
+      <option value="valhalla">Valhalla</option>
+      <option value="none"><?= L('Kein Routing (Option „Route" ausblenden)', 'No routing (hide the “Route” option)') ?></option>
+    </select>
+    <label style="font-size:12px;color:#667"><?= L('Basis-URL', 'Base URL') ?></label>
+    <input id="integRoutingUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://…" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <label style="font-size:12px;color:#667"><?= L('API-Key (nur GraphHopper, optional bei eigener Instanz)', 'API key (GraphHopper only, optional for own instance)') ?></label>
+    <input id="integRoutingKey" type="text" autocomplete="off" spellcheck="false" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:2px"><input type="checkbox" id="integRoutingProxy"> <?= L('Server-Proxy für den Key verwenden (GraphHopper) — Key bleibt serverseitig, nicht im Editor-Quelltext', 'Use the server proxy for the key (GraphHopper) — the key stays server-side, not in the editor source') ?></label>
+    <label style="font-size:12px;color:#667"><?= L('Max. Wegpunkte pro Routing-Anfrage (Blockgröße)', 'Max. waypoints per routing request (batch size)') ?> <span title="<?= L('Mehrere Abschnitte werden zu EINER Anfrage gebündelt → weniger Anfragen, weniger Rechenlast/Credits. Leer = sinnvoller Standard je Engine (GraphHopper-Free max. 5, eigener Server mehr). Höher spart mehr; ein fehlgeschlagener Block betrifft dafür mehr Abschnitte auf einmal. Beim Bearbeiten bleibt es günstig, da nur geänderte Abschnitte neu geroutet werden.', 'Several segments are bundled into ONE request → fewer requests, less load/credits. Empty = sensible per-engine default (GraphHopper free max. 5, own server more). Higher saves more; but one failed block then affects more segments at once. Editing stays cheap since only changed segments are re-routed.') ?>" style="cursor:help;color:#2b6cb0;font-weight:700">&#9432;</span></label>
+    <input id="integRoutingMaxWp" type="number" min="2" step="1" inputmode="numeric" placeholder="<?= L('automatisch', 'automatic') ?>" style="max-width:160px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <label style="font-size:12px;color:#667"><?= L('Verhalten bei Fehler / erschöpftem Kontingent', 'Behavior on error / exhausted quota') ?> <span title="<?= L('Lehnt die Engine einen Abschnitt ab (z. B. Tages-Kontingent aufgebraucht): „Luftlinie" zeichnet die betroffenen Abschnitte gerade (transparent, kein fremder Dienst wird ungefragt belastet). „Fallback-Engine" versucht sie über die unten konfigurierte Fallback-Engine. Bereits berechnete Abschnitte bleiben als echte Route erhalten; nach dem Kontingent-Reset wird automatisch wieder normal geroutet.', 'If the engine rejects a segment (e.g. daily quota used up): “Straight line” draws the affected segments straight (transparent, no other service is used unasked). “Fallback engine” tries them via the fallback engine configured below. Already computed segments keep their real route; after the quota resets, normal routing resumes automatically.') ?>" style="cursor:help;color:#2b6cb0;font-weight:700">&#9432;</span></label>
+    <select id="integRoutingOnError" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit;max-width:280px">
+      <option value="straight"><?= L('Luftlinie (transparent, Standard)', 'Straight line (transparent, default)') ?></option>
+      <option value="fallback"><?= L('Fallback-Engine verwenden', 'Use fallback engine') ?></option>
+    </select>
+    <span style="font-size:12px;color:#8a6d00"><?= L('URL-Formate: OSRM z. B. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> wird durch car/bike/foot ersetzt) oder eine feste Instanz; GraphHopper die Basis vor <code>/route</code> (z. B. <code>https://graphhopper.com/api/1</code>); Valhalla die Basis vor <code>/route</code>. <strong>Lizenz/Fair-Use selbst prüfen.</strong> Ein hier eingetragener GraphHopper-Key ist im Editor-Quelltext sichtbar — für echte Geheimhaltung wäre ein Server-Proxy nötig.', 'URL formats: OSRM e.g. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> is replaced by car/bike/foot) or a fixed instance; GraphHopper the base before <code>/route</code> (e.g. <code>https://graphhopper.com/api/1</code>); Valhalla the base before <code>/route</code>. <strong>Check license / fair use yourself.</strong> A GraphHopper key entered here is visible in the editor source — real secrecy would need a server proxy.') ?></span>
+  </div>
+
+  <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Hybrid-Routing (Region + Fallback)', 'Hybrid routing (region + fallback)') ?></div>
+  <div style="display:flex;flex-direction:column;gap:6px;max-width:460px">
+    <label style="font-size:12px;color:#667"><?= L('Abdeckungsbereich der oben gewählten Engine (Bounding-Box). Abschnitte, die ganz darin liegen, nutzen die obige Engine; alle anderen die Fallback-Engine. Alle vier Felder leer = kein Hybrid.', 'Coverage of the engine chosen above (bounding box). Segments fully inside use the engine above; all others use the fallback engine. All four empty = no hybrid.') ?></label>
+    <div style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px;align-items:center;max-width:380px">
+      <span style="font-size:12px;color:#667"><?= L('Nord', 'North') ?></span><input id="integCovN" type="number" step="any" placeholder="z. B. 48.9" style="padding:5px 7px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+      <span style="font-size:12px;color:#667"><?= L('Süd', 'South') ?></span><input id="integCovS" type="number" step="any" style="padding:5px 7px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+      <span style="font-size:12px;color:#667"><?= L('Ost', 'East') ?></span><input id="integCovE" type="number" step="any" style="padding:5px 7px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+      <span style="font-size:12px;color:#667"><?= L('West', 'West') ?></span><input id="integCovW" type="number" step="any" style="padding:5px 7px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    </div>
+    <label style="font-size:12px;color:#667"><?= L('Fallback-Engine (außerhalb der Abdeckung)', 'Fallback engine (outside coverage)') ?></label>
+    <select id="integFbEngine" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit">
+      <option value=""><?= L('Standard (FOSSGIS-OSRM-Demo)', 'Default (FOSSGIS OSRM demo)') ?></option>
+      <option value="osrm"><?= L('Eigener OSRM-Server', 'Own OSRM server') ?></option>
+      <option value="graphhopper">GraphHopper</option>
+      <option value="valhalla">Valhalla</option>
+    </select>
+    <input id="integFbUrl" type="text" autocomplete="off" spellcheck="false" placeholder="<?= L('Fallback-Basis-URL (https://…)', 'Fallback base URL (https://…)') ?>" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <input id="integFbKey" type="text" autocomplete="off" spellcheck="false" placeholder="<?= L('Fallback-API-Key (nur GraphHopper)', 'Fallback API key (GraphHopper only)') ?>" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <span style="font-size:12px;color:#8a6d00"><?= L('Der Fallback läuft <strong>ohne</strong> Server-Proxy — ein GraphHopper-Fallback-Key wäre im Editor-Quelltext sichtbar. Üblicher Fallback ist der FOSSGIS-OSRM-Standard (key-los, global).', 'The fallback runs <strong>without</strong> the server proxy — a GraphHopper fallback key would be visible in the editor source. The usual fallback is the FOSSGIS OSRM default (key-less, global).') ?></span>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+    <button id="integSaveBtn"><?= L('Speichern', 'Save') ?></button>
+    <span id="integSaved" style="font-size:12px;color:#1e7d34"></span>
+  </div>
+  </details>
+
   <div class="msg" id="msg"></div>
 </div>
 
@@ -690,8 +783,73 @@ document.getElementById('mailTestBtn').onclick = async () => {
   else { mm.style.color = '#c0392b'; mm.textContent = s.error || T.sendFail; }
 };
 
+// ---- Dienste / Integrationen ----
+async function loadIntegrations() {
+  const s = await api('integrations');
+  if (!s.ok) return;
+  const g = s.integrations || {}, layers = g.layers || {};
+  document.getElementById('integTopo').checked = !!layers.Topo;
+  document.getElementById('integSat').checked = !!layers.Satellit;
+  document.getElementById('integPano').checked = !!g.panoramax;
+  document.getElementById('integOverpass').checked = !!(g.overpass && g.overpass.enabled);
+  document.getElementById('integOverpassUrl').value = s.overpassUrl || '';
+  document.getElementById('integOverpassLimit').value = (g.overpass && g.overpass.limit && g.overpass.limit !== 500) ? g.overpass.limit : '';
+  document.getElementById('integMap').checked = !!(g.mapillary && g.mapillary.enabled);
+  document.getElementById('integMapToken').value = s.mapillaryToken || '';
+  const r = g.routing || {};
+  document.getElementById('integRoutingEngine').value = r.engine || '';
+  document.getElementById('integRoutingUrl').value = r.url || '';
+  document.getElementById('integRoutingKey').value = s.routingKey || '';
+  document.getElementById('integRoutingProxy').checked = !!r.proxy;
+  document.getElementById('integRoutingMaxWp').value = (r.maxWaypoints && r.maxWaypoints >= 2) ? r.maxWaypoints : '';
+  document.getElementById('integRoutingOnError').value = r.onError || 'straight';
+  const gc = g.geocoder || {};
+  document.getElementById('integGeocoderEngine').value = gc.engine || '';
+  document.getElementById('integGeocoderUrl').value = gc.url || '';
+  // P3 Hybrid: Roh-Werte (Bbox + Fallback)
+  const cov = s.coverage || {};
+  document.getElementById('integCovN').value = cov.n || '';
+  document.getElementById('integCovS').value = cov.s || '';
+  document.getElementById('integCovE').value = cov.e || '';
+  document.getElementById('integCovW').value = cov.w || '';
+  document.getElementById('integFbEngine').value = s.fbEngine || '';
+  document.getElementById('integFbUrl').value = s.fbUrl || '';
+  document.getElementById('integFbKey').value = s.fbKey || '';
+}
+document.getElementById('integSaveBtn').onclick = async () => {
+  const saved = document.getElementById('integSaved');
+  saved.style.color = '#1e7d34'; saved.textContent = '';
+  const s = await api('setintegrations', {
+    topo: document.getElementById('integTopo').checked ? 1 : 0,
+    satellite: document.getElementById('integSat').checked ? 1 : 0,
+    panoramax: document.getElementById('integPano').checked ? 1 : 0,
+    overpass: document.getElementById('integOverpass').checked ? 1 : 0,
+    overpassUrl: document.getElementById('integOverpassUrl').value,
+    overpassLimit: document.getElementById('integOverpassLimit').value,
+    mapillary: document.getElementById('integMap').checked ? 1 : 0,
+    mapillaryToken: document.getElementById('integMapToken').value,
+    routingEngine: document.getElementById('integRoutingEngine').value,
+    routingUrl: document.getElementById('integRoutingUrl').value,
+    routingKey: document.getElementById('integRoutingKey').value,
+    routingProxy: document.getElementById('integRoutingProxy').checked ? 1 : 0,
+    routingMaxWaypoints: document.getElementById('integRoutingMaxWp').value,
+    routingOnError: document.getElementById('integRoutingOnError').value,
+    geocoderEngine: document.getElementById('integGeocoderEngine').value,
+    geocoderUrl: document.getElementById('integGeocoderUrl').value,
+    covN: document.getElementById('integCovN').value,
+    covS: document.getElementById('integCovS').value,
+    covE: document.getElementById('integCovE').value,
+    covW: document.getElementById('integCovW').value,
+    fbEngine: document.getElementById('integFbEngine').value,
+    fbUrl: document.getElementById('integFbUrl').value,
+    fbKey: document.getElementById('integFbKey').value
+  });
+  if (s.ok) { saved.textContent = T.saved; setTimeout(() => { saved.textContent = ''; }, 2500); }
+  else { saved.style.color = '#c0392b'; saved.textContent = s.error || T.err; }
+};
+
 loadRegSettings(); loadInvites();
-loadUsers(); loadAudit(); loadReports(); loadLegal(); loadMailSettings();
+loadUsers(); loadAudit(); loadReports(); loadLegal(); loadMailSettings(); loadIntegrations();
 
 // Nur-Lese-Modus (DSB): alle Einstell-/Verwaltungs-Elemente sperren. Die
 // Lese-Buttons in den Tabellen (Inhalte/Einblick) bleiben nutzbar; der

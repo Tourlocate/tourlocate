@@ -488,6 +488,118 @@ function tl_setting_set(string $key, string $value): void
     )->execute([$key, $value, $value]);
 }
 
+// ---- Dienste/Integrationen (Phase 0) --------------------------------
+// Admin-konfigurierbare Integrationen (app_settings → persistentes Volume,
+// überleben Deploys). Wird in editor.php an die JS-Karte durchgereicht
+// (window.TL_EDITOR.integrations). Jeder Betreiber muss selbst prüfen, ob die
+// jeweilige Datenquelle/Lizenz zu seiner Nutzung passt (Hinweis im Admin-UI).
+function tl_integration_bool(string $key, bool $default): bool
+{
+    $v = tl_setting($key, null);
+    return $v === null ? $default : ($v === '1');
+}
+
+function tl_integrations(): array
+{
+    // Mapillary: Token NUR ausliefern, wenn aktiviert (sonst gar nicht im
+    // Client sichtbar). Token ist ein read-only Client-Token (wie bei osmapp),
+    // liegt aber nur im Editor (angemeldete Nutzer), nicht in der Nur-Ansicht.
+    $mapillary = tl_integration_bool('integ_mapillary', false);
+    // Routing: engine '' = FOSSGIS-OSRM-Standard (unverändert), 'none' = aus.
+    // GraphHopper-Key nur ausliefern, wenn diese Engine aktiv ist (begrenzt die
+    // Client-Sichtbarkeit; für echte Geheimhaltung ist ein Proxy nötig, s. P1).
+    $rEngine = (string) tl_setting('routing_engine', '');
+    if (!in_array($rEngine, ['', 'osrm', 'graphhopper', 'valhalla', 'none'], true)) {
+        $rEngine = '';
+    }
+    $rProxy = tl_integration_bool('integ_routing_proxy', false);
+    // P3 (Hybrid) — Abdeckungs-Bbox (nur gültig, wenn alle 4 Werte numerisch) +
+    // Fallback-Engine für Abschnitte außerhalb der Abdeckung. Fallback nutzt
+    // KEINEN Proxy; ein GraphHopper-Fallback-Key läge daher im Client (wie der
+    // nicht-proxied Primär-Key) — üblicher Fallback ist FOSSGIS-OSRM (key-los).
+    $cn = tl_setting('routing_cov_n', ''); $cs = tl_setting('routing_cov_s', '');
+    $ce = tl_setting('routing_cov_e', ''); $cw = tl_setting('routing_cov_w', '');
+    $coverage = (is_numeric($cn) && is_numeric($cs) && is_numeric($ce) && is_numeric($cw))
+        ? ['north' => (float) $cn, 'south' => (float) $cs, 'east' => (float) $ce, 'west' => (float) $cw]
+        : null;
+    $fbEngine = (string) tl_setting('routing_fb_engine', '');
+    if (!in_array($fbEngine, ['', 'osrm', 'graphhopper', 'valhalla'], true)) {
+        $fbEngine = '';
+    }
+    // Verhalten bei Fehler/erschöpftem Kontingent: 'straight' (Luftlinie,
+    // Standard) oder 'fallback' (über die Fallback-Engine). Die Fallback-Engine
+    // wird daher nicht nur fürs Hybrid-Routing (coverage) gebraucht, sondern auch
+    // für den Fehler-Fallback → auch dann bereitstellen.
+    $onError = (string) tl_setting('routing_on_error', 'straight');
+    if (!in_array($onError, ['straight', 'fallback'], true)) {
+        $onError = 'straight';
+    }
+    $fallback = ($coverage || $onError === 'fallback') ? [
+        'engine' => $fbEngine,
+        'url'    => tl_setting('routing_fb_url', ''),
+        'key'    => ($fbEngine === 'graphhopper') ? tl_setting('routing_fb_key', '') : '',
+        'proxy'  => false,
+    ] : null;
+    // Blockgröße (max. Wegpunkte pro Anfrage): leer/0 = automatisch je Engine.
+    $maxWp = (int) tl_setting('routing_max_waypoints', '0');
+    return [
+        // Routing-Engine (Server-Version). Ohne Config: FOSSGIS-OSRM-Standard.
+        // Key NUR in den Client, wenn GraphHopper UND KEIN Proxy; mit Proxy
+        // (app/api/route.php) bleibt der Key serverseitig.
+        'routing' => [
+            'engine' => $rEngine,
+            'url'    => tl_setting('routing_url', ''),
+            'proxy'  => $rProxy,
+            'key'    => ($rEngine === 'graphhopper' && !$rProxy) ? tl_setting('routing_key', '') : '',
+            // P3: null = kein Hybrid; sonst Primär-Engine innerhalb coverage,
+            // sonst fallback.
+            'coverage' => $coverage,
+            'fallback' => $fallback,
+            // Effizienz/Kontingent: Bündelung + Fehlerverhalten (Client-seitig
+            // in map-core.js ausgewertet). maxWaypoints 0 = automatisch je Engine.
+            'maxWaypoints' => $maxWp,
+            'onError'      => $onError,
+        ],
+        // Geocoder (Suche): engine '' = Nominatim (Standard), 'photon' = Komoot-
+        // Photon (Autocomplete). url leer = öffentliche Instanz. Kein Key nötig.
+        'geocoder' => [
+            'engine' => (static function () {
+                $e = (string) tl_setting('geocoder_engine', '');
+                return in_array($e, ['', 'nominatim', 'photon'], true) ? $e : '';
+            })(),
+            'url' => tl_setting('geocoder_url', ''),
+        ],
+        // Panoramax-Straßenfoto-Overlay im Editor (opt-in, Standard aus)
+        'panoramax' => tl_integration_bool('integ_panoramax', false),
+        // Overpass „Orte in der Nähe" (opt-in). Endpunkt admin-konfigurierbar,
+        // Default die öffentliche Instanz (oft überlastet → eigener empfohlen).
+        'overpass' => [
+            'enabled' => tl_integration_bool('integ_overpass', false),
+            // Leer lassen = kein fester Endpunkt → der Client nutzt direkt die
+            // eingebaute EU-Failover-Liste (schnelle Instanz zuerst). Nur ein
+            // ausdrücklich gesetzter Admin-Endpunkt kommt davor.
+            'url'     => tl_setting('integ_overpass_url', ''),
+            // Max. Treffer pro Suche (Overpass-Ausgabegrenze). Höher findet mehr
+            // (Marker werden geclustert); leer/0 = Default 500.
+            'limit'   => (static function () {
+                $n = (int) tl_setting('overpass_limit', '0');
+                return ($n >= 1) ? $n : 500;
+            })(),
+        ],
+        // Mapillary-Overlay (token-pflichtig, opt-in, nur live)
+        'mapillary' => [
+            'enabled' => $mapillary,
+            'token'   => $mapillary ? tl_setting('integ_mapillary_token', '') : '',
+        ],
+        // Welche optionalen Basiskarten-Layer der Editor anbietet (OSM immer)
+        'layers' => [
+            'OSM'      => true,
+            'Topo'     => tl_integration_bool('integ_layer_topo', true),
+            'Satellit' => tl_integration_bool('integ_layer_satellite', true),
+        ],
+    ];
+}
+
 // Registrierungsmodus: open | invite | closed (Standard: open)
 function tl_registration_mode(): string
 {

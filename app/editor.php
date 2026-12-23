@@ -32,8 +32,7 @@ $csrf = csrf_token();
   <title>Tourlocate — Editor</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-control-geocoder/dist/Control.Geocoder.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-control-geocoder@2.4.0/dist/Control.Geocoder.css">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="icon" type="image/png" href="../img/logo.png">
   <script>/* Kontosprache an die JS-Karte/-Editor durchreichen (VOR den Modulen,
@@ -96,9 +95,10 @@ $csrf = csrf_token();
         <input type="checkbox" id="shareToggle"> <?= L('Öffentlichen Link aktivieren', 'Enable public link') ?>
       </label>
       <div id="shareBody" style="display:none">
-        <div style="display:flex;gap:6px;margin-bottom:12px">
-          <input id="shareUrl" type="text" readonly style="flex:1;padding:8px;border:1px solid #cbd2d9;border-radius:7px;font:inherit;background:#f7f9fb">
+        <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
+          <input id="shareUrl" type="text" readonly style="flex:1 1 180px;min-width:0;padding:8px;border:1px solid #cbd2d9;border-radius:7px;font:inherit;background:#f7f9fb">
           <button id="shareCopy" style="padding:8px 12px;border:1px solid #cbd2d9;border-radius:7px;background:#fff;cursor:pointer"><?= L('Kopieren', 'Copy') ?></button>
+          <button id="shareShareBtn" style="display:none;padding:8px 12px;border:1px solid #cbd2d9;border-radius:7px;background:#fff;cursor:pointer"><?= L('Teilen', 'Share') ?></button>
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:8px">
           <input type="checkbox" id="sharePwToggle"> <?= L('Mit Passwort schützen', 'Protect with password') ?>
@@ -278,6 +278,8 @@ $csrf = csrf_token();
   <script>window.TL_EDITOR = {
     pid: <?= $pid ?>, csrf: <?= json_encode($csrf) ?>, isNew: <?= $isNew ? 'true' : 'false' ?>,
     locale: <?= json_encode(tl_lang() === 'en' ? 'en-GB' : 'de-DE') ?>,
+    // Dienste/Integrationen (Phase 0) — von der JS-Karte gelesen (map-core, editor.js)
+    integrations: <?= json_encode(tl_integrations()) ?>,
     // Dynamische Meldungen für editor.js (serverseitig zur Kontosprache gewählt)
     t: {
       uploadFail:       <?= json_encode(L('Upload fehlgeschlagen', 'Upload failed')) ?>,
@@ -344,8 +346,7 @@ $csrf = csrf_token();
 <?php endif; ?>
 
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/leaflet-control-geocoder/dist/Control.Geocoder.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet-control-geocoder@2.4.0/dist/Control.Geocoder.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js" defer></script>
 

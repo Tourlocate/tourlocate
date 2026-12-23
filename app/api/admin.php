@@ -147,6 +147,29 @@ switch ($action) {
             'configured' => tl_mail_configured(),
         ]);
         break;
+
+    case 'integrations':
+        // Dienste/Integrationen: Panoramax/Mapillary-Overlay + Layer-Auswahl.
+        // mapillaryToken roh fürs Formular (tl_integrations() liefert ihn nur,
+        // wenn Mapillary aktiv ist — fürs Admin-Feld brauchen wir ihn immer).
+        json_out([
+            'ok'             => true,
+            'integrations'   => tl_integrations(),
+            'mapillaryToken' => tl_setting('integ_mapillary_token', ''),
+            'routingKey'     => tl_setting('routing_key', ''),
+            // Roh fürs Formular (leer = öffentlicher Default); tl_integrations()
+            // ersetzt Leer durch die Default-URL, hier soll der echte Wert stehen.
+            'overpassUrl'    => tl_setting('integ_overpass_url', ''),
+            // P3 (Hybrid): Roh-Werte fürs Formular (Bbox + Fallback).
+            'coverage'       => [
+                'n' => tl_setting('routing_cov_n', ''), 's' => tl_setting('routing_cov_s', ''),
+                'e' => tl_setting('routing_cov_e', ''), 'w' => tl_setting('routing_cov_w', ''),
+            ],
+            'fbEngine'       => tl_setting('routing_fb_engine', ''),
+            'fbUrl'          => tl_setting('routing_fb_url', ''),
+            'fbKey'          => tl_setting('routing_fb_key', ''),
+        ]);
+        break;
 }
 
 // Ab hier nur noch schreibende Aktionen. Der reine DSB darf alles sehen,
@@ -384,6 +407,49 @@ switch ($action) {
             tl_setting_set('smtp_pass_enc', tl_secret_pack($pw));
         }
         tl_audit($aid, 'edit_mailsettings', null, null, 'SMTP-Einstellungen geändert');
+        json_out(['ok' => true]);
+        break;
+
+    case 'setintegrations':
+        // Dienste/Integrationen speichern. Nur bool-Schalter → '1'/'0'.
+        $b = static fn ($k) => !empty($input[$k]) ? '1' : '0';
+        tl_setting_set('integ_panoramax', $b('panoramax'));
+        tl_setting_set('integ_overpass', $b('overpass'));
+        tl_setting_set('integ_overpass_url', tl_str_limit(trim((string) ($input['overpassUrl'] ?? '')), 300));
+        $ol = $input['overpassLimit'] ?? '';
+        tl_setting_set('overpass_limit', (is_numeric($ol) && (int) $ol >= 1) ? (string) (int) $ol : '');
+        tl_setting_set('integ_layer_topo', $b('topo'));
+        tl_setting_set('integ_layer_satellite', $b('satellite'));
+        tl_setting_set('integ_mapillary', $b('mapillary'));
+        tl_setting_set('integ_mapillary_token', tl_str_limit(trim((string) ($input['mapillaryToken'] ?? '')), 500));
+        // Routing: Engine (Whitelist), Basis-URL + optionaler Key.
+        $re = (string) ($input['routingEngine'] ?? '');
+        tl_setting_set('routing_engine', in_array($re, ['', 'osrm', 'graphhopper', 'valhalla', 'none'], true) ? $re : '');
+        tl_setting_set('routing_url', tl_str_limit(trim((string) ($input['routingUrl'] ?? '')), 500));
+        tl_setting_set('routing_key', tl_str_limit(trim((string) ($input['routingKey'] ?? '')), 500));
+        tl_setting_set('integ_routing_proxy', $b('routingProxy'));
+        // P3 (Hybrid): Abdeckungs-Bbox + Fallback-Engine. Leere/ungültige
+        // Bbox-Werte werden als '' gespeichert → tl_integrations() wertet die
+        // Abdeckung dann als „nicht gesetzt" (kein Hybrid).
+        $num = static fn ($k) => is_numeric($input[$k] ?? null) ? (string) ($input[$k] + 0) : '';
+        tl_setting_set('routing_cov_n', $num('covN'));
+        tl_setting_set('routing_cov_s', $num('covS'));
+        tl_setting_set('routing_cov_e', $num('covE'));
+        tl_setting_set('routing_cov_w', $num('covW'));
+        $fe = (string) ($input['fbEngine'] ?? '');
+        tl_setting_set('routing_fb_engine', in_array($fe, ['', 'osrm', 'graphhopper', 'valhalla'], true) ? $fe : '');
+        tl_setting_set('routing_fb_url', tl_str_limit(trim((string) ($input['fbUrl'] ?? '')), 500));
+        tl_setting_set('routing_fb_key', tl_str_limit(trim((string) ($input['fbKey'] ?? '')), 500));
+        // Effizienz/Kontingent: Blockgröße (leer/<2 = automatisch) + Fehlerverhalten.
+        $mw = $input['routingMaxWaypoints'] ?? '';
+        tl_setting_set('routing_max_waypoints', (is_numeric($mw) && (int) $mw >= 2) ? (string) (int) $mw : '');
+        $oe = (string) ($input['routingOnError'] ?? 'straight');
+        tl_setting_set('routing_on_error', in_array($oe, ['straight', 'fallback'], true) ? $oe : 'straight');
+        // Geocoder (Suche): Engine (Whitelist) + optionaler eigener Endpunkt.
+        $ge = (string) ($input['geocoderEngine'] ?? '');
+        tl_setting_set('geocoder_engine', in_array($ge, ['', 'nominatim', 'photon'], true) ? $ge : '');
+        tl_setting_set('geocoder_url', tl_str_limit(trim((string) ($input['geocoderUrl'] ?? '')), 500));
+        tl_audit($aid, 'edit_integrations', null, null, 'Dienste/Integrationen geändert');
         json_out(['ok' => true]);
         break;
 

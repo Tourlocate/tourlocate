@@ -3,10 +3,14 @@
 // dazu — Bilder werden verkleinert + hochgeladen, der Zustand wird in der
 // Präsentation gespeichert.
 
-import { initMap, fitToMarkers } from '../js/map-core.js';
+import { initMap, fitToMarkers, serializeRouteSegments, hydrateRouteSegments } from '../js/map-core.js';
 import { setupPOIs, createPoi, renumberAndRoute } from '../js/map-pois.js';
 import { setupUI } from '../js/map-ui.js';
 import { setupIO } from '../js/map-io.js';
+import { setupStreetviewOverlay } from '../js/map-streetview-overlay.js';
+import { setupMapillaryOverlay } from '../js/map-mapillary.js';
+import { setupOverpassControl } from '../js/map-overpass-ui.js';
+import { setupOsmInteractive } from '../js/map-osm-interactive.js';
 import { getSetting, setSetting } from '../js/map-settings.js';
 import { fileToTargetJpeg, dataURLToBytes } from '../js/map-utils.js';
 
@@ -81,8 +85,13 @@ async function loadPresentation(map) {
   pois.forEach(sp => createPoi(map, {
     lat: sp.lat, lng: sp.lng,
     name: sp.name || '', link: sp.link || '', linkText: sp.linkText || '',
-    img: sp.img || '', createdAt: sp.createdAt || ''
+    wikipedia: sp.wikipedia || '', wikipediaText: sp.wikipediaText || '',
+    img: sp.img || '', imgAttribution: sp.imgAttribution || '', imgAttributionUrl: sp.imgAttributionUrl || '',
+    createdAt: sp.createdAt || ''
   }));
+  // Gespeicherte Abschnitts-Geometrie (P2) in den Cache übernehmen, BEVOR
+  // geroutet wird → unveränderte Abschnitte werden nicht neu angefragt.
+  hydrateRouteSegments(map, P.data && P.data.routeSegments);
   renumberAndRoute(map);
   if (pois.length) fitToMarkers(map);
   baseUpdatedAt = P.updated_at || null;
@@ -105,7 +114,9 @@ async function save(map) {
   const pois = map.state.pois.map(p => ({
     lat: p.lat, lng: p.lng,
     name: p.name || '', link: p.link || '', linkText: p.linkText || '',
-    img: p.img || '', createdAt: p.createdAt || ''
+    wikipedia: p.wikipedia || '', wikipediaText: p.wikipediaText || '',
+    img: p.img || '', imgAttribution: p.imgAttribution || '', imgAttributionUrl: p.imgAttributionUrl || '',
+    createdAt: p.createdAt || ''
   }));
   const body = {
     id: pid,
@@ -115,7 +126,9 @@ async function save(map) {
     // Routen-Geometrie mitspeichern, damit die öffentliche Ansicht bei
     // "Route" die echte Strecke zeigt (ohne dort neu routen zu müssen).
     // track = importierte Aufzeichnung (für den Track-Modus, editierbar).
-    data: { pois, route: map.state.routeCoords || [], track: map.state.track || null, allowDownload: getSetting('imgDownload') === 'on' },
+    // routeSegments = Abschnitts-Geometrie (P2): beim erneuten Öffnen wird der
+    // Routing-Cache daraus vorbefüllt → unveränderte Abschnitte nicht neu routen.
+    data: { pois, route: map.state.routeCoords || [], routeSegments: serializeRouteSegments(map), track: map.state.track || null, allowDownload: getSetting('imgDownload') === 'on' },
     base_updated_at: baseUpdatedAt,
     csrf
   };
@@ -263,7 +276,9 @@ async function initNewPresentation(map) {
   pois.forEach(sp => createPoi(map, {
     lat: sp.lat, lng: sp.lng,
     name: sp.name || '', link: sp.link || '', linkText: sp.linkText || '',
-    img: sp.img || '', createdAt: sp.createdAt || ''
+    wikipedia: sp.wikipedia || '', wikipediaText: sp.wikipediaText || '',
+    img: sp.img || '', imgAttribution: sp.imgAttribution || '', imgAttributionUrl: sp.imgAttributionUrl || '',
+    createdAt: sp.createdAt || ''
   }));
   renumberAndRoute(map);
   if (pois.length) fitToMarkers(map);
@@ -391,6 +406,25 @@ function setupShare() {
     try { await navigator.clipboard.writeText($('shareUrl').value); shareMsg(T.linkCopied); }
     catch { $('shareUrl').select(); document.execCommand('copy'); shareMsg(T.linkCopied); }
   };
+
+  // Nativer „Teilen"-Knopf (öffnet die App-Auswahl des Systems). In der
+  // Capacitor-App stellt die Android-WebView `navigator.share` NICHT bereit →
+  // dort das native Share-Plugin nutzen; im echten Mobil-Browser die
+  // Web-Share-API; auf dem Desktop keins von beiden (Knopf bleibt verborgen).
+  const shareShareBtn = $('shareShareBtn');
+  if (shareShareBtn) {
+    const Cap = window.Capacitor;
+    const nativeShare = (Cap && Cap.isNativePlatform && Cap.isNativePlatform()
+      && Cap.Plugins && Cap.Plugins.Share) ? Cap.Plugins.Share : null;
+    if (nativeShare || navigator.share) shareShareBtn.style.display = '';
+    shareShareBtn.onclick = async () => {
+      const opts = { title: $('titleInput').value || 'Tourlocate', url: $('shareUrl').value };
+      try {
+        if (nativeShare) await nativeShare.share(opts);
+        else await navigator.share(opts);
+      } catch (e) { /* Nutzer hat abgebrochen — ignorieren */ }
+    };
+  }
 }
 
 // ---- WebDAV-Dauerverbindung (Cloud-Ordner, Cron-Import) -------------
@@ -501,7 +535,9 @@ function setupWebdavConn(map) {
     newPois.forEach(sp => createPoi(map, {
       lat: sp.lat, lng: sp.lng,
       name: sp.name || '', link: sp.link || '', linkText: sp.linkText || '',
-      img: sp.img || '', createdAt: sp.createdAt || ''
+      wikipedia: sp.wikipedia || '', wikipediaText: sp.wikipediaText || '',
+      img: sp.img || '', imgAttribution: sp.imgAttribution || '', imgAttributionUrl: sp.imgAttributionUrl || '',
+      createdAt: sp.createdAt || ''
     }));
     renumberAndRoute(map);
     fitToMarkers(map);
@@ -618,6 +654,15 @@ window.addEventListener('DOMContentLoaded', () => {
   setupPOIs(map);
   setupUI(map);
   setupIO(map);
+  // Panoramax-Overlay nur, wenn der Admin es freigeschaltet hat (Phase 0)
+  if (window.TL_EDITOR?.integrations?.panoramax) setupStreetviewOverlay(map);
+  // Mapillary-Overlay nur bei Freischaltung UND vorhandenem Token
+  const mly = window.TL_EDITOR?.integrations?.mapillary;
+  if (mly?.enabled && mly.token) setupMapillaryOverlay(map, mly.token);
+  // Overpass „Orte in der Nähe" — Karten-Control, nur bei Freischaltung (Phase 0)
+  setupOverpassControl(map, window.TL_EDITOR?.integrations?.overpass);
+  // „OSM interaktiv"-Vektorebene (OpenFreeMap, key-los) als Basiskarte anbieten
+  setupOsmInteractive(map);
 
   // Server-Modus aktivieren (die js-Module fragen diese Hooks ab)
   map.imageStore = imageStore;

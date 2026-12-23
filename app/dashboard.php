@@ -664,6 +664,22 @@ const liveMsg      = document.getElementById('liveMsg');
 const liveStatus   = document.getElementById('liveStatus');
 const liveUrlInp   = document.getElementById('liveUrl');
 
+// Teilen über die native App ODER den Browser. In der Capacitor-App stellt die
+// Android-WebView `navigator.share` NICHT bereit → dort das native Share-Plugin
+// nutzen (öffnet die System-App-Auswahl). Im echten Mobil-Browser (iOS-Safari,
+// DuckDuckGo-Android) greift die Web-Share-API. Auf dem Desktop: keins von beiden.
+function tlNativeShare() {
+  const Cap = window.Capacitor;
+  return (Cap && Cap.isNativePlatform && Cap.isNativePlatform()
+    && Cap.Plugins && Cap.Plugins.Share) ? Cap.Plugins.Share : null;
+}
+function tlCanShare() { return !!tlNativeShare() || !!navigator.share; }
+async function tlShare(opts) {
+  const S = tlNativeShare();
+  if (S) { await S.share(opts); return; }
+  await navigator.share(opts);
+}
+
 function liveTickExpiry() {
   const st = TLLiveShare.getState();
   if (!st.active || !st.expiresAt) return;
@@ -703,7 +719,7 @@ TLLiveShare.onChange((st) => {
     liveStartEl.style.display = 'none';
     liveActiveEl.style.display = 'block';
     liveUrlInp.value = TLLiveShare.urlFor(st.token);
-    if (navigator.share) document.getElementById('liveShareBtn').style.display = '';
+    if (tlCanShare()) document.getElementById('liveShareBtn').style.display = '';
     liveStatus.textContent = T.liveSending;
     liveTickExpiry();
   } else {
@@ -794,7 +810,7 @@ document.getElementById('liveCopyBtn').onclick = async () => {
 };
 
 document.getElementById('liveShareBtn').onclick = async () => {
-  try { await navigator.share({ title: T.shareTitle, url: liveUrlInp.value }); }
+  try { await tlShare({ title: T.shareTitle, url: liveUrlInp.value }); }
   catch (e) { /* Nutzer hat abgebrochen — ignorieren */ }
 };
 

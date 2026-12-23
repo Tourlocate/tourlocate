@@ -4,12 +4,14 @@
 import { IMG_QUALITIES } from './map-config.js';
 import { getSetting, setSetting } from './map-settings.js';
 import { t, getLang, setLang, applyI18n } from './map-i18n.js';
-import { fileToDataURL, triggerBlobDownload } from './map-utils.js';
+import { fileToDataURL, triggerBlobDownload, haversineKm } from './map-utils.js';
 import { applyRoutingSettings, setRouteWaypoints, renderRouteInfo } from './map-core.js';
 import { bindPoiPopup, createPoi, renumberAndRoute, removePoi, removeLastPoi, clearPois, sortPois, pushUndo, popUndo, undo } from './map-pois.js';
 import { importFromWebdav, webdavErrorMessage } from './map-webdav.js';
 import { importPhotoFiles } from './map-photos.js';
 import { readExif } from './map-exif.js';
+import { fetchNearbyArticles, fetchImageAttribution, fetchNearbyCommonsImages } from './map-wikipedia.js';
+import { fetchStreetPhotosInBounds, cropEquirectToFlat } from './map-streetview.js';
 
 const $ = id => document.getElementById(id);
 
@@ -128,8 +130,20 @@ function ensureLightbox() {
   const img = document.createElement('img');
   img.style.cssText = 'max-width:92vw;max-height:86vh;display:block;margin:0 auto;visibility:hidden';
 
+  // Hülle ums Bild — für 360°-Straßenfotos als Crop-Rahmen (nur Mittelstreifen),
+  // sonst transparent/ohne Wirkung.
+  const imgWrap = document.createElement('div');
+  imgWrap.style.cssText = 'display:flex;align-items:center;justify-content:center';
+  imgWrap.appendChild(img);
+
   const cap = document.createElement('figcaption');
   cap.style.cssText = 'color:#fff;text-align:center;margin-top:10px;font:500 14px/1.4 system-ui,sans-serif';
+
+  // Optionaler „im Viewer öffnen"-Link (z. B. Panoramax-360-Viewer).
+  const link = document.createElement('a');
+  link.target = '_blank'; link.rel = 'noopener';
+  link.style.cssText = 'display:none;margin:8px auto 0;color:#9ec5ff;text-align:center;font:500 13px/1.4 system-ui,sans-serif';
+  link.addEventListener('click', ev => ev.stopPropagation());
 
   // Optionaler Download-Button (nur sichtbar, wenn die Einstellung an ist).
   // stopPropagation, damit der Klick nicht das Overlay schließt.
@@ -140,8 +154,9 @@ function ensureLightbox() {
   dl.addEventListener('click', ev => { ev.stopPropagation(); if (LB.dlHandler) LB.dlHandler(); });
 
   fig.appendChild(spinner);
-  fig.appendChild(img);
+  fig.appendChild(imgWrap);
   fig.appendChild(cap);
+  fig.appendChild(link);
   fig.appendChild(dl);
   overlay.appendChild(fig);
   document.body.appendChild(overlay);
@@ -160,7 +175,7 @@ function ensureLightbox() {
     if (overlay.style.display !== 'none' && e.key === 'Escape') close();
   });
 
-  LB = { overlay, img, cap, spinner, dl, last: null, dlHandler: null };
+  LB = { overlay, img, imgWrap, cap, spinner, dl, link, last: null, dlHandler: null };
 }
 
 // Lädt das gezeigte Bild herunter (data-URL ODER Server-URL — fetch kann beides).
@@ -177,12 +192,32 @@ async function downloadLightboxImage(href, title) {
   }
 }
 
-export function openLightbox(href, title = '') {
+export function openLightbox(href, title = '', credit = '', opts = {}) {
   ensureLightbox();
   LB.spinner.style.display = 'flex';
   LB.spinner.textContent = t('loadingImage');
   LB.img.style.visibility = 'hidden';
-  LB.cap.textContent = title || '';
+  // Bild-Attribution (falls vorhanden) an die Bildunterschrift anhängen.
+  LB.cap.textContent = [title, credit].filter(Boolean).join(' · ');
+
+  // 360°-Straßenfoto: Bild im Crop-Rahmen groß (nur Mittelstreifen) statt
+  // verzerrt; sonst normale, maximale Darstellung.
+  if (opts.pano) {
+    LB.imgWrap.style.cssText = 'position:relative;overflow:hidden;background:#000;display:block;width:min(92vw,900px);height:min(68vh,540px)';
+    LB.img.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;height:200%;max-width:none;visibility:hidden';
+  } else {
+    LB.imgWrap.style.cssText = 'display:flex;align-items:center;justify-content:center';
+    LB.img.style.cssText = 'max-width:92vw;max-height:86vh;display:block;margin:0 auto;visibility:hidden';
+  }
+  // Optionaler „im Viewer öffnen"-Link (z. B. Panoramax-360-Viewer).
+  if (opts.linkUrl) {
+    LB.link.href = opts.linkUrl;
+    LB.link.textContent = '↗ ' + (opts.linkText || '');
+    LB.link.style.display = 'block';
+  } else {
+    LB.link.style.display = 'none';
+  }
+
   // Download-Button je nach Einstellung ein-/ausblenden und verdrahten.
   if (getSetting('imgDownload') === 'on') {
     LB.dl.textContent = '⤓ ' + t('imgDownloadBtn');
@@ -353,7 +388,13 @@ function openHelp() {
 // prompt()-Abfragen (einheitliche Darstellung auf allen Systemen).
 export function openPoiDialog(map, p, mode) {
   const isCreate = mode === 'create';
-  const staged = { img: p.img || '' };
+  const staged = {
+    img: p.img || '',
+    imgAttribution: p.imgAttribution || '',
+    imgAttributionUrl: p.imgAttributionUrl || '',
+    wikipedia: p.wikipedia || '',
+    wikipediaText: p.wikipediaText || ''
+  };
 
   const c = document.createElement('div');
   c.className = 'tl-form';
@@ -377,11 +418,270 @@ export function openPoiDialog(map, p, mode) {
   const linkInput = makeField(t('linkLabel'), p.link || '');
   const linkTextInput = makeField(t('linkTextLabel'), p.linkText || '');
 
+  // 4a — „Wikipedia-Artikel in der Nähe": GeoSearch um die Markerposition,
+  // Treffer mit Thumbnail + Kurztext. Der Wikipedia-Link ist SEPARAT vom freien
+  // Link oben (beide können nebeneinander existieren); ein ausgewählter Treffer
+  // setzt stets Wikipedia-Link + -Titel neu und übernimmt das Artikelbild (inkl.
+  // Attribution), falls der POI noch keines hat. Reine Dialog-Aktion → keine
+  // Karten-Ebene, Antippen-Geste bleibt unberührt.
+  const wikiRow = document.createElement('div');
+  wikiRow.className = 'tl-form-row';
+  const wikiBtn = document.createElement('button');
+  wikiBtn.type = 'button';
+  wikiBtn.textContent = t('wikiNearby');
+  wikiRow.appendChild(wikiBtn);
+  c.appendChild(wikiRow);
+
+  const wikiResults = document.createElement('div');
+  wikiResults.className = 'tl-wiki-results';
+  wikiResults.style.display = 'none';
+  c.appendChild(wikiResults);
+
+  // Zeile „angehängter Wikipedia-Artikel" mit Entfernen-Knopf
+  const wikiAttached = document.createElement('div');
+  wikiAttached.className = 'tl-wiki-attached';
+  const wikiAttachedLabel = document.createElement('span');
+  const wikiAttachedClear = document.createElement('button');
+  wikiAttachedClear.type = 'button';
+  wikiAttachedClear.className = 'tl-wiki-clear';
+  wikiAttachedClear.textContent = '✕';
+  wikiAttachedClear.title = t('wikiRemove');
+  wikiAttached.append(wikiAttachedLabel, wikiAttachedClear);
+  c.appendChild(wikiAttached);
+
+  const updateWikiAttached = () => {
+    if (staged.wikipedia) {
+      wikiAttachedLabel.textContent = '📖 ' + (staged.wikipediaText || 'Wikipedia');
+      wikiAttached.style.display = 'flex';
+    } else {
+      wikiAttached.style.display = 'none';
+    }
+  };
+  wikiAttachedClear.onclick = ev => {
+    ev.stopPropagation();
+    staged.wikipedia = '';
+    staged.wikipediaText = '';
+    updateWikiAttached();
+  };
+  updateWikiAttached();
+
+  const fmtDist = m => m < 1000
+    ? `${Math.round(m)} m`
+    : `${(m / 1000).toLocaleString(getLang(), { maximumFractionDigits: 1 })} km`;
+
+  wikiBtn.onclick = async ev => {
+    ev.stopPropagation();
+    wikiBtn.disabled = true;
+    wikiResults.style.display = 'block';
+    wikiResults.textContent = t('wikiSearching');
+    try {
+      const ll = p.marker.getLatLng(); // aktuelle (ggf. verschobene) Position
+      const hits = await fetchNearbyArticles(ll.lat, ll.lng);
+      wikiResults.textContent = '';
+      if (!hits.length) { wikiResults.textContent = t('wikiNone'); return; }
+      hits.forEach(h => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'tl-wiki-item';
+
+        if (h.thumb) {
+          const im = document.createElement('img');
+          im.className = 'tl-wiki-thumb';
+          im.src = h.thumb;
+          im.alt = '';
+          im.loading = 'lazy';
+          item.appendChild(im);
+        }
+        const txt = document.createElement('div');
+        txt.className = 'tl-wiki-text';
+        const ttl = document.createElement('div');
+        ttl.className = 'tl-wiki-title';
+        ttl.textContent = h.dist != null ? `${h.title} · ${fmtDist(h.dist)}` : h.title;
+        txt.appendChild(ttl);
+        if (h.extract) {
+          const ex = document.createElement('div');
+          ex.className = 'tl-wiki-extract';
+          ex.textContent = h.extract;
+          txt.appendChild(ex);
+        }
+        item.appendChild(txt);
+
+        item.onclick = async e2 => {
+          e2.stopPropagation();
+          // Separater Wikipedia-Link; Titel IMMER mitführen (Punkt 2: beim
+          // Wechsel des Artikels wird die automatische Beschriftung angepasst).
+          staged.wikipedia = h.url;
+          staged.wikipediaText = h.title;
+          updateWikiAttached();
+          wikiResults.style.display = 'none';
+          // Artikelbild übernehmen (bei vorhandenem Bild mit Rückfrage); die
+          // Attribution kommt bei Wikipedia aus einem zweiten Commons-Request.
+          if (h.thumb) {
+            await attachExternalImage(
+              h.thumb,
+              () => h.file ? fetchImageAttribution(h.file) : Promise.resolve(null),
+              t('wikiReplaceImage'));
+          }
+        };
+        wikiResults.appendChild(item);
+      });
+    } catch (e) {
+      wikiResults.textContent = t('wikiError');
+    } finally {
+      wikiBtn.disabled = false;
+    }
+  };
+
+  // Straßenfoto (Panoramax) als POI-Bild übernehmen. Panoramax ist offen
+  // (CC-BY-SA) → speicher-/exporttauglich (anders als Mapillary). 360°-Bilder
+  // werden beim Übernehmen auf einen flachen Mittelstreifen beschnitten (sonst
+  // als POI-Bild verzerrt). Reine Dialog-Aktion, key-los wie Commons.
+  const panoRow = document.createElement('div');
+  panoRow.className = 'tl-form-row';
+  const panoBtn = document.createElement('button');
+  panoBtn.type = 'button';
+  panoBtn.textContent = t('panoNearby');
+  panoRow.appendChild(panoBtn);
+  c.appendChild(panoRow);
+
+  const panoResults = document.createElement('div');
+  panoResults.className = 'tl-wiki-results';
+  panoResults.style.display = 'none';
+  c.appendChild(panoResults);
+
+  panoBtn.onclick = async ev => {
+    ev.stopPropagation();
+    panoBtn.disabled = true;
+    panoResults.style.display = 'block';
+    panoResults.textContent = t('panoSearching');
+    try {
+      const ll = p.marker.getLatLng();
+      const d = 0.0025; // ~250 m Umkreis
+      const bbox = [ll.lng - d, ll.lat - d, ll.lng + d, ll.lat + d];
+      const hits = (await fetchStreetPhotosInBounds(bbox, 40))
+        .filter(h => h.full)
+        .map(h => ({ ...h, dist: haversineKm([[ll.lat, ll.lng], [h.lat, h.lng]]) * 1000 }))
+        .sort((a, b) => a.dist - b.dist)
+        .slice(0, 20);
+      panoResults.textContent = '';
+      if (!hits.length) { panoResults.textContent = t('panoNone'); return; }
+      hits.forEach(h => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'tl-wiki-item';
+        const im = document.createElement('img');
+        im.className = 'tl-wiki-thumb';
+        im.src = h.thumb; im.alt = ''; im.loading = 'lazy';
+        item.appendChild(im);
+        const txt = document.createElement('div');
+        txt.className = 'tl-wiki-text';
+        const ttl = document.createElement('div');
+        ttl.className = 'tl-wiki-title';
+        ttl.textContent = fmtDist(h.dist) + (h.pano ? ' · 360°' : '');
+        txt.appendChild(ttl);
+        const sub = document.createElement('div');
+        sub.className = 'tl-wiki-extract';
+        sub.textContent = h.attribution;
+        txt.appendChild(sub);
+        item.appendChild(txt);
+        item.onclick = async e2 => {
+          e2.stopPropagation();
+          panoResults.style.display = 'none';
+          // 360° → auf flachen Mittelstreifen beschneiden; sonst Originalbild.
+          const src = h.pano ? await cropEquirectToFlat(h.full).catch(() => h.full) : h.full;
+          await attachExternalImage(
+            src,
+            () => Promise.resolve({ text: h.attribution, url: h.url }),
+            t('panoReplaceImage'));
+        };
+        panoResults.appendChild(item);
+      });
+    } catch (e) {
+      panoResults.textContent = t('panoError');
+    } finally {
+      panoBtn.disabled = false;
+    }
+  };
+
+  // 4a (Commons) — „Bild aus der Nähe (Commons)": georeferenzierte Wikimedia-
+  // Commons-Fotos; ausgewähltes Bild wird als POI-Bild übernommen (inkl.
+  // Attribution). Normale Ortsfotos → als POI-Bild geeignet. Reine
+  // Dialog-Aktion → keine Karten-Ebene, Antippen-Geste bleibt unberührt.
+  const commonsRow = document.createElement('div');
+  commonsRow.className = 'tl-form-row';
+  const commonsBtn = document.createElement('button');
+  commonsBtn.type = 'button';
+  commonsBtn.textContent = t('commonsNearby');
+  commonsRow.appendChild(commonsBtn);
+  c.appendChild(commonsRow);
+
+  const commonsResults = document.createElement('div');
+  commonsResults.className = 'tl-wiki-results';
+  commonsResults.style.display = 'none';
+  c.appendChild(commonsResults);
+
+  commonsBtn.onclick = async ev => {
+    ev.stopPropagation();
+    commonsBtn.disabled = true;
+    commonsResults.style.display = 'block';
+    commonsResults.textContent = t('commonsSearching');
+    try {
+      const ll = p.marker.getLatLng();
+      const hits = await fetchNearbyCommonsImages(ll.lat, ll.lng);
+      commonsResults.textContent = '';
+      if (!hits.length) { commonsResults.textContent = t('commonsNone'); return; }
+      hits.forEach(h => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'tl-wiki-item';
+
+        const im = document.createElement('img');
+        im.className = 'tl-wiki-thumb';
+        im.src = h.img;
+        im.alt = '';
+        im.loading = 'lazy';
+        item.appendChild(im);
+
+        const txt = document.createElement('div');
+        txt.className = 'tl-wiki-text';
+        const ttl = document.createElement('div');
+        ttl.className = 'tl-wiki-title';
+        ttl.textContent = h.dist != null ? `${h.title} · ${fmtDist(h.dist)}` : h.title;
+        txt.appendChild(ttl);
+        const sub = document.createElement('div');
+        sub.className = 'tl-wiki-extract';
+        sub.textContent = h.attribution;
+        txt.appendChild(sub);
+        item.appendChild(txt);
+
+        item.onclick = async e2 => {
+          e2.stopPropagation();
+          commonsResults.style.display = 'none';
+          await attachExternalImage(
+            h.img,
+            () => Promise.resolve({ text: h.attribution, url: h.attributionUrl }),
+            t('commonsReplaceImage'));
+        };
+        commonsResults.appendChild(item);
+      });
+    } catch (e) {
+      commonsResults.textContent = t('commonsError');
+    } finally {
+      commonsBtn.disabled = false;
+    }
+  };
+
   // Bild-Vorschau
   const thumb = document.createElement('img');
   thumb.className = 'tl-form-thumb';
   thumb.alt = '';
   c.appendChild(thumb);
+
+  // Bild-Attribution (Credit) unter der Vorschau
+  const attrEl = document.createElement('div');
+  attrEl.className = 'tl-credit';
+  attrEl.style.display = 'none';
+  c.appendChild(attrEl);
 
   const imgRow = document.createElement('div');
   imgRow.className = 'tl-form-row';
@@ -435,6 +735,50 @@ export function openPoiDialog(map, p, mode) {
       imgDelBtn.style.display = 'none';
       imgBtn.textContent = t('chooseImage');
     }
+    // Credit nur zeigen, wenn Bild UND Attribution vorhanden sind
+    if (staged.img && staged.imgAttribution) {
+      attrEl.textContent = staged.imgAttribution;
+      attrEl.style.display = 'block';
+    } else {
+      attrEl.textContent = '';
+      attrEl.style.display = 'none';
+    }
+  };
+
+  // Bild aus einer Datei übernehmen: im Server-Modus (Editor) hochladen → URL,
+  // sonst als verkleinerte Base64-DataURL (export-tauglich, Filter B). Eine
+  // selbst gewählte Datei hat keine Wikipedia-Attribution → Credit zurücksetzen
+  // (ein nachfolgender Wiki-Übernahme-Pfad setzt sie anschließend neu).
+  const setStagedImageFromFile = async file => {
+    if (typeof map.imageStore === 'function') {
+      staged.img = await map.imageStore(file, { lat: p.lat, lng: p.lng });
+    } else {
+      const q = IMG_QUALITIES[getSetting('imgQuality')] || IMG_QUALITIES.medium;
+      staged.img = await fileToDataURL(file, q.maxSide, q.quality);
+    }
+    staged.imgAttribution = '';
+    staged.imgAttributionUrl = '';
+    updateThumb();
+  };
+
+  // Externes Bild (Wikipedia/Panoramax) als POI-Bild übernehmen. Bei schon
+  // vorhandenem Bild erst nachfragen; dann Bild laden (CORS→Base64/Upload,
+  // Filter B) und die Attribution setzen (CC-BY(-SA)-Pflicht, auch im Export).
+  // getAttribution() liefert {text, url} (oder null) und wird erst NACH der
+  // Rückfrage aufgerufen — bei „Nein" entfällt ein evtl. Zusatz-Request.
+  const attachExternalImage = async (srcUrl, getAttribution, confirmMsg) => {
+    if (!srcUrl) return;
+    if (staged.img && !confirm(confirmMsg)) return;
+    try {
+      const resp = await fetch(srcUrl, { mode: 'cors' });
+      if (!resp.ok) return;
+      const blob = await resp.blob();
+      await setStagedImageFromFile(new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' }));
+      const attr = await getAttribution();
+      staged.imgAttribution = attr?.text || '';
+      staged.imgAttributionUrl = attr?.url || '';
+      updateThumb();
+    } catch (_) { /* Bild/Attribution optional */ }
   };
 
   // Schließen ohne Speichern: beim Anlegen den frischen POI entfernen,
@@ -455,7 +799,11 @@ export function openPoiDialog(map, p, mode) {
     p.name = nameInput.value.trim();
     p.link = linkInput.value.trim();
     p.linkText = linkTextInput.value.trim();
+    p.wikipedia = staged.wikipedia;
+    p.wikipediaText = staged.wikipediaText;
     p.img = staged.img;
+    p.imgAttribution = staged.imgAttribution;
+    p.imgAttributionUrl = staged.imgAttributionUrl;
     bindPoiPopup(map, p, map.state.pois.indexOf(p));
     renumberAndRoute(map);
     p.marker.openPopup();
@@ -468,15 +816,7 @@ export function openPoiDialog(map, p, mode) {
     pickImage(async file => {
       imgBtn.disabled = true;
       try {
-        // Server-Modus (Editor): Bild verkleinern + hochladen → URL.
-        // Sonst (statische App): Base64-DataURL wie gehabt.
-        if (typeof map.imageStore === 'function') {
-          staged.img = await map.imageStore(file, { lat: p.lat, lng: p.lng });
-        } else {
-          const q = IMG_QUALITIES[getSetting('imgQuality')] || IMG_QUALITIES.medium;
-          staged.img = await fileToDataURL(file, q.maxSide, q.quality);
-        }
-        updateThumb();
+        await setStagedImageFromFile(file);
       } catch (e) {
         alert(t('imageError', { msg: e?.message || e }));
       } finally {
@@ -488,6 +828,8 @@ export function openPoiDialog(map, p, mode) {
   imgDelBtn.onclick = ev => {
     ev.stopPropagation();
     staged.img = '';
+    staged.imgAttribution = '';
+    staged.imgAttributionUrl = '';
     updateThumb();
   };
 
@@ -561,6 +903,17 @@ export function setupUI(map) {
     updateProfileState();
   };
   map.onTrackChanged = updateTrackOption;
+
+  // Admin-Config (Server-Version): „Kein Routing" → die Option „Route"
+  // entfernen und einen evtl. aktiven Route-Modus auf Luftlinie umstellen.
+  if (window.TL_EDITOR?.integrations?.routing?.engine === 'none') {
+    const sel = $('lineModeSel');
+    sel?.querySelector('option[value="route"]')?.remove();
+    if (getSetting('lineMode') === 'route') {
+      setSetting('lineMode', 'straight');
+      if (sel) sel.value = 'straight';
+    }
+  }
 
   // onclick-Zuweisung ist idempotent → gefahrlos wiederholbar (bfcache/DDG)
   const bindToolbar = () => {

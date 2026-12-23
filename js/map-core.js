@@ -1,9 +1,11 @@
 // Grundkarte, Layer, Suche & Routing
 
-import { DEFAULT_VIEW, TILE_LAYERS, ROUTING_PROFILES } from './map-config.js';
+import { DEFAULT_VIEW, TILE_LAYERS } from './map-config.js';
 import { getSetting } from './map-settings.js';
 import { t } from './map-i18n.js';
 import { haversineKm } from './map-utils.js';
+import { route, routingEnabled } from './map-routing.js';
+import { buildGeocoder } from './map-geocoder.js';
 
 export function initMap() {
   // Zoom unten rechts — oben links sitzt der Seitenleisten-Knopf
@@ -15,6 +17,8 @@ export function initMap() {
 
   map.markersLayer = L.featureGroup().addTo(map);
   map.routeLayer = L.featureGroup().addTo(map);
+  map._routeReqId = 0; // Anfrage-Zähler: verwirft verspätete Routing-Antworten
+  map._segCache = new Map(); // Abschnitts-Cache (P2): Segment-Schlüssel → {coords, km}
 
   // Zentraler App-Zustand: POIs sind die Quelle der Wahrheit,
   // Marker nur deren Darstellung.
@@ -27,20 +31,48 @@ export function initMap() {
     activeBase: TILE_LAYERS.OSM
   };
 
-  L.control.layers(
-    TILE_LAYERS,
+  // Admin-Auswahl, welche Basis-Layer angeboten werden (Server-Version, Phase 0:
+  // window.TL_EDITOR.integrations.layers). Ohne Config (statische App) → alle.
+  // OSM bleibt immer dabei (Standardkarte).
+  const layerCfg = window.TL_EDITOR?.integrations?.layers;
+  const baseLayers = layerCfg
+    ? Object.fromEntries(Object.entries(TILE_LAYERS).filter(([k]) => k === 'OSM' || layerCfg[k] !== false))
+    : TILE_LAYERS;
+
+  // Referenz behalten, damit optionale Overlays (z. B. Panoramax-Straßenfotos)
+  // sich nachträglich per addOverlay einklinken können.
+  map.layerControl = L.control.layers(
+    baseLayers,
     { POIs: map.markersLayer, Route: map.routeLayer }
   ).addTo(map);
   map.on('baselayerchange', e => { map.state.activeBase = e.layer; });
 
-  // Suche
+  // Suche — Geocoder admin-wählbar (Nominatim/Photon/eigener Endpunkt, s.
+  // map-geocoder.js), ergänzt um Overpass-Kategorien (A2). Die Kategorie-
+  // Ergänzung ist ein optionaler Hook (`map._ovpAugment` / `_ovpPick`), den
+  // map-overpass-ui.js nur setzt, wenn der Admin Overpass freigeschaltet hat —
+  // ohne ihn verhält sich die Suche wie eine reine Adress-/Ortssuche. Ohne
+  // Config (statische App) gilt Nominatim (unverändert).
   if (L.Control.Geocoder) {
-    L.Control.geocoder({ defaultMarkGeocode: false, placeholder: t('searchPlaceholder') })
-      .on('markgeocode', e => map.fitBounds(e.geocode.bbox))
+    const geocoder = buildGeocoder(map, window.TL_EDITOR?.integrations?.geocoder);
+    L.Control.geocoder({ defaultMarkGeocode: false, placeholder: t('searchPlaceholder'), geocoder })
+      .on('markgeocode', e => {
+        const g = e.geocode;
+        // Kategorie-/Freitext-Treffer → Overpass-Suche im Ausschnitt (statt hinzoomen).
+        const props = g && g.properties;
+        if (props && (props.tlPreset || props.tlFreeText) && typeof map._ovpPick === 'function') {
+          map._ovpPick(props);
+          return;
+        }
+        // Flächentreffer → auf die Bounding-Box zoomen; Punkttreffer (z. B.
+        // Photon-POIs ohne extent) → fester Zoom statt Maximalzoom.
+        const bb = g && g.bbox;
+        if (bb && bb.isValid() && !bb.getSouthWest().equals(bb.getNorthEast())) map.fitBounds(bb);
+        else if (g && g.center) map.setView(g.center, 16);
+      })
       .addTo(map);
   }
 
-  createRoutingControl(map);
   setupLocateControl(map);
 
   return map;
@@ -178,53 +210,23 @@ function setupLocateControl(map) {
   ctrl.addTo(map);
 }
 
-// Routing-Control für das aktuell eingestellte Profil (neu) aufbauen;
-// zeichnet keine eigenen Marker, Panel bleibt versteckt
-function createRoutingControl(map) {
-  if (map.routingControl) {
-    map.removeControl(map.routingControl);
-  }
-
-  const serviceUrl = ROUTING_PROFILES[getSetting('profile')] || ROUTING_PROFILES.car;
-  map.routingControl = L.Routing.control({
-    waypoints: [],
-    fitSelectedRoutes: false,
-    show: false,
-    addWaypoints: false,
-    draggableWaypoints: false,
-    createMarker: () => null,
-    router: L.Routing.osrmv1({ serviceUrl })
-  }).addTo(map);
-  map.routingControl.getContainer().style.display = 'none';
-
-  map.routingControl.on('routesfound', e => {
-    // Verspätete Antworten ignorieren, wenn inzwischen umgeschaltet wurde
-    if (getSetting('lineMode') !== 'route') return;
-    map.routeLayer.clearLayers();
-    const route = e.routes[0];
-    map.routeLayer.addLayer(L.Routing.line(route));
-    map.state.routeCoords = route.coordinates.map(ll => [ll.lat, ll.lng]);
-    map.state.lastKm = route.summary.totalDistance / 1000;
-    renderRouteInfo(map);
-  });
-
-  map.routingControl.on('routingerror', () => {
-    if (getSetting('lineMode') !== 'route') return;
-    document.getElementById('routeinfo').textContent = t('routeError');
-  });
-}
-
-// Nach Profilwechsel aufrufen: Control neu aufbauen und Route neu rechnen
+// Nach Profilwechsel aufrufen: Route neu rechnen (der Adapter liest das
+// aktuelle Profil selbst; es gibt kein Routing-Control mehr).
 export function applyRoutingSettings(map) {
-  createRoutingControl(map);
   setRouteWaypoints(map);
 }
 
 export function renderRouteInfo(map) {
   const el = document.getElementById('routeinfo');
-  el.textContent = map.state.lastKm > 0
-    ? t('total', { km: map.state.lastKm.toFixed(1) })
-    : '';
+  if (map.state.lastKm > 0) {
+    el.textContent = t('total', { km: map.state.lastKm.toFixed(1) });
+    // Transparenz: wurde wegen Fehler/erschöpftem Kontingent auf Luftlinie
+    // ausgewichen, kurz dazusagen (map._routingDegraded wird in routeBySegments
+    // gesetzt).
+    if (map._routingDegraded) el.textContent += ' · ' + t('routeDegraded');
+  } else {
+    el.textContent = '';
+  }
 }
 
 // Abstand (in Metern), ab dem eine Station als "neben der Strecke"
@@ -254,6 +256,232 @@ export function trackAnchor(track, lat, lng) {
   return { on: distM <= TRACK_ON_M, i };
 }
 
+// P2 — Abschnitts-Routing: Jeder Abschnitt (POI i → i+1) wird EINZELN geroutet
+// und unter einem Schlüssel aus Engine/URL/Profil + beiden Koordinaten
+// zwischengespeichert. Verschiebt/ergänzt man eine Station, ändern sich nur die
+// angrenzenden Abschnitte — alle übrigen kommen unverändert aus dem Cache. Das
+// spart Anfragen und löst nebenbei das GraphHopper-5-Wegpunkte-Limit (jede
+// Anfrage hat nur 2 Wegpunkte). Fehlt/floppt ein Abschnitt, fällt er auf die
+// Luftlinie zurück (wird NICHT gecacht), damit die Route immer gezeichnet wird.
+function segKey(routing, profile, a, b) {
+  const eng = (routing && routing.engine) || '';
+  const url = (routing && routing.url) || '';
+  return `${eng}|${url}|${profile}|${a.lat},${a.lng}|${b.lat},${b.lng}`;
+}
+
+// P3 (Hybrid Region + Fallback) — ein Abschnitt nutzt die PRIMÄR-Engine nur,
+// wenn BEIDE Enden im Abdeckungsbereich liegen (z. B. eigener Regional-Server);
+// sonst die FALLBACK-Engine (routing.fallback). Ohne coverage/fallback bleibt
+// alles bei der Primär-Engine (unverändertes Verhalten).
+function inCoverage(cov, p) {
+  return !!cov && p.lat >= cov.south && p.lat <= cov.north && p.lng >= cov.west && p.lng <= cov.east;
+}
+function pickRouting(routing, a, b) {
+  const cov = routing && routing.coverage;
+  const fb = routing && routing.fallback;
+  if (cov && fb && (!inCoverage(cov, a) || !inCoverage(cov, b))) return fb;
+  return routing;
+}
+// Signatur der GESAMTEN Routing-Konfiguration (inkl. Abdeckung/Fallback) — für
+// die Persistenz-Gültigkeit: ändert sich etwas davon, ist gespeicherte
+// Geometrie ungültig und wird neu geroutet.
+function routingSig(routing, profile) {
+  const r = routing || {};
+  return JSON.stringify({
+    e: r.engine || '', u: r.url || '', p: !!r.proxy,
+    cov: r.coverage || null,
+    fb: r.fallback ? { e: r.fallback.engine || '', u: r.fallback.url || '', p: !!r.fallback.proxy } : null,
+    profile,
+  });
+}
+
+// Blockgröße (Effizienz): Mehrere zusammenhängende Abschnitte werden zu EINER
+// Mehrpunkt-Anfrage gebündelt → weniger Anfragen, weniger Rechenlast/Credits.
+// maxWaypoints = Admin-Wert (routing.maxWaypoints) oder ein konservativer Default
+// je Engine. GraphHopper-Free erlaubt nur 5 Wegpunkte; eigene Instanzen/OSRM/
+// Valhalla vertragen deutlich mehr. Rückgabe = max. Abschnitte (Legs) pro Anfrage.
+function engineMaxWaypoints(engine) {
+  switch (engine) {
+    case 'graphhopper': return 5;   // Free-Tarif-Limit (eigene Instanz → Admin kann überschreiben)
+    case 'valhalla':    return 20;
+    case 'osrm':        return 50;
+    default:            return 25;  // Standard FOSSGIS-OSRM-Demo (Anfragen schonen)
+  }
+}
+function batchMaxLegs(chunkRouting, globalRouting) {
+  const cfg = Number(globalRouting && globalRouting.maxWaypoints);
+  const maxWp = (Number.isFinite(cfg) && cfg >= 2)
+    ? cfg
+    : engineMaxWaypoints((chunkRouting && chunkRouting.engine) || '');
+  return Math.max(1, maxWp - 1);
+}
+
+// Eine gebündelte Mehrpunkt-Route wieder in Teilstücke je Stationspaar zerlegen,
+// damit der Abschnitts-Cache feingranular bleibt (Bearbeiten bleibt billig: nur
+// geänderte Abschnitte müssen neu geroutet werden). Engine-unabhängig: die
+// Gesamtgeometrie läuft durch/nahe jeden Wegpunkt → wir schneiden am jeweils
+// nächstgelegenen Stützpunkt (vorwärts, monoton). Liefert pois.length-1 Stücke.
+function splitByWaypoints(coords, waypoints) {
+  const legCount = waypoints.length - 1;
+  if (legCount <= 1 || coords.length < 2) return [coords];
+  const legs = [];
+  let startIdx = 0, searchFrom = 0;
+  for (let w = 1; w < waypoints.length - 1; w++) {
+    const wp = waypoints[w];
+    let bestIdx = searchFrom, bestD = Infinity;
+    for (let i = searchFrom; i < coords.length; i++) {
+      const dLat = coords[i][0] - wp.lat, dLng = coords[i][1] - wp.lng;
+      const d = dLat * dLat + dLng * dLng;
+      if (d < bestD) { bestD = d; bestIdx = i; }
+    }
+    legs.push(coords.slice(startIdx, bestIdx + 1));
+    startIdx = bestIdx;
+    searchFrom = bestIdx;
+  }
+  legs.push(coords.slice(startIdx));
+  return legs;
+}
+
+// Verhalten bei Fehler / erschöpftem Kontingent (routing.onError):
+//  'straight' (Standard) → betroffene Abschnitte als Luftlinie (transparent, kein
+//    fremder Dienst wird ungefragt belastet);
+//  'fallback' → den Block erst über die Fallback-Engine versuchen, dann Luftlinie.
+// Ergebnisse werden NICHT gecacht → nach Kontingent-Reset wird neu geroutet.
+// Rückgabe { degraded, segs:[{coords,km}] } — degraded=true nur bei Luftlinie.
+async function fillOnError(routing, profile, failedRouting, wps, legs) {
+  const onError = (routing && routing.onError) || 'straight';
+  const fb = routing && routing.fallback;
+  // Nur ausweichen, wenn so konfiguriert, ein Fallback existiert und die
+  // gescheiterte Engine NICHT schon der Fallback war (sonst Endlosschleife).
+  if (onError === 'fallback' && fb && failedRouting !== fb) {
+    try {
+      const { coords } = await route(fb, profile, wps);
+      const parts = splitByWaypoints(coords, wps);
+      return { degraded: false, segs: legs.map((l, k) => {
+        const lc = (parts[k] && parts[k].length >= 2)
+          ? parts[k] : [[l.a.lat, l.a.lng], [l.b.lat, l.b.lng]];
+        return { coords: lc, km: haversineKm(lc) };
+      }) };
+    } catch (e) { /* Fallback auch nicht erreichbar → Luftlinie */ }
+  }
+  return { degraded: true, segs: legs.map(l => {
+    const coords = [[l.a.lat, l.a.lng], [l.b.lat, l.b.lng]];
+    return { coords, km: haversineKm(coords) };
+  }) };
+}
+
+async function routeBySegments(map, routing, profile, pois) {
+  const cache = map._segCache;
+  const n = pois.length;
+  const segs = new Array(n - 1);
+  const jobs = [];
+  let degraded = false;
+
+  let i = 0;
+  while (i < n - 1) {
+    const a0 = { lat: pois[i].lat, lng: pois[i].lng };
+    const b0 = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
+    const segRouting = pickRouting(routing, a0, b0); // P3: Primär- oder Fallback-Engine
+    const key0 = segKey(segRouting, profile, a0, b0);
+    if (cache.has(key0)) { segs[i] = cache.get(key0); i++; continue; }
+
+    // Lauf aus zusammenhängenden, NICHT gecachten Abschnitten DERSELBEN Engine
+    // bis zur Blockgröße zu EINER Anfrage bündeln. (pickRouting liefert eine
+    // stabile Referenz → Referenzvergleich trennt Primär- von Fallback-Engine
+    // an der Abdeckungsgrenze.)
+    const maxLegs = batchMaxLegs(segRouting, routing);
+    const chunkStart = i;
+    const wps = [a0];
+    const legs = []; // [{a, b, key}]
+    let j = i;
+    while (j < n - 1 && legs.length < maxLegs) {
+      const pa = { lat: pois[j].lat, lng: pois[j].lng };
+      const pb = { lat: pois[j + 1].lat, lng: pois[j + 1].lng };
+      if (pickRouting(routing, pa, pb) !== segRouting) break; // andere Engine → neuer Block
+      const k = segKey(segRouting, profile, pa, pb);
+      if (cache.has(k)) break;                                // ab hier wieder gecacht → Block endet
+      wps.push(pb);
+      legs.push({ a: pa, b: pb, key: k });
+      j++;
+    }
+    const idxBase = chunkStart;
+    jobs.push(
+      route(segRouting, profile, wps)
+        .then(({ coords }) => {
+          const parts = splitByWaypoints(coords, wps);
+          for (let k = 0; k < legs.length; k++) {
+            const lc = (parts[k] && parts[k].length >= 2)
+              ? parts[k] : [[legs[k].a.lat, legs[k].a.lng], [legs[k].b.lat, legs[k].b.lng]];
+            const s = { coords: lc, km: haversineKm(lc) };
+            cache.set(legs[k].key, s);   // je Abschnitt cachen → feingranular
+            segs[idxBase + k] = s;
+          }
+        })
+        .catch(async () => {
+          const r = await fillOnError(routing, profile, segRouting, wps, legs);
+          for (let k = 0; k < legs.length; k++) segs[idxBase + k] = r.segs[k];
+          if (r.degraded) degraded = true;
+        })
+    );
+    i = j;
+  }
+
+  await Promise.all(jobs);
+  map._routingDegraded = degraded;
+
+  // Abschnitte zur Gesamtlinie fügen (Nahtpunkt nicht doppeln), km summieren.
+  const coords = [];
+  let km = 0;
+  for (const s of segs) {
+    if (!s) continue;
+    km += s.km;
+    for (let j = (coords.length ? 1 : 0); j < s.coords.length; j++) coords.push(s.coords[j]);
+  }
+  return { coords, km };
+}
+
+// P2 (Persistenz) — die Abschnitts-Geometrie der AKTUELLEN Route serialisieren,
+// damit der Editor sie in der Präsentation mitspeichert. Beim Öffnen wird der
+// Cache daraus vorbefüllt → unveränderte Abschnitte müssen nicht neu geroutet
+// werden. Mitgespeichert wird die „Signatur" (Engine/URL/Profil), unter der die
+// Geometrie entstand; stimmt sie beim Laden nicht mehr, wird neu geroutet.
+// Nur im 'route'-Modus sinnvoll; Luftlinien-Fallbacks sind nicht im Cache und
+// werden daher auch nicht persistiert.
+export function serializeRouteSegments(map) {
+  const routing = window.TL_EDITOR?.integrations?.routing;
+  const profile = getSetting('profile');
+  const pois = map.state.pois;
+  const segments = [];
+  if (getSetting('lineMode') === 'route') {
+    for (let i = 0; i < pois.length - 1; i++) {
+      const a = { lat: pois[i].lat, lng: pois[i].lng };
+      const b = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
+      const s = map._segCache.get(segKey(pickRouting(routing, a, b), profile, a, b));
+      if (s) segments.push({ a: [a.lat, a.lng], b: [b.lat, b.lng], coords: s.coords, km: s.km });
+    }
+  }
+  return { sig: routingSig(routing, profile), segments };
+}
+
+// Gegenstück: gespeicherte Abschnitte in den Sitzungs-Cache übernehmen. Nur,
+// wenn Engine/URL/Profil heute noch dieselben sind (sonst wäre die Geometrie
+// nicht mehr gültig → neu routen). Vor renumberAndRoute aufrufen.
+export function hydrateRouteSegments(map, saved) {
+  if (!saved || !saved.sig || !Array.isArray(saved.segments)) return;
+  const routing = window.TL_EDITOR?.integrations?.routing;
+  const profile = getSetting('profile');
+  // Gesamte Routing-Signatur (inkl. Abdeckung/Fallback) muss passen — sonst neu
+  // routen. (Alte Präsentationen haben ein sig-Objekt statt -String → passt
+  // nicht → re-route, unkritisch.)
+  if (saved.sig !== routingSig(routing, profile)) return;
+  for (const s of saved.segments) {
+    if (!Array.isArray(s.a) || !Array.isArray(s.b) || !Array.isArray(s.coords)) continue;
+    const a = { lat: s.a[0], lng: s.a[1] };
+    const b = { lat: s.b[0], lng: s.b[1] };
+    map._segCache.set(segKey(pickRouting(routing, a, b), profile, a, b), { coords: s.coords, km: s.km });
+  }
+}
+
 // Verbindung gemäß Einstellung neu aufbauen:
 // 'route' → OSRM, 'straight' → Luftlinie, 'track' → aufgezeichnete
 // Strecke, 'none' → nichts
@@ -262,9 +490,9 @@ export function setRouteWaypoints(map) {
   const mode = getSetting('lineMode');
 
   map.routeLayer.clearLayers();
+  map._routingDegraded = false; // nur direkt nach einer entarteten Route true
 
   if (pois.length < 2 || mode === 'none') {
-    map.routingControl.setWaypoints([]);
     map.state.routeCoords = [];
     map.state.lastKm = 0;
     renderRouteInfo(map);
@@ -276,7 +504,6 @@ export function setRouteWaypoints(map) {
   // echte Track-Teil gezeichnet; ist eine Station daneben gezogen, wird
   // dieser Abschnitt zur geraden Linie (die Track-Punkte dort entfallen).
   if (mode === 'track') {
-    map.routingControl.setWaypoints([]);
     const track = map.state.track;
     if (!track || track.length < 2) {
       map.state.routeCoords = [];
@@ -312,7 +539,6 @@ export function setRouteWaypoints(map) {
   }
 
   if (mode === 'straight') {
-    map.routingControl.setWaypoints([]);
     const coords = pois.map(p => [p.lat, p.lng]);
     L.polyline(coords, { weight: 4, color: '#d33' }).addTo(map.routeLayer);
     map.state.routeCoords = coords;
@@ -321,7 +547,27 @@ export function setRouteWaypoints(map) {
     return;
   }
 
-  map.routingControl.setWaypoints(pois.map(p => L.latLng(p.lat, p.lng)));
+  // 'route' → echte Straßenroute über den Router-Adapter (asynchron). Die
+  // Geometrie wird selbst gezeichnet (kein LRM mehr). Verspätete Antworten
+  // werden per Anfrage-Zähler verworfen, falls inzwischen umgeschaltet wurde.
+  // Engine/URL kommt aus der Admin-Config (Server-Version); ohne Config gilt
+  // der FOSSGIS-OSRM-Standard.
+  const routing = window.TL_EDITOR?.integrations?.routing;
+  const my = ++map._routeReqId;
+  routeBySegments(map, routing, getSetting('profile'), pois).then(({ coords, km }) => {
+    if (my !== map._routeReqId || getSetting('lineMode') !== 'route') return;
+    map.routeLayer.clearLayers();
+    if (coords.length > 1) L.polyline(coords, { weight: 4, color: '#d33' }).addTo(map.routeLayer);
+    map.state.routeCoords = coords;
+    map.state.lastKm = km;
+    renderRouteInfo(map);
+  }).catch(() => {
+    // Sollte praktisch nicht eintreten (jeder Abschnitt fängt Fehler selbst ab
+    // und fällt auf die Luftlinie zurück) — als Sicherheitsnetz dennoch die
+    // bekannte flaky-OSRM-Meldung.
+    if (my !== map._routeReqId || getSetting('lineMode') !== 'route') return;
+    document.getElementById('routeinfo').textContent = t('routeError');
+  });
 }
 
 // Karte an alle Marker anpassen

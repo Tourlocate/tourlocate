@@ -153,6 +153,54 @@ body.dragging-photos #dropOverlay{ display:flex; }
 }
 .tl-danger{ border-color:#c33; color:#c33; }
 
+/* Wikipedia-„Artikel in der Nähe": Ergebnisliste im POI-Dialog (4a) */
+.tl-wiki-results{
+  display:flex; flex-direction:column; gap:3px;
+  max-height:160px; overflow-y:auto;
+  padding:4px; border:1px solid #e6e6e6; border-radius:6px; background:#fafafa;
+}
+.tl-wiki-item{
+  display:flex; gap:8px; align-items:flex-start; text-align:left;
+  padding:4px 6px; border:1px solid #bbb; border-radius:4px;
+  background:#fff; font:inherit; cursor:pointer;
+}
+.tl-wiki-item:hover{ background:#eef4ff; border-color:#88aaff; }
+.tl-wiki-thumb{
+  width:48px; height:48px; flex:0 0 auto; object-fit:cover;
+  border-radius:4px; background:#f0f0f0;
+}
+.tl-wiki-text{ min-width:0; display:flex; flex-direction:column; gap:2px; }
+.tl-wiki-title{ font-weight:600; }
+.tl-wiki-extract{
+  color:#555; font-size:11px; line-height:1.35;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+/* Angehängter Wikipedia-Artikel (Dialog) + Entfernen-Knopf */
+.tl-wiki-attached{
+  display:none; align-items:center; justify-content:space-between; gap:8px;
+  padding:4px 6px; border:1px solid #e6e6e6; border-radius:6px; background:#fafafa;
+}
+.tl-wiki-clear{ flex:0 0 auto; padding:2px 8px; line-height:1; }
+/* Bild-Attribution (Credit) in Popup/Dialog */
+.tl-credit{ font-size:10px; color:#777; max-width:220px; }
+.tl-credit a{ color:#777; }
+
+/* 4b — Panoramax-Straßenfoto-Overlay: Kamera-Marker, Hinweis, Popup */
+.tl-cam, .tl-cam-mapillary{
+  display:grid; place-items:center; width:22px; height:22px;
+  border-radius:50%; border:2px solid #fff;
+  box-shadow:0 0 3px rgba(0,0,0,.4); cursor:pointer;
+}
+.tl-cam{ background:#0a8f6e; }            /* Panoramax: teal */
+.tl-cam-mapillary{ background:#1f6feb; }  /* Mapillary: blau (zur Unterscheidung) */
+.tl-cam-hint{
+  background:rgba(255,255,255,.92); border:1px solid #ccc; border-radius:6px;
+  padding:4px 8px; font:12px/1.3 system-ui,sans-serif; color:#444;
+  box-shadow:0 1px 4px rgba(0,0,0,.2);
+}
+.tl-cam-pop{ display:flex; flex-direction:column; gap:5px; font:12px/1.3 system-ui,sans-serif; }
+.tl-cam-thumb{ width:200px; max-width:60vw; height:auto; border-radius:6px; display:block; }
+
 /* Hilfe-Overlay */
 .tl-help-overlay{
   position:fixed; inset:0; z-index:10001; background:rgba(0,0,0,.5);
@@ -171,3 +219,157 @@ body.dragging-photos #dropOverlay{ display:flex; }
   position:absolute; top:8px; right:8px; width:32px; height:32px;
   border:0; background:none; font-size:22px; line-height:1; cursor:pointer; color:#666;
 }
+
+/* 4c — „Orte in der Nähe" (Overpass): Karten-Control-Panel + Dialog-Aktion.
+   Teilt sich .tl-ovp-* mit beiden Einstiegen (Control + POI-Dialog). */
+.tl-ovp-ctl .tl-ovp-toggle{ font-size:16px; text-align:center; }
+.tl-ovp-panel{
+  /* Control sitzt rechts oben → Panel nach links aufklappen, damit es nicht
+     rechts aus dem Bild läuft (v. a. Handy). max-width hält es im Viewport. */
+  position:absolute; top:0; right:38px; width:230px; max-width:78vw;
+  background:#fff; border:1px solid #bbb; border-radius:8px;
+  box-shadow:0 2px 10px rgba(0,0,0,.25); padding:8px; z-index:1000;
+}
+.tl-ovp-picker{ display:flex; flex-direction:column; gap:6px; }
+.tl-ovp-chips{ display:flex; flex-wrap:wrap; gap:4px; max-height:168px; overflow-y:auto; }
+.tl-ovp-chip{
+  padding:3px 8px; border:1px solid #cbd2d9; border-radius:999px;
+  background:#f7f9fb; font:12px/1.2 inherit; cursor:pointer; color:#333;
+}
+.tl-ovp-chip:hover{ border-color:#88aaff; }
+.tl-ovp-chip.active{ background:#2b6cb0; border-color:#2b6cb0; color:#fff; }
+.tl-ovp-free{
+  padding:5px 7px; border:1px solid #cbd2d9; border-radius:6px;
+  font:12px/1.3 ui-monospace,monospace; width:100%; box-sizing:border-box;
+}
+.tl-ovp-search{
+  margin-top:6px; padding:5px 10px; border:1px solid #2b6cb0; border-radius:6px;
+  background:#2b6cb0; color:#fff; font:inherit; font-weight:600; cursor:pointer;
+}
+.tl-ovp-search:disabled{ opacity:.6; cursor:default; }
+.tl-ovp-results{
+  margin-top:6px; display:flex; flex-direction:column; gap:3px;
+  max-height:200px; overflow-y:auto; font:13px/1.3 inherit;
+}
+.tl-ovp-count{ font-size:11px; color:#667; margin-bottom:2px; }
+.tl-ovp-item{
+  display:flex; gap:8px; align-items:center; justify-content:space-between;
+  padding:4px 6px; border:1px solid #bbb; border-radius:4px; background:#fff;
+  cursor:pointer; /* Zeile anklicken → zum Marker springen (2b) */
+}
+.tl-ovp-item-text{ min-width:0; }
+.tl-ovp-item-title{ font-weight:600; overflow:hidden; text-overflow:ellipsis; }
+.tl-ovp-item-sub{ font-size:11px; color:#2b6cb0; }
+.tl-ovp-add{
+  flex:0 0 auto; padding:3px 9px; border:1px solid #2b6cb0; border-radius:5px;
+  background:#fff; color:#2b6cb0; font:inherit; cursor:pointer;
+}
+.tl-ovp-add:disabled{ border-color:#48a868; color:#48a868; cursor:default; }
+/* 2b — Listeneintrag hervorgehoben (Marker-Popup offen) bzw. schon übernommen */
+.tl-ovp-item.tl-ovp-hl{ border-color:#2b6cb0; box-shadow:0 0 0 2px rgba(43,108,176,.25); }
+.tl-ovp-item.tl-ovp-picked{ opacity:.6; }
+/* 2b — Vorschau-Marker (Kategorie-Emoji auf hellem Kreis), klar von den
+   nummerierten Tour-Stationen unterscheidbar */
+.tl-ovp-pinwrap{ background:none; border:0; }
+.tl-ovp-pin{
+  width:26px; height:26px; display:flex; align-items:center; justify-content:center;
+  font-size:15px; line-height:1; background:#fff; border:2px solid #2b6cb0;
+  border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,.4);
+}
+.tl-ovp-pop-title{ font-weight:700; }
+.tl-ovp-pop-dist{ color:#667; font-size:12px; margin-bottom:4px; }
+.tl-ovp-pop-btns{ display:flex; gap:6px; margin-top:4px; flex-wrap:wrap; }
+.tl-ovp-pop-add{
+  padding:4px 10px; border:1px solid #2b6cb0; border-radius:6px;
+  background:#2b6cb0; color:#fff; font:inherit; font-weight:600; cursor:pointer;
+}
+.tl-ovp-pop-more{
+  padding:4px 10px; border:1px solid #2b6cb0; border-radius:6px;
+  background:#fff; color:#2b6cb0; font:inherit; font-weight:600; cursor:pointer;
+}
+
+/* A2 — schwebendes Ergebnis-Panel der Kategorie-Suche aus dem Suchfeld */
+.tl-ovp-floating{
+  position:fixed; top:60px; right:12px; left:auto; width:260px; max-width:90vw;
+  z-index:1500; max-height:70vh; overflow-y:auto;
+}
+.tl-ovp-head{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin-bottom:6px; font-size:14px;
+}
+.tl-ovp-close{
+  flex:0 0 auto; width:26px; height:26px; padding:0; line-height:1;
+  font-size:18px; border:1px solid #cbd2d9; border-radius:6px; background:#fff; cursor:pointer;
+}
+@media (max-width:560px){ .tl-ovp-floating{ right:8px; left:8px; width:auto; } }
+
+/* 360°-Straßenfoto als Thumbnail: nur den (am wenigsten verzerrten) Mittel-
+   streifen des Equirektangular-Bildes zeigen → wirkt wie ein Normalfoto.
+   Vollbild im jeweiligen Viewer (Klick). */
+.tl-cam-panowrap{
+  position:relative; width:200px; max-width:60vw; height:130px;
+  overflow:hidden; border-radius:6px; background:#000; display:block;
+}
+.tl-cam-panowrap .tl-cam-pano{
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:auto; height:220%; max-width:none; border-radius:0;
+}
+
+/* Paket C — „OSM interaktiv": Erkunden-Popup eines angeklickten OSM-Objekts */
+.tl-osmi-pop{ display:flex; flex-direction:column; gap:5px; font:12px/1.35 system-ui,sans-serif; min-width:160px; max-width:240px; overflow-wrap:anywhere; }
+.tl-osmi-title{ font-weight:700; font-size:13px; overflow-wrap:anywhere; }
+.tl-osmi-class{ color:#777; font-size:11px; text-transform:capitalize; }
+.tl-osmi-details{ color:#333; overflow-wrap:anywhere; }
+/* lange URLs/Tag-Listen umbrechen statt über den Dialog hinauslaufen zu lassen */
+.tl-osmi-details a{ color:#2b6cb0; overflow-wrap:anywhere; word-break:break-word; }
+.tl-osmi-actions{ display:flex; gap:6px; margin-top:2px; flex-wrap:wrap; }
+.tl-osmi-add{
+  padding:4px 10px;
+  border:1px solid #2b6cb0; border-radius:6px; background:#2b6cb0; color:#fff;
+  font:inherit; font-weight:600; cursor:pointer;
+}
+.tl-osmi-more{
+  padding:4px 10px; border:1px solid #2b6cb0; border-radius:6px;
+  background:#fff; color:#2b6cb0; font:inherit; font-weight:600; cursor:pointer;
+}
+
+/* Stufe 1 — Detail-Panel (Desktop: Seitenpanel rechts; mobil: Bottom-Sheet) */
+.tl-detail{
+  position:fixed; z-index:1600; background:#fff; color:#1a2330;
+  font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;
+  box-shadow:0 2px 16px rgba(0,0,0,.28); overflow-y:auto; overscroll-behavior:contain;
+  top:64px; right:12px; width:330px; max-width:calc(100vw - 24px);
+  max-height:calc(100vh - 96px); border:1px solid #e3e8ef; border-radius:10px;
+  padding:12px 14px;
+}
+.tl-detail-head{ display:flex; align-items:flex-start; gap:8px; }
+.tl-detail-title{ font-weight:700; font-size:16px; flex:1; overflow-wrap:anywhere; }
+.tl-detail-close{
+  flex:0 0 auto; width:26px; height:26px; border:0; background:none;
+  font-size:20px; line-height:1; color:#667; cursor:pointer;
+}
+.tl-detail-cat{ color:#777; font-size:12px; text-transform:capitalize; margin-top:-2px; }
+.tl-detail-media{ margin:10px 0; }
+.tl-detail-img{ display:block; width:100%; max-height:220px; object-fit:cover; border-radius:8px; }
+.tl-detail-credit{ font-size:11px; color:#8a8f98; margin-top:3px; }
+.tl-detail-extract{ margin:8px 0 0; color:#333; }
+.tl-detail-wplink{ color:#2b6cb0; white-space:nowrap; }
+.tl-detail-tags{ list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.tl-detail-tags li{ display:flex; gap:8px; align-items:baseline; overflow-wrap:anywhere; }
+.tl-detail-ic{ flex:0 0 auto; width:1.2em; text-align:center; }
+.tl-detail-tags a{ color:#2b6cb0; word-break:break-word; }
+.tl-detail-foot{ display:flex; align-items:center; gap:12px; margin-top:14px; }
+.tl-detail-add{
+  padding:7px 14px; border:1px solid #2b6cb0; border-radius:7px; background:#2b6cb0;
+  color:#fff; font:inherit; font-weight:600; cursor:pointer;
+}
+.tl-detail-osm{ color:#8a8f98; font-size:12px; text-decoration:none; margin-left:auto; }
+@media (max-width:560px){
+  .tl-detail{
+    top:auto; left:0; right:0; bottom:0; width:100%; max-width:100%;
+    max-height:72vh; border-radius:14px 14px 0 0; border-left:0; border-right:0; border-bottom:0;
+  }
+}
+
+/* Straßenfoto-Thumbnail als Lightbox-Auslöser (sieht aus wie ein Bild) */
+.tl-cam-thumbbtn{ display:block; padding:0; border:0; background:none; cursor:zoom-in; line-height:0; }

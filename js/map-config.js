@@ -8,20 +8,14 @@ export const DEFAULT_VIEW = {
 
 // crossOrigin ist Voraussetzung dafür, dass Kacheln beim HTML-Export
 // in ein Canvas gezeichnet werden dürfen (sonst "tainted canvas").
-// Nur frei lizenzierte Layer: OSM-Standard (ODbL/CC-BY-SA), CyclOSM
-// (CC-BY-SA), OpenTopoMap (CC-BY-SA) und Sentinel-2 cloudless von EOX
-// (CC BY-NC-SA 4.0 — frei für nicht-kommerzielle Nutzung). Der frühere
-// Esri-World-Imagery-Layer war proprietär und wurde entfernt.
+// Nur frei lizenzierte Layer: OSM-Standard (ODbL/CC-BY-SA), OpenTopoMap
+// (CC-BY-SA) und Sentinel-2 cloudless von EOX (CC BY-NC-SA 4.0 — frei für
+// nicht-kommerzielle Nutzung). Der frühere Esri-World-Imagery-Layer war
+// proprietär und wurde entfernt.
 export const TILE_LAYERS = {
   OSM: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '© OpenStreetMap-Mitwirkende',
-    crossOrigin: 'anonymous'
-  }),
-
-  CyclOSM: L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '© CyclOSM, © OpenStreetMap-Mitwirkende',
     crossOrigin: 'anonymous'
   }),
 
