@@ -209,7 +209,16 @@ export function setupOverpassControl(map, cfg) {
       return wrap;
     },
   });
-  map.addControl(new Control());
+  const ctrl = new Control();
+  map.addControl(ctrl);
+  // 📍-Control ÜBER das Suchfeld (Geocoder) einsortieren. So kann das schwebende
+  // Ergebnis-Panel direkt UNTER dem Suchfeld aufgehen (s. openOvpFloatingPanel),
+  // ohne dass sein ×-Knopf auf der Layer-Control landet (die sonst beim Schließen
+  // per Hover aufklappte).
+  const corner = map.getContainer().querySelector('.leaflet-top.leaflet-right');
+  const geoEl = corner && corner.querySelector('.leaflet-control-geocoder');
+  const pinEl = ctrl.getContainer();
+  if (corner && geoEl && pinEl && pinEl.parentNode === corner) corner.insertBefore(pinEl, geoEl);
 
   // A2 — Erkennung im Such(Geocoder)-Feld: Hooks setzen, die map-core beim Tippen
   // abfragt. Tippt man „Defibrillator", bietet das Suchfeld die Kategorie an;
@@ -254,6 +263,11 @@ function openOvpFloatingPanel(map, titleText) {
   }
   panel.textContent = '';
   panel.style.display = 'block';
+  // Direkt UNTER dem Suchfeld verankern (das 📍-Control sitzt jetzt darüber) →
+  // der ×-Knopf liegt dann unter allen Controls auf der Karte, nicht auf der
+  // Layer-Control. Ohne Geocoder bleibt der CSS-Standard (top:60).
+  const geo = map.getContainer().querySelector('.leaflet-control-geocoder');
+  if (geo) panel.style.top = Math.round(geo.getBoundingClientRect().bottom + 6) + 'px';
   const head = document.createElement('div');
   head.className = 'tl-ovp-head';
   const title = document.createElement('strong');
