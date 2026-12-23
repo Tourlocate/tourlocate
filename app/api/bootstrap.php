@@ -575,8 +575,10 @@ function tl_integrations(): array
         // Default die öffentliche Instanz (oft überlastet → eigener empfohlen).
         'overpass' => [
             'enabled' => tl_integration_bool('integ_overpass', false),
-            // Leer gespeichert → auf die öffentliche Instanz zurückfallen.
-            'url'     => (tl_setting('integ_overpass_url', '') ?: 'https://overpass-api.de/api/interpreter'),
+            // Leer lassen = kein fester Endpunkt → der Client nutzt direkt die
+            // eingebaute EU-Failover-Liste (schnelle Instanz zuerst). Nur ein
+            // ausdrücklich gesetzter Admin-Endpunkt kommt davor.
+            'url'     => tl_setting('integ_overpass_url', ''),
             // Max. Treffer pro Suche (Overpass-Ausgabegrenze). Höher findet mehr
             // (Marker werden geclustert); leer/0 = Default 500.
             'limit'   => (static function () {
