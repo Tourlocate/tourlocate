@@ -48,17 +48,63 @@ function queryBbox(filter, s, w, n, e, limit) {
   return `[out:json][timeout:25];(nwr(${s},${w},${n},${e})${filter};);out center tags ${limit};`;
 }
 
-// POST an den (admin-konfigurierten) Overpass-Endpunkt. Overpass erwartet die
-// Query als `data`-Formfeld; POST umgeht URL-Längenlimits.
-async function runOverpass(url, query) {
+// Öffentliche Overpass-Instanzen als Netz UNTER dem admin-konfigurierten Endpunkt.
+// Bewusst nur EU, key-los, weltweite Daten, CORS-fähig (vgl. osmapp, das ebenso
+// über mehrere Instanzen ausweicht — der russische maps.vk.com bleibt bewusst
+// draußen). Reihenfolge: zuerst der Admin-Endpunkt (z. B. eine eigene Instanz),
+// dann diese hier.
+const OVERPASS_FALLBACKS = [
+  'https://overpass-api.de/api/interpreter',      // FOSSGIS, Deutschland/EU (Referenz)
+  'https://overpass.private.coffee/api/interpreter', // Private.coffee, EU, key-los, ohne Rate-Limit
+];
+
+// Geordnete, deduplizierte Endpunktliste (Admin-Endpunkt zuerst).
+function overpassEndpoints(primary) {
+  const list = [];
+  const add = (u) => { const v = (u || '').trim(); if (v && !list.includes(v)) list.push(v); };
+  add(primary);
+  OVERPASS_FALLBACKS.forEach(add);
+  return list;
+}
+
+// Ein Fehler, bei dem es sich lohnt, die nächste Instanz zu probieren: Überlastung
+// (429) oder Serverfehler (5xx), Netzwerk- oder Parse-Fehler (HTML-Fehlerseite
+// statt JSON). Echte Query-Fehler (4xx außer 429) wiederholen wir NICHT.
+function overpassRetryable(err) {
+  const s = err && err.status;
+  if (s === 429 || (s >= 500 && s <= 599)) return true;
+  if (s >= 400 && s < 500) return false;
+  return true; // Netzwerk/Parse → nächste Instanz
+}
+
+async function postOverpass(url, query) {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: 'data=' + encodeURIComponent(query),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
+  if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.status = res.status; throw e; }
+  const data = await res.json(); // wirft bei HTML-Fehlerseite → als retrybar behandelt
   return Array.isArray(data.elements) ? data.elements : [];
+}
+
+// POST an Overpass mit Failover: Admin-Endpunkt → öffentliche EU-Instanzen. Bei
+// Überlastung/Fehler automatisch die nächste Instanz, damit „nicht erreichbar"
+// praktisch verschwindet (wie bei osmapp). Query als `data`-Formfeld (POST umgeht
+// URL-Längenlimits).
+async function runOverpass(url, query) {
+  const endpoints = overpassEndpoints(url);
+  let lastErr;
+  for (let i = 0; i < endpoints.length; i++) {
+    try {
+      return await postOverpass(endpoints[i], query);
+    } catch (e) {
+      lastErr = e;
+      if (i < endpoints.length - 1 && overpassRetryable(e)) continue; // nächste Instanz
+      throw e;
+    }
+  }
+  throw lastErr;
 }
 
 // Overpass-Elemente → einheitliche Treffer. Ways/Relationen haben keine eigene

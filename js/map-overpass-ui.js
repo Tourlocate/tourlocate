@@ -190,7 +190,7 @@ export function setupOverpassControl(map, cfg) {
   // beim Tippen abfragt. Tippt man „Defibrillator", bietet das Suchfeld die
   // Kategorie an (neben Adressen); Auswahl sucht sie im Kartenausschnitt.
   map._ovpAugment = (query) => matchPresets(query, getLang()).map(p => ({
-    name: `${p.icon} ${presetLabel(p)} — ${t('ovpInView')}`,
+    name: `${p.icon} ${presetLabel(p)} · ${t('ovpCategory')}`,
     center: map.getCenter(),   // Platzhalter; markgeocode nutzt properties.tlPreset
     bbox: map.getBounds(),
     properties: { tlPreset: p },
