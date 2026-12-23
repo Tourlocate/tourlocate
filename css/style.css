@@ -251,6 +251,7 @@ body.dragging-photos #dropOverlay{ display:flex; }
   margin-top:6px; display:flex; flex-direction:column; gap:3px;
   max-height:200px; overflow-y:auto; font:13px/1.3 inherit;
 }
+.tl-ovp-count{ font-size:11px; color:#667; margin-bottom:2px; }
 .tl-ovp-item{
   display:flex; gap:8px; align-items:center; justify-content:space-between;
   padding:4px 6px; border:1px solid #bbb; border-radius:4px; background:#fff;

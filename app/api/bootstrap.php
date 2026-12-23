@@ -577,6 +577,12 @@ function tl_integrations(): array
             'enabled' => tl_integration_bool('integ_overpass', false),
             // Leer gespeichert → auf die öffentliche Instanz zurückfallen.
             'url'     => (tl_setting('integ_overpass_url', '') ?: 'https://overpass-api.de/api/interpreter'),
+            // Max. Treffer pro Suche (Overpass-Ausgabegrenze). Höher findet mehr
+            // (Marker werden geclustert); leer/0 = Default 500.
+            'limit'   => (static function () {
+                $n = (int) tl_setting('overpass_limit', '0');
+                return ($n >= 1) ? $n : 500;
+            })(),
         ],
         // Mapillary-Overlay (token-pflichtig, opt-in, nur live)
         'mapillary' => [

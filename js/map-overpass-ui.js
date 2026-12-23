@@ -39,10 +39,34 @@ function humanizeFreeValue(freeVal) {
 }
 
 // ---- Vorschau-Ebene (2b): Treffer als anklickbare Marker auf der Karte --------
-// Eigene LayerGroup, klar getrennt von den nummerierten Tour-Stationen. Zeigt,
-// WO die Overpass-Treffer liegen, damit man gezielt welche auswählen kann.
+// Eigene Ebene, klar getrennt von den nummerierten Tour-Stationen. Zeigt, WO die
+// Overpass-Treffer liegen. Bei vielen Treffern werden die Marker GECLUSTERT
+// (Leaflet.markercluster), damit die Karte schnell und übersichtlich bleibt —
+// die Lib wird dafür nur bei Overpass-Nutzung LAZY nachgeladen (nicht in der
+// pinned index.html-Liste).
+const MC_JS = 'https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js';
+const MC_CSS = 'https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css';
+const MC_CSS_DEFAULT = 'https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css';
+let clusterLibPromise = null;
+function ensureClusterLib() {
+  if (window.L && L.markerClusterGroup) return Promise.resolve();
+  if (clusterLibPromise) return clusterLibPromise;
+  [MC_CSS, MC_CSS_DEFAULT].forEach(href => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l);
+  });
+  clusterLibPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script'); s.src = MC_JS;
+    s.onload = resolve; s.onerror = () => reject(new Error('markercluster load'));
+    document.head.appendChild(s);
+  });
+  return clusterLibPromise;
+}
 function ensurePreviewLayer(map) {
-  if (!map._ovpPreview) map._ovpPreview = L.layerGroup().addTo(map);
+  if (map._ovpPreview) return map._ovpPreview;
+  // Clustern, wenn die Lib da ist; sonst (Nachladen fehlgeschlagen) einfache Ebene.
+  map._ovpPreview = (window.L && L.markerClusterGroup)
+    ? L.markerClusterGroup({ showCoverageOnHover: false, chunkedLoading: true, maxClusterRadius: 50 }).addTo(map)
+    : L.layerGroup().addTo(map);
   return map._ovpPreview;
 }
 function clearPreview(map) { if (map._ovpPreview) map._ovpPreview.clearLayers(); }
@@ -170,8 +194,8 @@ export function setupOverpassControl(map, cfg) {
         searchBtn.disabled = true;
         results.textContent = t('ovpSearching');
         try {
-          const hits = await fetchInBounds(cfg.url, map.getBounds(), { filter, fallbackName: picker.getFallbackName() });
-          renderResults(map, results, hits, (r) => {
+          const hits = await fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName: picker.getFallbackName() });
+          await renderResults(map, results, hits, (r) => {
             createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
             renumberAndRoute(map);
           }, t('ovpAdd'), picker.getIcon());
@@ -229,7 +253,7 @@ function runCategorySearch(map, cfg, preset) {
   results.textContent = t('ovpSearching');
   panel.appendChild(results);
 
-  fetchInBounds(cfg.url, map.getBounds(), { filter: preset.filter, fallbackName: presetLabelOne(preset) })
+  fetchInBounds(cfg.url, map.getBounds(), { filter: preset.filter, limit: cfg.limit, fallbackName: presetLabelOne(preset) })
     .then(hits => renderResults(map, results, hits, (r) => {
       createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
       renumberAndRoute(map);
@@ -237,55 +261,67 @@ function runCategorySearch(map, cfg, preset) {
     .catch(() => { results.textContent = t('ovpError'); });
 }
 
-// Trefferliste rendern UND die Treffer als anklickbare Vorschau-Marker auf die
-// Karte legen (2b): Liste ↔ Karte sind verknüpft (Listeneintrag anklicken springt
-// zum Marker; Marker anklicken hebt den Eintrag hervor). onPick(r) übernimmt einen
-// Treffer als Station; actionLabel = Button-Text; icon = Kategorie-Symbol.
-function renderResults(map, container, hits, onPick, actionLabel, icon = '') {
+// Alle Treffer als GECLUSTERTE Vorschau-Marker auf die Karte legen und die
+// NÄCHSTEN (bis LIST_CAP) zusätzlich als Liste zeigen (Liste ↔ Karte verknüpft).
+// So bleiben auch viele hundert/tausend Treffer flüssig: die Karte clustert, die
+// Liste bleibt kurz; weiter entfernte Treffer picken man direkt auf der Karte.
+const LIST_CAP = 60;
+async function renderResults(map, container, hits, onPick, actionLabel, icon = '') {
   container.textContent = '';
+  try { await ensureClusterLib(); } catch (_) { /* Fallback: einfache Ebene */ }
   const layer = ensurePreviewLayer(map);
   layer.clearLayers();
   if (!hits.length) { container.textContent = t('ovpNone'); return; }
-  hits.forEach(r => {
-    const item = document.createElement('div');
-    item.className = 'tl-ovp-item';
-    const txt = document.createElement('div');
-    txt.className = 'tl-ovp-item-text';
-    const ttl = document.createElement('div');
-    ttl.className = 'tl-ovp-item-title';
-    const nameWithDist = r.dist != null ? `${r.name} · ${fmtDist(r.dist)}` : r.name;
-    ttl.textContent = icon ? `${icon} ${nameWithDist}` : nameWithDist;
-    txt.appendChild(ttl);
-    if (r.wikipedia) {
-      const w = document.createElement('div');
-      w.className = 'tl-ovp-item-sub';
-      w.textContent = '📖 Wikipedia';
-      txt.appendChild(w);
-    }
-    item.appendChild(txt);
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.className = 'tl-ovp-add';
-    add.textContent = actionLabel;
-    item.appendChild(add);
 
-    // Vorschau-Marker auf der Karte
-    const mk = L.marker([r.lat, r.lng], { icon: previewIcon(icon) }).addTo(layer);
+  // Kopf mit Trefferzahl (und Hinweis, wenn die Liste gekürzt ist)
+  const count = document.createElement('div');
+  count.className = 'tl-ovp-count';
+  count.textContent = hits.length > LIST_CAP
+    ? t('ovpCountCapped', { n: hits.length, shown: LIST_CAP })
+    : t('ovpCount', { n: hits.length });
+  container.appendChild(count);
+
+  const markers = [];
+  hits.forEach((r, idx) => {
+    const inList = idx < LIST_CAP;
+    const mk = L.marker([r.lat, r.lng], { icon: previewIcon(icon) });
+    markers.push(mk);
+
+    let item = null, addBtn = null;
+    if (inList) {
+      item = document.createElement('div');
+      item.className = 'tl-ovp-item';
+      const txt = document.createElement('div');
+      txt.className = 'tl-ovp-item-text';
+      const ttl = document.createElement('div');
+      ttl.className = 'tl-ovp-item-title';
+      const nameWithDist = r.dist != null ? `${r.name} · ${fmtDist(r.dist)}` : r.name;
+      ttl.textContent = icon ? `${icon} ${nameWithDist}` : nameWithDist;
+      txt.appendChild(ttl);
+      if (r.wikipedia) {
+        const w = document.createElement('div');
+        w.className = 'tl-ovp-item-sub'; w.textContent = '📖 Wikipedia';
+        txt.appendChild(w);
+      }
+      item.appendChild(txt);
+      addBtn = document.createElement('button');
+      addBtn.type = 'button'; addBtn.className = 'tl-ovp-add'; addBtn.textContent = actionLabel;
+      item.appendChild(addBtn);
+    }
+
     const markPicked = () => {
-      item.classList.add('tl-ovp-picked');
-      add.textContent = '✓'; add.disabled = true;
+      if (item) { item.classList.add('tl-ovp-picked'); }
+      if (addBtn) { addBtn.textContent = '✓'; addBtn.disabled = true; }
       mk.setOpacity(0.45);
     };
     const pick = () => { onPick(r); markPicked(); };
-    add.onclick = ev => { ev.stopPropagation(); pick(); };
+    if (addBtn) addBtn.onclick = ev => { ev.stopPropagation(); pick(); };
 
-    // Popup am Marker (Inhalt als DOM, Handler beim Bauen gesetzt — s. Projekt-
-    // konvention, kein popupopen-Wiring).
+    // Popup am Marker (Inhalt als DOM, Handler beim Bauen gesetzt — kein popupopen-Wiring).
     const pop = document.createElement('div');
     pop.className = 'tl-ovp-pop';
     const pTtl = document.createElement('div');
-    pTtl.className = 'tl-ovp-pop-title';
-    pTtl.textContent = (icon ? icon + ' ' : '') + r.name;
+    pTtl.className = 'tl-ovp-pop-title'; pTtl.textContent = (icon ? icon + ' ' : '') + r.name;
     pop.appendChild(pTtl);
     if (r.dist != null) {
       const pd = document.createElement('div');
@@ -310,12 +346,18 @@ function renderResults(map, container, hits, onPick, actionLabel, icon = '') {
     pop.appendChild(pBtns);
     mk.bindPopup(pop);
 
-    // Verknüpfung Liste ↔ Karte
-    mk.on('popupopen', () => item.classList.add('tl-ovp-hl'));
-    mk.on('popupclose', () => item.classList.remove('tl-ovp-hl'));
-    item.onclick = () => { map.panTo([r.lat, r.lng]); mk.openPopup(); item.scrollIntoView({ block: 'nearest' }); };
-
-    container.appendChild(item);
+    if (item) {
+      mk.on('popupopen', () => item.classList.add('tl-ovp-hl'));
+      mk.on('popupclose', () => item.classList.remove('tl-ovp-hl'));
+      // Listeneintrag anklicken → den (ggf. geclusterten) Marker aufdecken + Popup.
+      item.onclick = () => {
+        if (layer.zoomToShowLayer) layer.zoomToShowLayer(mk, () => mk.openPopup());
+        else { map.panTo([r.lat, r.lng]); mk.openPopup(); }
+        item.scrollIntoView({ block: 'nearest' });
+      };
+      container.appendChild(item);
+    }
   });
+  layer.addLayers ? layer.addLayers(markers) : markers.forEach(m => layer.addLayer(m));
 }
 
