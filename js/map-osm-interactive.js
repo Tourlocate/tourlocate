@@ -16,6 +16,7 @@ import { t, getLang } from './map-i18n.js';
 import { createPoi, renumberAndRoute } from './map-pois.js';
 import { escapeHtml } from './map-utils.js';
 import { wikiArticleUrl, wikiLang } from './map-wikipedia.js';
+import { openDetailPanel } from './map-detail-panel.js';
 import { TILE_LAYERS } from './map-config.js';
 
 const MAPLIBRE_JS  = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
@@ -99,25 +100,39 @@ function openExplorePopup(map, latlng, feat) {
   const details = document.createElement('div');
   details.className = 'tl-osmi-details';
   box.appendChild(details);
+  const actions = document.createElement('div');
+  actions.className = 'tl-osmi-actions';
   const add = document.createElement('button');
   add.type = 'button'; add.className = 'tl-osmi-add'; add.textContent = t('osmiAddToTour');
-  box.appendChild(add);
+  const more = document.createElement('button');
+  more.type = 'button'; more.className = 'tl-osmi-more'; more.textContent = t('detailMore');
+  actions.append(add, more);
+  box.appendChild(actions);
 
   // Übernahme-Daten (vorerst aus der Kachel; via OSM-API ergänzt).
   const poi = { lat: latlng.lat, lng: latlng.lng, name: tileName, wikipedia: '', wikipediaText: '' };
-  add.onclick = () => {
+  const adopt = () => {
     createPoi(map, { lat: poi.lat, lng: poi.lng, name: poi.name || '', wikipedia: poi.wikipedia, wikipediaText: poi.wikipediaText });
     renumberAndRoute(map);
-    map.closePopup();
   };
+  add.onclick = () => { adopt(); map.closePopup(); };
+
+  const osm = decodeOsmId(feat.id);
+  // „Mehr Infos" öffnet das Detail-Panel mit den (bis dahin) besten Daten.
+  let loadedTags = null;
+  more.onclick = () => openDetailPanel(map, {
+    lat: latlng.lat, lng: latlng.lng,
+    title: poi.name || tileName || cls, category: cls,
+    tags: loadedTags || p, osm, onAdd: adopt,
+  });
 
   map.openPopup(box, latlng, { maxWidth: 280, autoPan: true });
 
-  const osm = decodeOsmId(feat.id);
   if (!osm) { details.textContent = t('osmiNoInfo'); return; }
   details.textContent = t('osmiLoading');
   loadOsmTags(osm).then(tags => {
     if (!tags) { details.textContent = t('osmiNoInfo'); return; }
+    loadedTags = tags;
     if (tags.name && !poi.name) poi.name = tags.name;
     const wp = wikiUrlFromTag(tags.wikipedia);
     if (wp) { poi.wikipedia = wp; poi.wikipediaText = tags.name || tileName; }

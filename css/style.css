@@ -316,10 +316,53 @@ body.dragging-photos #dropOverlay{ display:flex; }
 .tl-osmi-details{ color:#333; overflow-wrap:anywhere; }
 /* lange URLs/Tag-Listen umbrechen statt über den Dialog hinauslaufen zu lassen */
 .tl-osmi-details a{ color:#2b6cb0; overflow-wrap:anywhere; word-break:break-word; }
+.tl-osmi-actions{ display:flex; gap:6px; margin-top:2px; flex-wrap:wrap; }
 .tl-osmi-add{
-  margin-top:2px; align-self:flex-start; padding:4px 10px;
+  padding:4px 10px;
   border:1px solid #2b6cb0; border-radius:6px; background:#2b6cb0; color:#fff;
   font:inherit; font-weight:600; cursor:pointer;
+}
+.tl-osmi-more{
+  padding:4px 10px; border:1px solid #2b6cb0; border-radius:6px;
+  background:#fff; color:#2b6cb0; font:inherit; font-weight:600; cursor:pointer;
+}
+
+/* Stufe 1 — Detail-Panel (Desktop: Seitenpanel rechts; mobil: Bottom-Sheet) */
+.tl-detail{
+  position:fixed; z-index:1600; background:#fff; color:#1a2330;
+  font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;
+  box-shadow:0 2px 16px rgba(0,0,0,.28); overflow-y:auto; overscroll-behavior:contain;
+  top:64px; right:12px; width:330px; max-width:calc(100vw - 24px);
+  max-height:calc(100vh - 96px); border:1px solid #e3e8ef; border-radius:10px;
+  padding:12px 14px;
+}
+.tl-detail-head{ display:flex; align-items:flex-start; gap:8px; }
+.tl-detail-title{ font-weight:700; font-size:16px; flex:1; overflow-wrap:anywhere; }
+.tl-detail-close{
+  flex:0 0 auto; width:26px; height:26px; border:0; background:none;
+  font-size:20px; line-height:1; color:#667; cursor:pointer;
+}
+.tl-detail-cat{ color:#777; font-size:12px; text-transform:capitalize; margin-top:-2px; }
+.tl-detail-media{ margin:10px 0; }
+.tl-detail-img{ display:block; width:100%; max-height:220px; object-fit:cover; border-radius:8px; }
+.tl-detail-credit{ font-size:11px; color:#8a8f98; margin-top:3px; }
+.tl-detail-extract{ margin:8px 0 0; color:#333; }
+.tl-detail-wplink{ color:#2b6cb0; white-space:nowrap; }
+.tl-detail-tags{ list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.tl-detail-tags li{ display:flex; gap:8px; align-items:baseline; overflow-wrap:anywhere; }
+.tl-detail-ic{ flex:0 0 auto; width:1.2em; text-align:center; }
+.tl-detail-tags a{ color:#2b6cb0; word-break:break-word; }
+.tl-detail-foot{ display:flex; align-items:center; gap:12px; margin-top:14px; }
+.tl-detail-add{
+  padding:7px 14px; border:1px solid #2b6cb0; border-radius:7px; background:#2b6cb0;
+  color:#fff; font:inherit; font-weight:600; cursor:pointer;
+}
+.tl-detail-osm{ color:#8a8f98; font-size:12px; text-decoration:none; margin-left:auto; }
+@media (max-width:560px){
+  .tl-detail{
+    top:auto; left:0; right:0; bottom:0; width:100%; max-width:100%;
+    max-height:72vh; border-radius:14px 14px 0 0; border-left:0; border-right:0; border-bottom:0;
+  }
 }
 
 /* Straßenfoto-Thumbnail als Lightbox-Auslöser (sieht aus wie ein Bild) */
