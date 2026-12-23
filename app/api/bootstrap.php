@@ -526,12 +526,22 @@ function tl_integrations(): array
     if (!in_array($fbEngine, ['', 'osrm', 'graphhopper', 'valhalla'], true)) {
         $fbEngine = '';
     }
-    $fallback = $coverage ? [
+    // Verhalten bei Fehler/erschöpftem Kontingent: 'straight' (Luftlinie,
+    // Standard) oder 'fallback' (über die Fallback-Engine). Die Fallback-Engine
+    // wird daher nicht nur fürs Hybrid-Routing (coverage) gebraucht, sondern auch
+    // für den Fehler-Fallback → auch dann bereitstellen.
+    $onError = (string) tl_setting('routing_on_error', 'straight');
+    if (!in_array($onError, ['straight', 'fallback'], true)) {
+        $onError = 'straight';
+    }
+    $fallback = ($coverage || $onError === 'fallback') ? [
         'engine' => $fbEngine,
         'url'    => tl_setting('routing_fb_url', ''),
         'key'    => ($fbEngine === 'graphhopper') ? tl_setting('routing_fb_key', '') : '',
         'proxy'  => false,
     ] : null;
+    // Blockgröße (max. Wegpunkte pro Anfrage): leer/0 = automatisch je Engine.
+    $maxWp = (int) tl_setting('routing_max_waypoints', '0');
     return [
         // Routing-Engine (Server-Version). Ohne Config: FOSSGIS-OSRM-Standard.
         // Key NUR in den Client, wenn GraphHopper UND KEIN Proxy; mit Proxy
@@ -545,6 +555,10 @@ function tl_integrations(): array
             // sonst fallback.
             'coverage' => $coverage,
             'fallback' => $fallback,
+            // Effizienz/Kontingent: Bündelung + Fehlerverhalten (Client-seitig
+            // in map-core.js ausgewertet). maxWaypoints 0 = automatisch je Engine.
+            'maxWaypoints' => $maxWp,
+            'onError'      => $onError,
         ],
         // Panoramax-Straßenfoto-Overlay im Editor (opt-in, Standard aus)
         'panoramax' => tl_integration_bool('integ_panoramax', false),

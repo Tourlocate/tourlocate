@@ -235,9 +235,15 @@ export function applyRoutingSettings(map) {
 
 export function renderRouteInfo(map) {
   const el = document.getElementById('routeinfo');
-  el.textContent = map.state.lastKm > 0
-    ? t('total', { km: map.state.lastKm.toFixed(1) })
-    : '';
+  if (map.state.lastKm > 0) {
+    el.textContent = t('total', { km: map.state.lastKm.toFixed(1) });
+    // Transparenz: wurde wegen Fehler/erschöpftem Kontingent auf Luftlinie
+    // ausgewichen, kurz dazusagen (map._routingDegraded wird in routeBySegments
+    // gesetzt).
+    if (map._routingDegraded) el.textContent += ' · ' + t('routeDegraded');
+  } else {
+    el.textContent = '';
+  }
 }
 
 // Abstand (in Metern), ab dem eine Station als "neben der Strecke"
@@ -306,34 +312,145 @@ function routingSig(routing, profile) {
   });
 }
 
+// Blockgröße (Effizienz): Mehrere zusammenhängende Abschnitte werden zu EINER
+// Mehrpunkt-Anfrage gebündelt → weniger Anfragen, weniger Rechenlast/Credits.
+// maxWaypoints = Admin-Wert (routing.maxWaypoints) oder ein konservativer Default
+// je Engine. GraphHopper-Free erlaubt nur 5 Wegpunkte; eigene Instanzen/OSRM/
+// Valhalla vertragen deutlich mehr. Rückgabe = max. Abschnitte (Legs) pro Anfrage.
+function engineMaxWaypoints(engine) {
+  switch (engine) {
+    case 'graphhopper': return 5;   // Free-Tarif-Limit (eigene Instanz → Admin kann überschreiben)
+    case 'valhalla':    return 20;
+    case 'osrm':        return 50;
+    default:            return 25;  // Standard FOSSGIS-OSRM-Demo (Anfragen schonen)
+  }
+}
+function batchMaxLegs(chunkRouting, globalRouting) {
+  const cfg = Number(globalRouting && globalRouting.maxWaypoints);
+  const maxWp = (Number.isFinite(cfg) && cfg >= 2)
+    ? cfg
+    : engineMaxWaypoints((chunkRouting && chunkRouting.engine) || '');
+  return Math.max(1, maxWp - 1);
+}
+
+// Eine gebündelte Mehrpunkt-Route wieder in Teilstücke je Stationspaar zerlegen,
+// damit der Abschnitts-Cache feingranular bleibt (Bearbeiten bleibt billig: nur
+// geänderte Abschnitte müssen neu geroutet werden). Engine-unabhängig: die
+// Gesamtgeometrie läuft durch/nahe jeden Wegpunkt → wir schneiden am jeweils
+// nächstgelegenen Stützpunkt (vorwärts, monoton). Liefert pois.length-1 Stücke.
+function splitByWaypoints(coords, waypoints) {
+  const legCount = waypoints.length - 1;
+  if (legCount <= 1 || coords.length < 2) return [coords];
+  const legs = [];
+  let startIdx = 0, searchFrom = 0;
+  for (let w = 1; w < waypoints.length - 1; w++) {
+    const wp = waypoints[w];
+    let bestIdx = searchFrom, bestD = Infinity;
+    for (let i = searchFrom; i < coords.length; i++) {
+      const dLat = coords[i][0] - wp.lat, dLng = coords[i][1] - wp.lng;
+      const d = dLat * dLat + dLng * dLng;
+      if (d < bestD) { bestD = d; bestIdx = i; }
+    }
+    legs.push(coords.slice(startIdx, bestIdx + 1));
+    startIdx = bestIdx;
+    searchFrom = bestIdx;
+  }
+  legs.push(coords.slice(startIdx));
+  return legs;
+}
+
+// Verhalten bei Fehler / erschöpftem Kontingent (routing.onError):
+//  'straight' (Standard) → betroffene Abschnitte als Luftlinie (transparent, kein
+//    fremder Dienst wird ungefragt belastet);
+//  'fallback' → den Block erst über die Fallback-Engine versuchen, dann Luftlinie.
+// Ergebnisse werden NICHT gecacht → nach Kontingent-Reset wird neu geroutet.
+// Rückgabe { degraded, segs:[{coords,km}] } — degraded=true nur bei Luftlinie.
+async function fillOnError(routing, profile, failedRouting, wps, legs) {
+  const onError = (routing && routing.onError) || 'straight';
+  const fb = routing && routing.fallback;
+  // Nur ausweichen, wenn so konfiguriert, ein Fallback existiert und die
+  // gescheiterte Engine NICHT schon der Fallback war (sonst Endlosschleife).
+  if (onError === 'fallback' && fb && failedRouting !== fb) {
+    try {
+      const { coords } = await route(fb, profile, wps);
+      const parts = splitByWaypoints(coords, wps);
+      return { degraded: false, segs: legs.map((l, k) => {
+        const lc = (parts[k] && parts[k].length >= 2)
+          ? parts[k] : [[l.a.lat, l.a.lng], [l.b.lat, l.b.lng]];
+        return { coords: lc, km: haversineKm(lc) };
+      }) };
+    } catch (e) { /* Fallback auch nicht erreichbar → Luftlinie */ }
+  }
+  return { degraded: true, segs: legs.map(l => {
+    const coords = [[l.a.lat, l.a.lng], [l.b.lat, l.b.lng]];
+    return { coords, km: haversineKm(coords) };
+  }) };
+}
+
 async function routeBySegments(map, routing, profile, pois) {
   const cache = map._segCache;
-  const segs = []; // je Abschnitt {coords, km}
+  const n = pois.length;
+  const segs = new Array(n - 1);
   const jobs = [];
-  for (let i = 0; i < pois.length - 1; i++) {
-    const a = { lat: pois[i].lat, lng: pois[i].lng };
-    const b = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
-    const segRouting = pickRouting(routing, a, b); // P3: Primär- oder Fallback-Engine
-    const key = segKey(segRouting, profile, a, b);
-    const idx = i;
-    if (cache.has(key)) {
-      segs[idx] = cache.get(key);
-      continue;
+  let degraded = false;
+
+  let i = 0;
+  while (i < n - 1) {
+    const a0 = { lat: pois[i].lat, lng: pois[i].lng };
+    const b0 = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
+    const segRouting = pickRouting(routing, a0, b0); // P3: Primär- oder Fallback-Engine
+    const key0 = segKey(segRouting, profile, a0, b0);
+    if (cache.has(key0)) { segs[i] = cache.get(key0); i++; continue; }
+
+    // Lauf aus zusammenhängenden, NICHT gecachten Abschnitten DERSELBEN Engine
+    // bis zur Blockgröße zu EINER Anfrage bündeln. (pickRouting liefert eine
+    // stabile Referenz → Referenzvergleich trennt Primär- von Fallback-Engine
+    // an der Abdeckungsgrenze.)
+    const maxLegs = batchMaxLegs(segRouting, routing);
+    const chunkStart = i;
+    const wps = [a0];
+    const legs = []; // [{a, b, key}]
+    let j = i;
+    while (j < n - 1 && legs.length < maxLegs) {
+      const pa = { lat: pois[j].lat, lng: pois[j].lng };
+      const pb = { lat: pois[j + 1].lat, lng: pois[j + 1].lng };
+      if (pickRouting(routing, pa, pb) !== segRouting) break; // andere Engine → neuer Block
+      const k = segKey(segRouting, profile, pa, pb);
+      if (cache.has(k)) break;                                // ab hier wieder gecacht → Block endet
+      wps.push(pb);
+      legs.push({ a: pa, b: pb, key: k });
+      j++;
     }
+    const idxBase = chunkStart;
     jobs.push(
-      route(segRouting, profile, [a, b])
-        .then(({ coords, km }) => { const s = { coords, km }; cache.set(key, s); segs[idx] = s; })
-        .catch(() => {
-          const coords = [[a.lat, a.lng], [b.lat, b.lng]];
-          segs[idx] = { coords, km: haversineKm(coords) }; // Luftlinie, nicht cachen
+      route(segRouting, profile, wps)
+        .then(({ coords }) => {
+          const parts = splitByWaypoints(coords, wps);
+          for (let k = 0; k < legs.length; k++) {
+            const lc = (parts[k] && parts[k].length >= 2)
+              ? parts[k] : [[legs[k].a.lat, legs[k].a.lng], [legs[k].b.lat, legs[k].b.lng]];
+            const s = { coords: lc, km: haversineKm(lc) };
+            cache.set(legs[k].key, s);   // je Abschnitt cachen → feingranular
+            segs[idxBase + k] = s;
+          }
+        })
+        .catch(async () => {
+          const r = await fillOnError(routing, profile, segRouting, wps, legs);
+          for (let k = 0; k < legs.length; k++) segs[idxBase + k] = r.segs[k];
+          if (r.degraded) degraded = true;
         })
     );
+    i = j;
   }
+
   await Promise.all(jobs);
+  map._routingDegraded = degraded;
+
   // Abschnitte zur Gesamtlinie fügen (Nahtpunkt nicht doppeln), km summieren.
   const coords = [];
   let km = 0;
   for (const s of segs) {
+    if (!s) continue;
     km += s.km;
     for (let j = (coords.length ? 1 : 0); j < s.coords.length; j++) coords.push(s.coords[j]);
   }
@@ -390,6 +507,7 @@ export function setRouteWaypoints(map) {
   const mode = getSetting('lineMode');
 
   map.routeLayer.clearLayers();
+  map._routingDegraded = false; // nur direkt nach einer entarteten Route true
 
   if (pois.length < 2 || mode === 'none') {
     map.state.routeCoords = [];

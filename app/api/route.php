@@ -7,8 +7,9 @@
 // Härtung wie webdav-proxy.php (die Ziel-URL setzt zwar der Admin, nicht der
 // Nutzer — trotzdem defensiv): nur https, Ziel-IP darf nicht privat/intern
 // sein (SSRF), IP-Pinning gegen DNS-Rebinding, keine Umleitungen, Zeit-/
-// Größenlimit. Ein hier konfigurierter GraphHopper-Free-Key hat ein
-// 5-Punkte-Limit; das Umgehen (Segment-Routing) ist eine spätere Aufgabe.
+// Größenlimit. Verarbeitet N Wegpunkte (points=lat,lng;…): map-core bündelt
+// mehrere Abschnitte zu einer Anfrage (Blockgröße ≤ routing.maxWaypoints; bei
+// GraphHopper-Free bleibt das innerhalb des 5-Punkte-Limits).
 declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
 tl_session_start();
