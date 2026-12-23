@@ -9,7 +9,7 @@
 // Erstellen): Das Control-Panel ist ein Overlay AM Rand, keine klick-fangende
 // Kartenebene — die Tipp-Geste auf leerer Karte bleibt unberührt.
 
-import { freeTagFilter, fetchInBounds } from './map-overpass.js';
+import { freeTagFilter, nameBrandFilter, fetchInBounds } from './map-overpass.js';
 import { OVERPASS_PRESETS, presetLabel, presetLabelOne, matchPresets } from './overpass-presets.js';
 import { createPoi, renumberAndRoute } from './map-pois.js';
 import { openDetailPanel } from './map-detail-panel.js';
@@ -211,21 +211,38 @@ export function setupOverpassControl(map, cfg) {
   });
   map.addControl(new Control());
 
-  // A2 — Kategorie-Erkennung im Such(Geocoder)-Feld: Hooks setzen, die map-core
-  // beim Tippen abfragt. Tippt man „Defibrillator", bietet das Suchfeld die
-  // Kategorie an (neben Adressen); Auswahl sucht sie im Kartenausschnitt.
-  map._ovpAugment = (query) => matchPresets(query, getLang()).map(p => ({
-    name: `${p.icon} ${presetLabel(p)} · ${t('ovpCategory')}`,
-    center: map.getCenter(),   // Platzhalter; markgeocode nutzt properties.tlPreset
-    bbox: map.getBounds(),
-    properties: { tlPreset: p },
-  }));
-  map._ovpPick = (preset) => runCategorySearch(map, cfg, preset);
+  // A2 — Erkennung im Such(Geocoder)-Feld: Hooks setzen, die map-core beim Tippen
+  // abfragt. Tippt man „Defibrillator", bietet das Suchfeld die Kategorie an;
+  // tippt man „Edeka" (oder irgendeinen Namen/eine Marke), zusätzlich eine
+  // Freitext-Suche „… im Ausschnitt" (Name/Marke/Betreiber). Auswahl sucht im
+  // aktuellen Kartenausschnitt.
+  map._ovpAugment = (query) => {
+    const q = (query || '').trim();
+    const entries = matchPresets(q, getLang()).map(p => ({
+      name: `${p.icon} ${presetLabel(p)} · ${t('ovpCategory')}`,
+      center: map.getCenter(),   // Platzhalter; markgeocode nutzt die properties
+      bbox: map.getBounds(),
+      properties: { tlPreset: p },
+    }));
+    if (q.length >= 2) {
+      entries.push({
+        name: `🔎 „${q}" · ${t('ovpFreeSearch')}`,
+        center: map.getCenter(),
+        bbox: map.getBounds(),
+        properties: { tlFreeText: q },
+      });
+    }
+    return entries;
+  };
+  map._ovpPick = (props) => {
+    if (props && props.tlPreset) runCategorySearch(map, cfg, props.tlPreset);
+    else if (props && props.tlFreeText) runFreeTextSearch(map, cfg, props.tlFreeText);
+  };
 }
 
-// A2 — Overpass-Suche einer Kategorie im aktuellen Ausschnitt, ausgelöst aus dem
-// Suchfeld. Zeigt die Treffer in einem schwebenden Panel (wiederverwendet).
-function runCategorySearch(map, cfg, preset) {
+// Schwebendes Ergebnis-Panel (wiederverwendet) mit Titel öffnen → liefert den
+// Ergebnis-Container, in den renderResults schreibt.
+function openOvpFloatingPanel(map, titleText) {
   let panel = document.getElementById('tl-ovp-searchpanel');
   if (!panel) {
     panel = document.createElement('div');
@@ -240,7 +257,7 @@ function runCategorySearch(map, cfg, preset) {
   const head = document.createElement('div');
   head.className = 'tl-ovp-head';
   const title = document.createElement('strong');
-  title.textContent = `${preset.icon} ${presetLabel(preset)}`;
+  title.textContent = titleText;
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'tl-ovp-close';
@@ -253,13 +270,31 @@ function runCategorySearch(map, cfg, preset) {
   results.className = 'tl-ovp-results';
   results.textContent = t('ovpSearching');
   panel.appendChild(results);
+  return results;
+}
 
-  fetchInBounds(cfg.url, map.getBounds(), { filter: preset.filter, limit: cfg.limit, fallbackName: presetLabelOne(preset) })
+// Gemeinsamer Abschluss: Treffer holen + rendern (POI-Übernahme beim Antippen).
+function runOvpSearch(map, cfg, filter, results, icon, fallbackName) {
+  fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName })
     .then(hits => renderResults(map, results, hits, (r) => {
       createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
       renumberAndRoute(map);
-    }, t('ovpAdd'), preset.icon, cfg.limit))
+    }, t('ovpAdd'), icon, cfg.limit))
     .catch(() => { results.textContent = t('ovpError'); });
+}
+
+// A2 — Kategorie-Suche im Ausschnitt (aus dem Suchfeld).
+function runCategorySearch(map, cfg, preset) {
+  const results = openOvpFloatingPanel(map, `${preset.icon} ${presetLabel(preset)}`);
+  runOvpSearch(map, cfg, preset.filter, results, preset.icon, presetLabelOne(preset));
+}
+
+// Weg 2 — Freitext-Suche (Name/Marke/Betreiber) im Ausschnitt, z. B. „Edeka".
+function runFreeTextSearch(map, cfg, text) {
+  const results = openOvpFloatingPanel(map, `🔎 „${text}"`);
+  const filter = nameBrandFilter(text);
+  if (!filter) { results.textContent = t('ovpBadTag'); return; }
+  runOvpSearch(map, cfg, filter, results, '🔎', text);
 }
 
 // Alle Treffer als GECLUSTERTE Vorschau-Marker auf die Karte legen und die

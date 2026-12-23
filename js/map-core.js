@@ -58,9 +58,10 @@ export function initMap() {
     L.Control.geocoder({ defaultMarkGeocode: false, placeholder: t('searchPlaceholder'), geocoder })
       .on('markgeocode', e => {
         const g = e.geocode;
-        // Kategorie-Treffer → Overpass-Suche im Ausschnitt (statt hinzoomen).
-        if (g && g.properties && g.properties.tlPreset && typeof map._ovpPick === 'function') {
-          map._ovpPick(g.properties.tlPreset);
+        // Kategorie-/Freitext-Treffer → Overpass-Suche im Ausschnitt (statt hinzoomen).
+        const props = g && g.properties;
+        if (props && (props.tlPreset || props.tlFreeText) && typeof map._ovpPick === 'function') {
+          map._ovpPick(props);
           return;
         }
         // Flächentreffer → auf die Bounding-Box zoomen; Punkttreffer (z. B.
