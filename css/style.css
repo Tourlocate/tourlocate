@@ -254,6 +254,7 @@ body.dragging-photos #dropOverlay{ display:flex; }
 .tl-ovp-item{
   display:flex; gap:8px; align-items:center; justify-content:space-between;
   padding:4px 6px; border:1px solid #bbb; border-radius:4px; background:#fff;
+  cursor:pointer; /* Zeile anklicken → zum Marker springen (2b) */
 }
 .tl-ovp-item-text{ min-width:0; }
 .tl-ovp-item-title{ font-weight:600; overflow:hidden; text-overflow:ellipsis; }
@@ -263,6 +264,23 @@ body.dragging-photos #dropOverlay{ display:flex; }
   background:#fff; color:#2b6cb0; font:inherit; cursor:pointer;
 }
 .tl-ovp-add:disabled{ border-color:#48a868; color:#48a868; cursor:default; }
+/* 2b — Listeneintrag hervorgehoben (Marker-Popup offen) bzw. schon übernommen */
+.tl-ovp-item.tl-ovp-hl{ border-color:#2b6cb0; box-shadow:0 0 0 2px rgba(43,108,176,.25); }
+.tl-ovp-item.tl-ovp-picked{ opacity:.6; }
+/* 2b — Vorschau-Marker (Kategorie-Emoji auf hellem Kreis), klar von den
+   nummerierten Tour-Stationen unterscheidbar */
+.tl-ovp-pinwrap{ background:none; border:0; }
+.tl-ovp-pin{
+  width:26px; height:26px; display:flex; align-items:center; justify-content:center;
+  font-size:15px; line-height:1; background:#fff; border:2px solid #2b6cb0;
+  border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,.4);
+}
+.tl-ovp-pop-title{ font-weight:700; }
+.tl-ovp-pop-dist{ color:#667; font-size:12px; margin-bottom:4px; }
+.tl-ovp-pop-add{
+  margin-top:2px; padding:4px 10px; border:1px solid #2b6cb0; border-radius:6px;
+  background:#2b6cb0; color:#fff; font:inherit; font-weight:600; cursor:pointer;
+}
 
 /* A2 — schwebendes Ergebnis-Panel der Kategorie-Suche aus dem Suchfeld */
 .tl-ovp-floating{

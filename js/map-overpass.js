@@ -62,21 +62,35 @@ async function runOverpass(url, query) {
 }
 
 // Overpass-Elemente → einheitliche Treffer. Ways/Relationen haben keine eigene
-// Koordinate → `center` (von `out center`). Nur BENANNTE Objekte (ohne Namen als
-// POI nutzlos). Nach Entfernung zum Bezugspunkt sortiert (dist in Metern).
-function normalize(elements, originLat, originLng) {
+// Koordinate → `center` (von `out center`). Nach Entfernung zum Bezugspunkt
+// sortiert (dist in Metern).
+//
+// WICHTIG: Viele tour-relevante Objekte haben KEINEN `name`-Tag (Defibrillatoren,
+// Bänke, Trinkwasser …). Früher wurden die verworfen → „findet nichts". Jetzt
+// bekommen unbenannte Treffer den `fallbackName` der Kategorie (z. B.
+// „Defibrillator"), optional ergänzt um ein Unterscheidungsmerkmal aus den Tags.
+// Nur wenn gar kein Name ableitbar ist, wird verworfen.
+function detailSuffix(tags) {
+  const d = tags['defibrillator:location'] || tags.operator
+    || [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' ')
+    || tags.ref || '';
+  return d ? ` – ${d}` : '';
+}
+function normalize(elements, originLat, originLng, fallbackName = '') {
   return elements.map(el => {
     const lat = el.lat != null ? el.lat : (el.center && el.center.lat);
     const lng = el.lon != null ? el.lon : (el.center && el.center.lon);
     if (lat == null || lng == null) return null;
     const tags = el.tags || {};
-    if (!tags.name) return null;
+    const name = tags.name || (fallbackName ? fallbackName + detailSuffix(tags) : '');
+    if (!name) return null;
     const dist = (originLat != null && originLng != null)
       ? haversineKm([[originLat, originLng], [lat, lng]]) * 1000 : null;
     return {
       id: `${el.type}/${el.id}`,
       lat, lng,
-      name: tags.name,
+      name,
+      unnamed: !tags.name,
       tags,
       wikipedia: wikiUrlFromTag(tags.wikipedia),
       wikidata: tags.wikidata || '',
@@ -87,14 +101,14 @@ function normalize(elements, originLat, originLng) {
 }
 
 // Treffer im Umkreis `radius` m um einen Punkt (für die POI-Dialog-Aktion).
-export async function fetchNearby(url, lat, lng, { filter, radius = 1200, limit = 40 } = {}) {
-  return normalize(await runOverpass(url, queryAround(filter, lat, lng, radius, limit)), lat, lng);
+export async function fetchNearby(url, lat, lng, { filter, radius = 1200, limit = 40, fallbackName = '' } = {}) {
+  return normalize(await runOverpass(url, queryAround(filter, lat, lng, radius, limit)), lat, lng, fallbackName);
 }
 
 // Treffer im sichtbaren Kartenausschnitt (für den Karten-Button „Orte entdecken").
-export async function fetchInBounds(url, bounds, { filter, limit = 80 } = {}) {
+export async function fetchInBounds(url, bounds, { filter, limit = 80, fallbackName = '' } = {}) {
   const els = await runOverpass(
     url, queryBbox(filter, bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast(), limit));
   const c = bounds.getCenter();
-  return normalize(els, c.lat, c.lng);
+  return normalize(els, c.lat, c.lng, fallbackName);
 }
