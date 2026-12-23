@@ -53,9 +53,12 @@ function queryBbox(filter, s, w, n, e, limit) {
 // über mehrere Instanzen ausweicht — der russische maps.vk.com bleibt bewusst
 // draußen). Reihenfolge: zuerst der Admin-Endpunkt (z. B. eine eigene Instanz),
 // dann diese hier.
+// Reihenfolge wie bei osmapp: die SCHNELLE, ratenlimit-freie Instanz zuerst —
+// overpass-api.de (Referenz) ist chronisch überlastet und wäre sonst der
+// Flaschenhals (wir springen nur bei FEHLERN weiter, nicht bei Langsamkeit).
 const OVERPASS_FALLBACKS = [
-  'https://overpass-api.de/api/interpreter',      // FOSSGIS, Deutschland/EU (Referenz)
-  'https://overpass.private.coffee/api/interpreter', // Private.coffee, EU, key-los, ohne Rate-Limit
+  'https://overpass.private.coffee/api/interpreter', // Private.coffee, EU, key-los, ohne Rate-Limit (schnell)
+  'https://overpass-api.de/api/interpreter',         // FOSSGIS, Deutschland/EU (Referenz, oft überlastet)
 ];
 
 // Geordnete, deduplizierte Endpunktliste (Admin-Endpunkt zuerst).

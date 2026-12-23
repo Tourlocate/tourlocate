@@ -146,7 +146,8 @@ function resultPoiFields(r) {
 
 // ---- (A) Karten-Control „Orte entdecken" -----------------------------------
 export function setupOverpassControl(map, cfg) {
-  if (!cfg || !cfg.enabled || !cfg.url) return;
+  // cfg.url darf leer sein → dann greift die eingebaute EU-Failover-Liste.
+  if (!cfg || !cfg.enabled) return;
 
   const Control = L.Control.extend({
     // Rechts oben (unter Lupe/Layer-Control) — links kollidiert im Editor mit
@@ -198,7 +199,7 @@ export function setupOverpassControl(map, cfg) {
           await renderResults(map, results, hits, (r) => {
             createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
             renumberAndRoute(map);
-          }, t('ovpAdd'), picker.getIcon());
+          }, t('ovpAdd'), picker.getIcon(), cfg.limit);
         } catch (e) {
           results.textContent = t('ovpError');
         } finally {
@@ -257,7 +258,7 @@ function runCategorySearch(map, cfg, preset) {
     .then(hits => renderResults(map, results, hits, (r) => {
       createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
       renumberAndRoute(map);
-    }, t('ovpAdd'), preset.icon))
+    }, t('ovpAdd'), preset.icon, cfg.limit))
     .catch(() => { results.textContent = t('ovpError'); });
 }
 
@@ -266,19 +267,25 @@ function runCategorySearch(map, cfg, preset) {
 // So bleiben auch viele hundert/tausend Treffer flüssig: die Karte clustert, die
 // Liste bleibt kurz; weiter entfernte Treffer picken man direkt auf der Karte.
 const LIST_CAP = 60;
-async function renderResults(map, container, hits, onPick, actionLabel, icon = '') {
+async function renderResults(map, container, hits, onPick, actionLabel, icon = '', limit = 0) {
   container.textContent = '';
   try { await ensureClusterLib(); } catch (_) { /* Fallback: einfache Ebene */ }
   const layer = ensurePreviewLayer(map);
   layer.clearLayers();
   if (!hits.length) { container.textContent = t('ovpNone'); return; }
 
-  // Kopf mit Trefferzahl (und Hinweis, wenn die Liste gekürzt ist)
+  // Kopf: Die Karte zeigt ALLE Treffer (geclustert); die Liste bietet nur die
+  // nächsten LIST_CAP einzeln zum Hinzufügen an. Wurde die Server-Obergrenze
+  // (limit) erreicht, gibt es vermutlich noch mehr → dezenter Zoom-Hinweis.
+  const shown = Math.min(LIST_CAP, hits.length);
+  const truncated = limit && hits.length >= limit;
   const count = document.createElement('div');
   count.className = 'tl-ovp-count';
-  count.textContent = hits.length > LIST_CAP
-    ? t('ovpCountCapped', { n: hits.length, shown: LIST_CAP })
-    : t('ovpCount', { n: hits.length });
+  count.textContent = truncated
+    ? t('ovpCountMore', { n: hits.length, shown })
+    : (hits.length > LIST_CAP
+      ? t('ovpCountCapped', { n: hits.length, shown })
+      : t('ovpCount', { n: hits.length }));
   container.appendChild(count);
 
   const markers = [];
