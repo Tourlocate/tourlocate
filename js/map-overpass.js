@@ -152,7 +152,10 @@ export async function fetchNearby(url, lat, lng, { filter, radius = 1200, limit 
 }
 
 // Treffer im sichtbaren Kartenausschnitt (für den Karten-Button „Orte entdecken").
-export async function fetchInBounds(url, bounds, { filter, limit = 80, fallbackName = '' } = {}) {
+// limit = Overpass-Ausgabegrenze; höher findet mehr (die Marker werden geclustert),
+// admin-konfigurierbar. Default großzügig, damit nicht wie früher bei 80 Schluss ist.
+export async function fetchInBounds(url, bounds, { filter, limit = 500, fallbackName = '' } = {}) {
+  limit = (Number.isFinite(limit) && limit > 0) ? Math.floor(limit) : 500;
   const els = await runOverpass(
     url, queryBbox(filter, bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast(), limit));
   const c = bounds.getCenter();

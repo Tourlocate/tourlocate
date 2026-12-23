@@ -416,6 +416,8 @@ switch ($action) {
         tl_setting_set('integ_panoramax', $b('panoramax'));
         tl_setting_set('integ_overpass', $b('overpass'));
         tl_setting_set('integ_overpass_url', tl_str_limit(trim((string) ($input['overpassUrl'] ?? '')), 300));
+        $ol = $input['overpassLimit'] ?? '';
+        tl_setting_set('overpass_limit', (is_numeric($ol) && (int) $ol >= 1) ? (string) (int) $ol : '');
         tl_setting_set('integ_layer_topo', $b('topo'));
         tl_setting_set('integ_layer_satellite', $b('satellite'));
         tl_setting_set('integ_mapillary', $b('mapillary'));
