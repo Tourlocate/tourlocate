@@ -30,7 +30,7 @@ export function wikiArticleUrl(lang, title) {
 }
 
 // Einleitungstext auf eine kurze Vorschau kürzen (an Satz-/Wortgrenze).
-function shortenExtract(text, max = 160) {
+export function shortenExtract(text, max = 160) {
   const s = (text || '').replace(/\s+/g, ' ').trim();
   if (s.length <= max) return s;
   const cut = s.slice(0, max);

@@ -12,7 +12,20 @@
 import { freeTagFilter, fetchInBounds } from './map-overpass.js';
 import { OVERPASS_PRESETS, presetLabel, presetLabelOne, matchPresets } from './overpass-presets.js';
 import { createPoi, renumberAndRoute } from './map-pois.js';
+import { openDetailPanel } from './map-detail-panel.js';
 import { t, getLang } from './map-i18n.js';
+
+// Haupt-Tag eines Treffers als lesbare Kategorie (für das Detail-Panel).
+const PRIMARY_KEYS = ['amenity', 'tourism', 'shop', 'historic', 'leisure', 'natural', 'emergency', 'man_made', 'building'];
+function categoryFromTags(tags) {
+  for (const k of PRIMARY_KEYS) if (tags[k]) return String(tags[k]).replace(/_/g, ' ');
+  return '';
+}
+// „node/123" → {type:'node', id:'123'} (für OSM-Deeplink im Panel).
+function osmRefFromId(id) {
+  const m = (id || '').match(/^(node|way|relation)\/(\d+)$/);
+  return m ? { type: m[1], id: m[2] } : null;
+}
 
 const fmtDist = m => m == null ? '' : (m < 1000
   ? `${Math.round(m)} m`
@@ -279,10 +292,22 @@ function renderResults(map, container, hits, onPick, actionLabel, icon = '') {
       pd.className = 'tl-ovp-pop-dist'; pd.textContent = fmtDist(r.dist);
       pop.appendChild(pd);
     }
+    const pBtns = document.createElement('div');
+    pBtns.className = 'tl-ovp-pop-btns';
     const pAdd = document.createElement('button');
     pAdd.type = 'button'; pAdd.className = 'tl-ovp-pop-add'; pAdd.textContent = actionLabel;
     pAdd.onclick = () => { pick(); map.closePopup(); };
-    pop.appendChild(pAdd);
+    const pMore = document.createElement('button');
+    pMore.type = 'button'; pMore.className = 'tl-ovp-pop-more'; pMore.textContent = t('detailMore');
+    pMore.onclick = () => {
+      map.closePopup();
+      openDetailPanel(map, {
+        lat: r.lat, lng: r.lng, title: r.name, category: categoryFromTags(r.tags || {}),
+        tags: r.tags || {}, osm: osmRefFromId(r.id), onAdd: () => pick(),
+      });
+    };
+    pBtns.append(pAdd, pMore);
+    pop.appendChild(pBtns);
     mk.bindPopup(pop);
 
     // Verknüpfung Liste ↔ Karte

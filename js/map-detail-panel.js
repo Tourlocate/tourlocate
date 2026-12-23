@@ -10,7 +10,9 @@
 // „OSM interaktiv"-Klicklogik bleiben unberührt.
 
 import { t, getLang } from './map-i18n.js';
-import { wikiArticleUrl, wikiLang } from './map-wikipedia.js';
+import { wikiArticleUrl, wikiLang, shortenExtract } from './map-wikipedia.js';
+import { fetchStreetPhotosInBounds } from './map-streetview.js';
+import { haversineKm } from './map-utils.js';
 
 const PANEL_ID = 'tl-detail-panel';
 
@@ -55,10 +57,43 @@ async function fetchWikiSummary(wpTag) {
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const d = await res.json();
   return {
-    extract: (d.extract || '').trim(),
+    // kurz halten (sonst wirkt das Panel textlastig) — ganzer Artikel via Link.
+    extract: shortenExtract((d.extract || '').trim(), 220),
     thumb: (d.thumbnail && d.thumbnail.source) || '',
     url: (d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page) || wikiArticleUrl(lang, title),
   };
+}
+
+// Wikidata (Stufe 2): Kurzbeschreibung (eine Zeile) + Bild (P18) über die
+// EntityData-API (key-los, CORS via origin=*). `qid` z. B. „Q4176".
+async function fetchWikidata(qid, lang) {
+  const url = 'https://www.wikidata.org/w/api.php'
+    + '?action=wbgetentities&format=json&origin=*&props=descriptions|claims'
+    + `&languages=${encodeURIComponent(lang)}&ids=${encodeURIComponent(qid)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const d = await res.json();
+  const ent = d.entities && d.entities[qid];
+  if (!ent) return null;
+  const description = (ent.descriptions && (ent.descriptions[lang] || ent.descriptions.en) || {}).value || '';
+  const p18 = ent.claims && ent.claims.P18 && ent.claims.P18[0];
+  const file = p18 && p18.mainsnak && p18.mainsnak.datavalue && p18.mainsnak.datavalue.value;
+  const image = file
+    ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=640`
+    : '';
+  return { description, image };
+}
+
+// Panoramax (Stufe 2): nächstes Straßenfoto um den Punkt. Kleine Bbox, nicht-360°
+// bevorzugt (flachere Thumbnails), sonst das nächste. Panoramax ist key-los/CORS.
+async function fetchNearestPanoramax(lat, lng) {
+  const d = 0.0025; // ~250–300 m Umkreis
+  const photos = await fetchStreetPhotosInBounds([lng - d, lat - d, lng + d, lat + d], 60);
+  if (!photos.length) return null;
+  photos.forEach(p => { p._dist = haversineKm([[lat, lng], [p.lat, p.lng]]); });
+  photos.sort((a, b) => (a.pano === b.pano ? a._dist - b._dist : (a.pano ? 1 : -1)));
+  const p = photos[0];
+  return { img: p.full || p.thumb, pano: p.pano, attribution: p.attribution, url: p.url };
 }
 
 export function closeDetailPanel() {
@@ -139,42 +174,73 @@ export function openDetailPanel(map, data) {
 
   document.body.appendChild(panel);
 
-  // --- Medien laden: Wikipedia-Foto/-Auszug, sonst image-Tag -----------------
+  // --- Medien laden (Prioritätskette) --------------------------------------
+  // Foto:  Wikipedia-Thumbnail → Wikidata-P18 → image-Tag → Panoramax (Straße).
+  // Text:  Wikipedia-Auszug (gekürzt) → Wikidata-Kurzbeschreibung.
+  // Panoramax wird nur als Lückenfüller geladen (ein Request), wenn sonst kein
+  // Foto da ist → schont die API.
+  const photoEl = document.createElement('div');
+  const textEl = document.createElement('div');
+  media.append(photoEl, textEl);
+
   const renderPhoto = (src, href, credit) => {
-    media.textContent = '';
+    photoEl.textContent = '';
     const a = document.createElement('a');
     a.href = href || src; a.target = '_blank'; a.rel = 'noopener';
     const img = document.createElement('img');
     img.className = 'tl-detail-img'; img.loading = 'lazy'; img.alt = data.title || '';
     img.src = src;
-    img.onerror = () => { media.textContent = ''; };
-    a.appendChild(img); media.appendChild(a);
+    img.onerror = () => { photoEl.textContent = ''; };
+    a.appendChild(img); photoEl.appendChild(a);
     if (credit) {
       const c = document.createElement('div');
       c.className = 'tl-detail-credit'; c.textContent = credit;
-      media.appendChild(c);
+      photoEl.appendChild(c);
     }
   };
-  const renderExtract = (text, href) => {
+  const renderText = (text, href, linkLabel) => {
     if (!text) return;
     const p = document.createElement('p');
     p.className = 'tl-detail-extract'; p.textContent = text;
-    if (href) {
+    if (href && linkLabel) {
       const a = document.createElement('a');
-      a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' › Wikipedia';
+      a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' ' + linkLabel;
       a.className = 'tl-detail-wplink';
       p.appendChild(a);
     }
-    media.appendChild(p);
+    textEl.appendChild(p);
   };
 
-  if (tags.wikipedia) {
-    fetchWikiSummary(tags.wikipedia).then(s => {
-      if (!s) return;
-      if (s.thumb) renderPhoto(s.thumb, s.url, '📖 Wikipedia');
-      renderExtract(s.extract, s.url);
-    }).catch(() => { /* ohne Foto/Auszug */ });
-  } else if (tags.image && /^https?:\/\//i.test(tags.image)) {
-    renderPhoto(tags.image, tags.image, '');
-  }
+  (async () => {
+    let photo = false, text = false;
+    if (tags.wikipedia) {
+      try {
+        const s = await fetchWikiSummary(tags.wikipedia);
+        if (s) {
+          if (s.thumb) { renderPhoto(s.thumb, s.url, '📖 Wikipedia'); photo = true; }
+          if (s.extract) { renderText(s.extract, s.url, '› Wikipedia'); text = true; }
+        }
+      } catch (_) { /* weiter zu Wikidata */ }
+    }
+    if ((!photo || !text) && tags.wikidata && /^Q\d+$/.test(tags.wikidata)) {
+      try {
+        const w = await fetchWikidata(tags.wikidata, lang);
+        if (w) {
+          if (!photo && w.image) { renderPhoto(w.image, 'https://www.wikidata.org/wiki/' + tags.wikidata, '📷 Wikimedia Commons'); photo = true; }
+          if (!text && w.description) { renderText(w.description); text = true; }
+        }
+      } catch (_) { /* weiter */ }
+    }
+    if (!photo && tags.image && /^https?:\/\//i.test(tags.image)) {
+      renderPhoto(tags.image, tags.image, ''); photo = true;
+    }
+    if (!photo) {
+      try {
+        const pano = await fetchNearestPanoramax(data.lat, data.lng);
+        if (pano && pano.img) {
+          renderPhoto(pano.img, pano.url, '📷 ' + (pano.attribution || 'Panoramax') + (pano.pano ? ' · 360°' : ''));
+        }
+      } catch (_) { /* kein Straßenfoto */ }
+    }
+  })();
 }
