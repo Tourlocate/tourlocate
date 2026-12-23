@@ -70,6 +70,17 @@ function ensurePreviewLayer(map) {
   return map._ovpPreview;
 }
 function clearPreview(map) { if (map._ovpPreview) map._ovpPreview.clearLayers(); }
+// Nach dem Schließen des schwebenden Panels liegt der Mauszeiger evtl. direkt auf
+// der Layer-Control (oben rechts) → die würde sonst sofort per Hover aufklappen.
+// Kurz die Pointer-Events abschalten (und ggf. zuklappen); bewegt der Nutzer die
+// Maus weg und wieder drauf, öffnet sie wie gewohnt.
+function suppressLayerHover(map) {
+  const lc = map.getContainer().querySelector('.leaflet-control-layers');
+  if (!lc) return;
+  L.DomUtil.removeClass(lc, 'leaflet-control-layers-expanded');
+  lc.style.pointerEvents = 'none';
+  setTimeout(() => { lc.style.pointerEvents = ''; }, 500);
+}
 function previewIcon(emoji) {
   return L.divIcon({
     html: `<div class="tl-ovp-pin">${emoji || '📍'}</div>`,
@@ -263,7 +274,7 @@ function openOvpFloatingPanel(map, titleText) {
   close.className = 'tl-ovp-close';
   close.textContent = '×';
   close.setAttribute('aria-label', '×');
-  close.onclick = () => { panel.style.display = 'none'; clearPreview(map); };
+  close.onclick = () => { panel.style.display = 'none'; clearPreview(map); suppressLayerHover(map); };
   head.append(title, close);
   panel.appendChild(head);
   const results = document.createElement('div');
