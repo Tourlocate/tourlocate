@@ -560,6 +560,15 @@ function tl_integrations(): array
             'maxWaypoints' => $maxWp,
             'onError'      => $onError,
         ],
+        // Geocoder (Suche): engine '' = Nominatim (Standard), 'photon' = Komoot-
+        // Photon (Autocomplete). url leer = öffentliche Instanz. Kein Key nötig.
+        'geocoder' => [
+            'engine' => (static function () {
+                $e = (string) tl_setting('geocoder_engine', '');
+                return in_array($e, ['', 'nominatim', 'photon'], true) ? $e : '';
+            })(),
+            'url' => tl_setting('geocoder_url', ''),
+        ],
         // Panoramax-Straßenfoto-Overlay im Editor (opt-in, Standard aus)
         'panoramax' => tl_integration_bool('integ_panoramax', false),
         // Overpass „Orte in der Nähe" (opt-in). Endpunkt admin-konfigurierbar,

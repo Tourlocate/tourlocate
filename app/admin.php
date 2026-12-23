@@ -289,6 +289,18 @@ $csrf = csrf_token();
     <span style="font-size:12px;color:#8a6d00"><?= L('Leer lassen = öffentliche Instanz <code>overpass-api.de</code> (oft überlastet/ratenbegrenzt → eigene Instanz oder ein Mirror empfohlen). <strong>Fair-Use selbst beachten.</strong> Die Abfrage läuft direkt aus dem Browser (CORS-fähiger Endpunkt nötig).', 'Leave empty = public instance <code>overpass-api.de</code> (often overloaded/rate-limited → own instance or a mirror recommended). <strong>Mind fair use yourself.</strong> The query runs directly from the browser (a CORS-enabled endpoint is required).') ?></span>
   </div>
 
+  <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Suche (Geocoder)', 'Search (geocoder)') ?></div>
+  <div style="display:flex;flex-direction:column;gap:6px;max-width:460px">
+    <label style="font-size:12px;color:#667"><?= L('Suchmaschine', 'Search engine') ?> <span title="<?= L('Nominatim (Standard): präzise Adress-/Ortssuche, Treffer erst mit Enter. Photon (Komoot): Tippvervollständigung schon beim Tippen (flüssiger, tippfehlertolerant) — so wie osmapp es macht. Für intensiven Betrieb eine eigene Instanz einsetzen (unten eintragen); die öffentlichen Endpunkte haben Fair-Use-Grenzen.', 'Nominatim (default): precise address/place search, results on Enter. Photon (Komoot): type-ahead autocomplete while typing (smoother, typo-tolerant) — like osmapp does. For heavy use run your own instance (enter below); the public endpoints have fair-use limits.') ?>" style="cursor:help;color:#2b6cb0;font-weight:700">&#9432;</span></label>
+    <select id="integGeocoderEngine" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit;max-width:280px">
+      <option value=""><?= L('Nominatim (Standard)', 'Nominatim (default)') ?></option>
+      <option value="photon"><?= L('Photon (Autocomplete)', 'Photon (autocomplete)') ?></option>
+    </select>
+    <label style="font-size:12px;color:#667"><?= L('Eigener Endpunkt (optional)', 'Own endpoint (optional)') ?></label>
+    <input id="integGeocoderUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://…" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+    <span style="font-size:12px;color:#8a6d00"><?= L('Leer = öffentliche Instanz (Nominatim: <code>nominatim.openstreetmap.org</code>, Photon: <code>photon.komoot.io</code>). Eigene Photon-Instanz: Basis-URL <strong>ohne</strong> <code>/api</code>. <strong>Lizenz/Fair-Use selbst prüfen</strong> (ohne Gewähr).', 'Empty = public instance (Nominatim: <code>nominatim.openstreetmap.org</code>, Photon: <code>photon.komoot.io</code>). Own Photon instance: base URL <strong>without</strong> <code>/api</code>. <strong>Check license / fair use yourself</strong> (no warranty).') ?></span>
+  </div>
+
   <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Routing (Straßenroute)', 'Routing (road route)') ?></div>
   <div style="display:flex;flex-direction:column;gap:6px;max-width:460px">
     <label style="font-size:12px;color:#667"><?= L('Engine', 'Engine') ?></label>
@@ -788,6 +800,9 @@ async function loadIntegrations() {
   document.getElementById('integRoutingProxy').checked = !!r.proxy;
   document.getElementById('integRoutingMaxWp').value = (r.maxWaypoints && r.maxWaypoints >= 2) ? r.maxWaypoints : '';
   document.getElementById('integRoutingOnError').value = r.onError || 'straight';
+  const gc = g.geocoder || {};
+  document.getElementById('integGeocoderEngine').value = gc.engine || '';
+  document.getElementById('integGeocoderUrl').value = gc.url || '';
   // P3 Hybrid: Roh-Werte (Bbox + Fallback)
   const cov = s.coverage || {};
   document.getElementById('integCovN').value = cov.n || '';
@@ -815,6 +830,8 @@ document.getElementById('integSaveBtn').onclick = async () => {
     routingProxy: document.getElementById('integRoutingProxy').checked ? 1 : 0,
     routingMaxWaypoints: document.getElementById('integRoutingMaxWp').value,
     routingOnError: document.getElementById('integRoutingOnError').value,
+    geocoderEngine: document.getElementById('integGeocoderEngine').value,
+    geocoderUrl: document.getElementById('integGeocoderUrl').value,
     covN: document.getElementById('integCovN').value,
     covS: document.getElementById('integCovS').value,
     covE: document.getElementById('integCovE').value,

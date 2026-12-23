@@ -5,19 +5,7 @@ import { getSetting } from './map-settings.js';
 import { t } from './map-i18n.js';
 import { haversineKm } from './map-utils.js';
 import { route, routingEnabled } from './map-routing.js';
-
-// Overpass-Kategorie-Treffer (falls der Hook gesetzt ist) VOR die Adress-
-// Ergebnisse mischen. Fehlt der Hook (statische App / Overpass aus) oder wirft
-// er, bleiben die Ergebnisse unverändert.
-function mergeOvpResults(map, query, results) {
-  if (typeof map._ovpAugment !== 'function') return results;
-  try {
-    const extra = map._ovpAugment(query);
-    return (extra && extra.length) ? extra.concat(results || []) : results;
-  } catch (e) {
-    return results;
-  }
-}
+import { buildGeocoder } from './map-geocoder.js';
 
 export function initMap() {
   // Zoom unten rechts — oben links sitzt der Seitenleisten-Knopf
@@ -59,25 +47,15 @@ export function initMap() {
   ).addTo(map);
   map.on('baselayerchange', e => { map.state.activeBase = e.layer; });
 
-  // Suche — Adressen via Nominatim, ergänzt um Overpass-Kategorien (A2). Die
-  // Kategorie-Ergänzung ist ein optionaler Hook (`map._ovpAugment` / `_ovpPick`),
-  // den map-overpass-ui.js nur setzt, wenn der Admin Overpass freigeschaltet hat
-  // — ohne ihn verhält sich die Suche wie bisher (reine Adress-/Ortssuche).
+  // Suche — Geocoder admin-wählbar (Nominatim/Photon/eigener Endpunkt, s.
+  // map-geocoder.js), ergänzt um Overpass-Kategorien (A2). Die Kategorie-
+  // Ergänzung ist ein optionaler Hook (`map._ovpAugment` / `_ovpPick`), den
+  // map-overpass-ui.js nur setzt, wenn der Admin Overpass freigeschaltet hat —
+  // ohne ihn verhält sich die Suche wie eine reine Adress-/Ortssuche. Ohne
+  // Config (statische App) gilt Nominatim (unverändert).
   if (L.Control.Geocoder) {
-    const nominatim = L.Control.Geocoder.nominatim();
-    const combined = {
-      geocode(query, cb, ctx) {
-        nominatim.geocode(query, (res) => cb.call(ctx, mergeOvpResults(map, query, res)), ctx);
-      },
-      suggest(query, cb, ctx) {
-        const done = (res) => cb.call(ctx, mergeOvpResults(map, query, res));
-        if (nominatim.suggest) nominatim.suggest(query, done, ctx); else done([]);
-      },
-      reverse(loc, scale, cb, ctx) {
-        if (nominatim.reverse) nominatim.reverse(loc, scale, cb, ctx); else cb.call(ctx, []);
-      },
-    };
-    L.Control.geocoder({ defaultMarkGeocode: false, placeholder: t('searchPlaceholder'), geocoder: combined })
+    const geocoder = buildGeocoder(map, window.TL_EDITOR?.integrations?.geocoder);
+    L.Control.geocoder({ defaultMarkGeocode: false, placeholder: t('searchPlaceholder'), geocoder })
       .on('markgeocode', e => {
         const g = e.geocode;
         // Kategorie-Treffer → Overpass-Suche im Ausschnitt (statt hinzoomen).
@@ -85,7 +63,11 @@ export function initMap() {
           map._ovpPick(g.properties.tlPreset);
           return;
         }
-        if (g && g.bbox) map.fitBounds(g.bbox);
+        // Flächentreffer → auf die Bounding-Box zoomen; Punkttreffer (z. B.
+        // Photon-POIs ohne extent) → fester Zoom statt Maximalzoom.
+        const bb = g && g.bbox;
+        if (bb && bb.isValid() && !bb.getSouthWest().equals(bb.getNorthEast())) map.fitBounds(bb);
+        else if (g && g.center) map.setView(g.center, 16);
       })
       .addTo(map);
   }
