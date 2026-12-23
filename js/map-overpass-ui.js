@@ -10,13 +10,36 @@
 // Kartenebene — die Tipp-Geste auf leerer Karte bleibt unberührt.
 
 import { freeTagFilter, fetchInBounds } from './map-overpass.js';
-import { OVERPASS_PRESETS, presetLabel, matchPresets } from './overpass-presets.js';
+import { OVERPASS_PRESETS, presetLabel, presetLabelOne, matchPresets } from './overpass-presets.js';
 import { createPoi, renumberAndRoute } from './map-pois.js';
 import { t, getLang } from './map-i18n.js';
 
 const fmtDist = m => m == null ? '' : (m < 1000
   ? `${Math.round(m)} m`
   : `${(m / 1000).toLocaleString(getLang(), { maximumFractionDigits: 1 })} km`);
+
+// Freie Tag-Eingabe → lesbarer Fallback-Name („amenity=drinking_water" →
+// „Drinking water"), falls ein Treffer keinen name-Tag hat.
+function humanizeFreeValue(freeVal) {
+  const v = (freeVal.split('=')[1] || freeVal).trim().replace(/_/g, ' ');
+  return v ? v.charAt(0).toUpperCase() + v.slice(1) : '';
+}
+
+// ---- Vorschau-Ebene (2b): Treffer als anklickbare Marker auf der Karte --------
+// Eigene LayerGroup, klar getrennt von den nummerierten Tour-Stationen. Zeigt,
+// WO die Overpass-Treffer liegen, damit man gezielt welche auswählen kann.
+function ensurePreviewLayer(map) {
+  if (!map._ovpPreview) map._ovpPreview = L.layerGroup().addTo(map);
+  return map._ovpPreview;
+}
+function clearPreview(map) { if (map._ovpPreview) map._ovpPreview.clearLayers(); }
+function previewIcon(emoji) {
+  return L.divIcon({
+    html: `<div class="tl-ovp-pin">${emoji || '📍'}</div>`,
+    className: 'tl-ovp-pinwrap',
+    iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12],
+  });
+}
 
 // Kategorie-Chips + freies Tag-Feld. Liefert { el, getFilter() }: getFilter gibt
 // das aktive Overpass-Filterfragment zurück (oder null, wenn nichts Gültiges).
@@ -65,6 +88,13 @@ function buildCategoryPicker() {
     },
     // Symbol der aktiven Kategorie (für die Trefferliste); bei freiem Tag ein Pin.
     getIcon() { return free.value.trim() ? '📍' : (activePreset()?.icon || '📍'); },
+    // Anzeigename für unbenannte Treffer (Singular der Kategorie bzw. freies Tag).
+    getFallbackName() {
+      const freeVal = free.value.trim();
+      if (freeVal) return humanizeFreeValue(freeVal);
+      const cat = activePreset();
+      return cat ? presetLabelOne(cat) : '';
+    },
   };
 }
 
@@ -116,6 +146,7 @@ export function setupOverpassControl(map, cfg) {
       const toggle = () => {
         const open = panel.style.display === 'none';
         panel.style.display = open ? 'block' : 'none';
+        if (!open) clearPreview(map); // Panel zu → Vorschau-Marker entfernen
       };
       L.DomEvent.on(btn, 'click', L.DomEvent.stop);
       L.DomEvent.on(btn, 'click', toggle);
@@ -126,8 +157,8 @@ export function setupOverpassControl(map, cfg) {
         searchBtn.disabled = true;
         results.textContent = t('ovpSearching');
         try {
-          const hits = await fetchInBounds(cfg.url, map.getBounds(), { filter });
-          renderResults(results, hits, (r) => {
+          const hits = await fetchInBounds(cfg.url, map.getBounds(), { filter, fallbackName: picker.getFallbackName() });
+          renderResults(map, results, hits, (r) => {
             createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
             renumberAndRoute(map);
           }, t('ovpAdd'), picker.getIcon());
@@ -177,7 +208,7 @@ function runCategorySearch(map, cfg, preset) {
   close.className = 'tl-ovp-close';
   close.textContent = '×';
   close.setAttribute('aria-label', '×');
-  close.onclick = () => { panel.style.display = 'none'; };
+  close.onclick = () => { panel.style.display = 'none'; clearPreview(map); };
   head.append(title, close);
   panel.appendChild(head);
   const results = document.createElement('div');
@@ -185,19 +216,22 @@ function runCategorySearch(map, cfg, preset) {
   results.textContent = t('ovpSearching');
   panel.appendChild(results);
 
-  fetchInBounds(cfg.url, map.getBounds(), { filter: preset.filter })
-    .then(hits => renderResults(results, hits, (r) => {
+  fetchInBounds(cfg.url, map.getBounds(), { filter: preset.filter, fallbackName: presetLabelOne(preset) })
+    .then(hits => renderResults(map, results, hits, (r) => {
       createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
       renumberAndRoute(map);
     }, t('ovpAdd'), preset.icon))
     .catch(() => { results.textContent = t('ovpError'); });
 }
 
-// Trefferliste rendern. onPick(r) wird beim Antippen eines Treffers aufgerufen;
-// actionLabel ist der Text des Aktions-Buttons je Treffer; icon das (Kategorie-)
-// Symbol, das jedem Treffer vorangestellt wird.
-function renderResults(container, hits, onPick, actionLabel, icon = '') {
+// Trefferliste rendern UND die Treffer als anklickbare Vorschau-Marker auf die
+// Karte legen (2b): Liste ↔ Karte sind verknüpft (Listeneintrag anklicken springt
+// zum Marker; Marker anklicken hebt den Eintrag hervor). onPick(r) übernimmt einen
+// Treffer als Station; actionLabel = Button-Text; icon = Kategorie-Symbol.
+function renderResults(map, container, hits, onPick, actionLabel, icon = '') {
   container.textContent = '';
+  const layer = ensurePreviewLayer(map);
+  layer.clearLayers();
   if (!hits.length) { container.textContent = t('ovpNone'); return; }
   hits.forEach(r => {
     const item = document.createElement('div');
@@ -220,13 +254,42 @@ function renderResults(container, hits, onPick, actionLabel, icon = '') {
     add.type = 'button';
     add.className = 'tl-ovp-add';
     add.textContent = actionLabel;
-    add.onclick = ev => {
-      ev.stopPropagation();
-      onPick(r);
-      add.textContent = '✓';
-      add.disabled = true;
-    };
     item.appendChild(add);
+
+    // Vorschau-Marker auf der Karte
+    const mk = L.marker([r.lat, r.lng], { icon: previewIcon(icon) }).addTo(layer);
+    const markPicked = () => {
+      item.classList.add('tl-ovp-picked');
+      add.textContent = '✓'; add.disabled = true;
+      mk.setOpacity(0.45);
+    };
+    const pick = () => { onPick(r); markPicked(); };
+    add.onclick = ev => { ev.stopPropagation(); pick(); };
+
+    // Popup am Marker (Inhalt als DOM, Handler beim Bauen gesetzt — s. Projekt-
+    // konvention, kein popupopen-Wiring).
+    const pop = document.createElement('div');
+    pop.className = 'tl-ovp-pop';
+    const pTtl = document.createElement('div');
+    pTtl.className = 'tl-ovp-pop-title';
+    pTtl.textContent = (icon ? icon + ' ' : '') + r.name;
+    pop.appendChild(pTtl);
+    if (r.dist != null) {
+      const pd = document.createElement('div');
+      pd.className = 'tl-ovp-pop-dist'; pd.textContent = fmtDist(r.dist);
+      pop.appendChild(pd);
+    }
+    const pAdd = document.createElement('button');
+    pAdd.type = 'button'; pAdd.className = 'tl-ovp-pop-add'; pAdd.textContent = actionLabel;
+    pAdd.onclick = () => { pick(); map.closePopup(); };
+    pop.appendChild(pAdd);
+    mk.bindPopup(pop);
+
+    // Verknüpfung Liste ↔ Karte
+    mk.on('popupopen', () => item.classList.add('tl-ovp-hl'));
+    mk.on('popupclose', () => item.classList.remove('tl-ovp-hl'));
+    item.onclick = () => { map.panTo([r.lat, r.lng]); mk.openPopup(); item.scrollIntoView({ block: 'nearest' }); };
+
     container.appendChild(item);
   });
 }
