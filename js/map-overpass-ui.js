@@ -263,11 +263,12 @@ function openOvpFloatingPanel(map, titleText) {
   }
   panel.textContent = '';
   panel.style.display = 'block';
-  // Direkt UNTER dem Suchfeld verankern (das 📍-Control sitzt jetzt darüber) →
-  // der ×-Knopf liegt dann unter allen Controls auf der Karte, nicht auf der
-  // Layer-Control. Ohne Geocoder bleibt der CSS-Standard (top:60).
+  // AUF Höhe des Suchfelds verankern (dessen Oberkante). Da das 📍-Control jetzt
+  // ÜBER dem Suchfeld sitzt, liegt der ×-Knopf des Panels unter allen Controls
+  // (über dem Suchfeld selbst) → beim Schließen klappt keine Layer-Control auf.
+  // Ohne Geocoder bleibt der CSS-Standard (top:60).
   const geo = map.getContainer().querySelector('.leaflet-control-geocoder');
-  if (geo) panel.style.top = Math.round(geo.getBoundingClientRect().bottom + 6) + 'px';
+  if (geo) panel.style.top = Math.round(geo.getBoundingClientRect().top) + 'px';
   const head = document.createElement('div');
   head.className = 'tl-ovp-head';
   const title = document.createElement('strong');
