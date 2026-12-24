@@ -300,8 +300,8 @@ $csrf = csrf_token();
   <div style="display:flex;flex-direction:column;gap:6px;max-width:820px">
     <label style="font-size:12px;color:#667"><?= L('Suchmaschine', 'Search engine') ?> <span title="<?= htmlspecialchars(L('Nominatim (Standard): präzise Adress-/Ortssuche, Treffer erst mit Enter. Photon (Komoot): Tippvervollständigung schon beim Tippen (flüssiger, tippfehlertolerant) — so wie osmapp es macht. Für intensiven Betrieb eine eigene Instanz einsetzen (unten eintragen); die öffentlichen Endpunkte haben Fair-Use-Grenzen.', 'Nominatim (default): precise address/place search, results on Enter. Photon (Komoot): type-ahead autocomplete while typing (smoother, typo-tolerant) — like osmapp does. For heavy use run your own instance (enter below); the public endpoints have fair-use limits.'), ENT_QUOTES) ?>" style="cursor:help;color:#2b6cb0;font-weight:700">&#9432;</span></label>
     <select id="integGeocoderEngine" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:inherit;max-width:280px">
-      <option value=""><?= L('Nominatim (Standard)', 'Nominatim (default)') ?></option>
-      <option value="photon"><?= L('Photon (Autocomplete)', 'Photon (autocomplete)') ?></option>
+      <option value="photon"><?= L('Photon (Standard, Autocomplete)', 'Photon (default, autocomplete)') ?></option>
+      <option value="nominatim"><?= L('Nominatim (Adresssuche)', 'Nominatim (address search)') ?></option>
     </select>
     <label style="font-size:12px;color:#667"><?= L('Eigener Endpunkt (optional)', 'Own endpoint (optional)') ?></label>
     <input id="integGeocoderUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://…" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
@@ -809,7 +809,7 @@ async function loadIntegrations() {
   document.getElementById('integRoutingMaxWp').value = (r.maxWaypoints && r.maxWaypoints >= 2) ? r.maxWaypoints : '';
   document.getElementById('integRoutingOnError').value = r.onError || 'straight';
   const gc = g.geocoder || {};
-  document.getElementById('integGeocoderEngine').value = gc.engine || '';
+  document.getElementById('integGeocoderEngine').value = (gc.engine === 'nominatim') ? 'nominatim' : 'photon';
   document.getElementById('integGeocoderUrl').value = gc.url || '';
   // P3 Hybrid: Roh-Werte (Bbox + Fallback)
   const cov = s.coverage || {};
