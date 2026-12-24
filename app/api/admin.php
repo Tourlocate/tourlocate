@@ -427,6 +427,20 @@ switch ($action) {
         tl_setting_set('overpass_limit', (is_numeric($ol) && (int) $ol >= 1) ? (string) (int) $ol : '');
         tl_setting_set('integ_layer_topo', $b('topo'));
         tl_setting_set('integ_layer_satellite', $b('satellite'));
+        // Eigene Basiskarten (Name | URL | Attribution [| maxZoom], eine pro Zeile).
+        // Nur Zeilen mit https-URL + {z}/{x}/{y} behalten (sonst verwirft bootstrap sie).
+        $lcLines = [];
+        foreach (preg_split('/\r?\n/', (string) ($input['layersCustom'] ?? '')) as $line) {
+            $line = trim($line);
+            if ($line === '') { continue; }
+            $p = array_map('trim', explode('|', $line));
+            $url = $p[1] ?? '';
+            if (($p[0] ?? '') !== '' && stripos($url, 'https://') === 0
+                && strpos($url, '{z}') !== false && strpos($url, '{x}') !== false && strpos($url, '{y}') !== false) {
+                $lcLines[] = $line;
+            }
+        }
+        tl_setting_set('layers_custom', tl_str_limit(implode("\n", $lcLines), 2000));
         tl_setting_set('integ_mapillary', $b('mapillary'));
         tl_setting_set('integ_mapillary_token', tl_str_limit(trim((string) ($input['mapillaryToken'] ?? '')), 500));
         // Routing: Engine (Whitelist), Basis-URL + optionaler Key.

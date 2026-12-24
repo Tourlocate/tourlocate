@@ -616,6 +616,25 @@ function tl_integrations(): array
             'OSM'      => true,
             'Topo'     => tl_integration_bool('integ_layer_topo', true),
             'Satellit' => tl_integration_bool('integ_layer_satellite', true),
+            // Eigene Basiskarten (andockbar): je Zeile „Name | URL | Attribution
+            // [| maxZoom]". Nur https-URLs mit {z}/{x}/{y}-Platzhaltern.
+            'custom'   => (static function () {
+                $out = [];
+                foreach (preg_split('/\r?\n/', (string) tl_setting('layers_custom', '')) as $line) {
+                    $p = array_map('trim', explode('|', $line));
+                    $name = $p[0] ?? ''; $url = $p[1] ?? '';
+                    if ($name === '' || $url === '') { continue; }
+                    if (stripos($url, 'https://') !== 0) { continue; }
+                    if (strpos($url, '{z}') === false || strpos($url, '{x}') === false || strpos($url, '{y}') === false) { continue; }
+                    $out[] = [
+                        'name'        => $name, // Gesamtlänge ist api-seitig (layers_custom) begrenzt
+                        'url'         => $url,
+                        'attribution' => $p[2] ?? '',
+                        'maxZoom'     => (isset($p[3]) && is_numeric($p[3])) ? max(1, min(23, (int) $p[3])) : 19,
+                    ];
+                }
+                return $out;
+            })(),
         ],
     ];
 }
