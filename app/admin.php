@@ -276,6 +276,11 @@ $csrf = csrf_token();
   <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px;color:#889"><input type="checkbox" checked disabled> OSM (<?= L('immer aktiv', 'always on') ?>)</label>
   <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integTopo"> OpenTopoMap (CC-BY-SA)</label>
   <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integSat"> <?= L('Satellit — Sentinel-2 (EOX, CC&nbsp;BY-NC-SA, nur nicht-kommerziell)', 'Satellite — Sentinel-2 (EOX, CC&nbsp;BY-NC-SA, non-commercial only)') ?></label>
+  <div style="display:flex;flex-direction:column;gap:4px;max-width:820px;margin-top:6px">
+    <label style="font-size:12px;color:#667"><?= L('Eigene Basiskarten (optional, eine pro Zeile): <code>Name | URL | Attribution [| maxZoom]</code>', 'Custom base maps (optional, one per line): <code>Name | URL | Attribution [| maxZoom]</code>') ?></label>
+    <textarea id="integLayersCustom" rows="3" autocomplete="off" spellcheck="false" placeholder="Luftbild | https://tiles.example.org/{z}/{x}/{y}.jpg | © Anbieter | 20" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace;resize:vertical"></textarea>
+    <span style="font-size:12px;color:#8a6d00"><?= L('XYZ-Kacheln mit <code>{z}/{x}/{y}</code> (nur <code>https://</code>). Der Kachel-Server muss <strong>CORS</strong> erlauben — sonst werden die Kacheln in manchen Browsern nicht angezeigt und nicht in den Offline-Export übernommen. <strong>Lizenz/Attribution selbst prüfen</strong> und als drittes Feld angeben (ohne Gewähr).', 'XYZ tiles with <code>{z}/{x}/{y}</code> (<code>https://</code> only). The tile server must allow <strong>CORS</strong> — otherwise tiles may not display in some browsers and are not included in the offline export. <strong>Check license/attribution yourself</strong> and put it in the third field (no warranty).') ?></span>
+  </div>
 
   <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Straßenfotos', 'Street photos') ?></div>
   <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integPano"> <?= L('Panoramax-Overlay (Kamera-Marker, CC-BY-SA) im Editor anbieten', 'Offer Panoramax overlay (camera markers, CC-BY-SA) in the editor') ?></label>
@@ -795,6 +800,8 @@ async function loadIntegrations() {
   const g = s.integrations || {}, layers = g.layers || {};
   document.getElementById('integTopo').checked = !!layers.Topo;
   document.getElementById('integSat').checked = !!layers.Satellit;
+  document.getElementById('integLayersCustom').value = (layers.custom || [])
+    .map(c => [c.name, c.url, c.attribution || '', c.maxZoom].join(' | ')).join('\n');
   document.getElementById('integPano').checked = !!g.panoramax;
   document.getElementById('integOverpass').checked = !!(g.overpass && g.overpass.enabled);
   document.getElementById('integOverpassEndpoints').value = ((g.overpass && g.overpass.endpoints) || []).join('\n');
@@ -827,6 +834,7 @@ document.getElementById('integSaveBtn').onclick = async () => {
   const s = await api('setintegrations', {
     topo: document.getElementById('integTopo').checked ? 1 : 0,
     satellite: document.getElementById('integSat').checked ? 1 : 0,
+    layersCustom: document.getElementById('integLayersCustom').value,
     panoramax: document.getElementById('integPano').checked ? 1 : 0,
     overpass: document.getElementById('integOverpass').checked ? 1 : 0,
     overpassEndpoints: document.getElementById('integOverpassEndpoints').value,

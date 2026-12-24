@@ -39,6 +39,19 @@ export function initMap() {
     ? Object.fromEntries(Object.entries(TILE_LAYERS).filter(([k]) => k === 'OSM' || layerCfg[k] !== false))
     : TILE_LAYERS;
 
+  // Eigene Basiskarten (admin-andockbar): zusätzliche XYZ-Kachel-Layer, die der
+  // Betreiber als Name/URL/Attribution hinterlegt (z. B. andere Satellitenbilder).
+  // crossOrigin wie bei den eingebauten Layern — nötig, damit der Offline-Export
+  // die Kacheln auf ein Canvas zeichnen kann (Kachel-Server muss CORS erlauben).
+  (layerCfg?.custom || []).forEach(c => {
+    if (!c || !c.name || !c.url || baseLayers[c.name]) return;
+    baseLayers[c.name] = L.tileLayer(c.url, {
+      attribution: c.attribution || '',
+      maxZoom: c.maxZoom || 19,
+      crossOrigin: 'anonymous',
+    });
+  });
+
   // Referenz behalten, damit optionale Overlays (z. B. Panoramax-Straßenfotos)
   // sich nachträglich per addOverlay einklinken können.
   map.layerControl = L.control.layers(
