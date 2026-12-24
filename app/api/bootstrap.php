@@ -576,10 +576,29 @@ function tl_integrations(): array
         // Default die öffentliche Instanz (oft überlastet → eigener empfohlen).
         'overpass' => [
             'enabled' => tl_integration_bool('integ_overpass', false),
-            // Leer lassen = kein fester Endpunkt → der Client nutzt direkt die
-            // eingebaute EU-Failover-Liste (schnelle Instanz zuerst). Nur ein
-            // ausdrücklich gesetzter Admin-Endpunkt kommt davor.
             'url'     => tl_setting('integ_overpass_url', ''),
+            // Geordnete Endpunkt-Liste (Failover-Abfolge, erster = bevorzugt),
+            // admin-editierbar & transparent. Leer → Rückfall: alter Einzel-
+            // Endpunkt (falls gesetzt) zuerst, dann die eingebauten EU-Instanzen.
+            'endpoints' => (static function () {
+                $defaults = [
+                    'https://overpass.private.coffee/api/interpreter',
+                    'https://overpass-api.de/api/interpreter',
+                ];
+                $raw = (string) tl_setting('overpass_endpoints', '');
+                $eps = array_values(array_filter(
+                    array_map('trim', preg_split('/\r?\n/', $raw)),
+                    static fn ($u) => $u !== '' && stripos($u, 'https://') === 0
+                ));
+                if ($eps) {
+                    return array_values(array_unique($eps));
+                }
+                $single = trim((string) tl_setting('integ_overpass_url', ''));
+                return array_values(array_unique(array_merge(
+                    ($single !== '' && stripos($single, 'https://') === 0) ? [$single] : [],
+                    $defaults
+                )));
+            })(),
             // Max. Treffer pro Suche (Overpass-Ausgabegrenze). Höher findet mehr
             // (Marker werden geclustert); leer/0 = Default 500.
             'limit'   => (static function () {

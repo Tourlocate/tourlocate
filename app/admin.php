@@ -289,9 +289,9 @@ $csrf = csrf_token();
   <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Orte in der Nähe (OSM)', 'Nearby places (OSM)') ?></div>
   <label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><input type="checkbox" id="integOverpass"> <?= L('„Orte in der Nähe" über Overpass im Editor anbieten (OSM-Orte als Station übernehmen, inkl. Wikipedia-Tag)', 'Offer “nearby places” via Overpass in the editor (add OSM places as stations, incl. Wikipedia tag)') ?></label>
   <div style="display:flex;flex-direction:column;gap:3px;margin:4px 0 0 26px;max-width:820px">
-    <label style="font-size:12px;color:#667"><?= L('Overpass-Endpunkt (URL)', 'Overpass endpoint (URL)') ?></label>
-    <input id="integOverpassUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://overpass-api.de/api/interpreter" style="max-width:460px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
-    <span style="font-size:12px;color:#8a6d00"><?= L('Leer lassen = öffentliche Instanz <code>overpass-api.de</code> (oft überlastet/ratenbegrenzt → eigene Instanz oder ein Mirror empfohlen). <strong>Fair-Use selbst beachten.</strong> Die Abfrage läuft direkt aus dem Browser (CORS-fähiger Endpunkt nötig). Mehrere öffentliche EU-Instanzen dienen automatisch als Ausweich (Failover).', 'Leave empty = public instance <code>overpass-api.de</code> (often overloaded/rate-limited → own instance or a mirror recommended). <strong>Mind fair use yourself.</strong> The query runs directly from the browser (a CORS-enabled endpoint is required). Several public EU instances act as automatic failover.') ?></span>
+    <label style="font-size:12px;color:#667"><?= L('Overpass-Endpunkte (Reihenfolge, einer pro Zeile)', 'Overpass endpoints (in order, one per line)') ?></label>
+    <textarea id="integOverpassEndpoints" rows="3" autocomplete="off" spellcheck="false" placeholder="https://overpass.private.coffee/api/interpreter&#10;https://overpass-api.de/api/interpreter" style="max-width:560px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace;resize:vertical"></textarea>
+    <span style="font-size:12px;color:#8a6d00"><?= L('Die <strong>Abfolge der Overpass-Instanzen</strong> für die Suche: der <strong>erste</strong> wird bevorzugt, die weiteren dienen als automatischer <strong>Ausweich (Failover)</strong>, falls einer überlastet/nicht erreichbar ist. Eine <strong>eigene Instanz</strong> gehört nach oben (am zuverlässigsten). Nur <code>https://</code>-URLs; jeder Endpunkt muss <strong>CORS</strong> erlauben (die Abfrage läuft direkt aus dem Browser). Das Feld ist mit der aktuell genutzten Liste vorbelegt — frei editierbar. <strong>Fair-Use der öffentlichen Instanzen selbst beachten.</strong>', 'The <strong>sequence of Overpass instances</strong> used for search: the <strong>first</strong> is preferred, the rest act as automatic <strong>failover</strong> if one is overloaded/unreachable. Put your <strong>own instance</strong> at the top (most reliable). Only <code>https://</code> URLs; each endpoint must allow <strong>CORS</strong> (the query runs directly from the browser). The field is pre-filled with the list currently in use — freely editable. <strong>Mind the fair use of the public instances yourself.</strong>') ?></span>
     <label style="font-size:12px;color:#667;margin-top:4px"><?= L('Max. Treffer pro Suche', 'Max. results per search') ?> <span title="<?= htmlspecialchars(L('Obergrenze, wie viele Objekte eine Suche zurückgibt. Höher = mehr gefunden (die Marker werden zu Clustern gebündelt), aber etwas langsamer und mehr Last. Leer = 500. Für eine eigene Instanz kann man den Wert deutlich erhöhen.', 'Upper bound for how many objects a search returns. Higher = more found (markers are bundled into clusters), but a bit slower and more load. Empty = 500. With your own instance you can raise this considerably.'), ENT_QUOTES) ?>" style="cursor:help;color:#2b6cb0;font-weight:700">&#9432;</span></label>
     <input id="integOverpassLimit" type="number" min="1" step="1" inputmode="numeric" placeholder="500" style="max-width:160px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
   </div>
@@ -797,7 +797,7 @@ async function loadIntegrations() {
   document.getElementById('integSat').checked = !!layers.Satellit;
   document.getElementById('integPano').checked = !!g.panoramax;
   document.getElementById('integOverpass').checked = !!(g.overpass && g.overpass.enabled);
-  document.getElementById('integOverpassUrl').value = s.overpassUrl || '';
+  document.getElementById('integOverpassEndpoints').value = ((g.overpass && g.overpass.endpoints) || []).join('\n');
   document.getElementById('integOverpassLimit').value = (g.overpass && g.overpass.limit && g.overpass.limit !== 500) ? g.overpass.limit : '';
   document.getElementById('integMap').checked = !!(g.mapillary && g.mapillary.enabled);
   document.getElementById('integMapToken').value = s.mapillaryToken || '';
@@ -829,7 +829,7 @@ document.getElementById('integSaveBtn').onclick = async () => {
     satellite: document.getElementById('integSat').checked ? 1 : 0,
     panoramax: document.getElementById('integPano').checked ? 1 : 0,
     overpass: document.getElementById('integOverpass').checked ? 1 : 0,
-    overpassUrl: document.getElementById('integOverpassUrl').value,
+    overpassEndpoints: document.getElementById('integOverpassEndpoints').value,
     overpassLimit: document.getElementById('integOverpassLimit').value,
     mapillary: document.getElementById('integMap').checked ? 1 : 0,
     mapillaryToken: document.getElementById('integMapToken').value,
