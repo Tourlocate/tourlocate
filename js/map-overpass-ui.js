@@ -230,7 +230,7 @@ export function setupOverpassControl(map, cfg) {
         searchBtn.disabled = true;
         results.textContent = t('ovpSearching');
         try {
-          const hits = await fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName: picker.getFallbackName() });
+          const hits = await fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName: picker.getFallbackName(), endpoints: cfg.endpoints });
           await renderResults(map, results, hits, (r) => {
             createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
             renumberAndRoute(map);
@@ -325,7 +325,7 @@ function openOvpFloatingPanel(map, titleText) {
 
 // Gemeinsamer Abschluss: Treffer holen + rendern (POI-Übernahme beim Antippen).
 function runOvpSearch(map, cfg, filter, results, icon, fallbackName) {
-  fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName })
+  fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName, endpoints: cfg.endpoints })
     .then(hits => renderResults(map, results, hits, (r) => {
       createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
       renumberAndRoute(map);

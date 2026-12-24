@@ -415,7 +415,14 @@ switch ($action) {
         $b = static fn ($k) => !empty($input[$k]) ? '1' : '0';
         tl_setting_set('integ_panoramax', $b('panoramax'));
         tl_setting_set('integ_overpass', $b('overpass'));
-        tl_setting_set('integ_overpass_url', tl_str_limit(trim((string) ($input['overpassUrl'] ?? '')), 300));
+        // Overpass-Endpunktliste (Failover-Abfolge, einer pro Zeile, nur https).
+        $epLines = preg_split('/\r?\n/', (string) ($input['overpassEndpoints'] ?? ''));
+        $epClean = [];
+        foreach ($epLines as $u) {
+            $u = trim($u);
+            if ($u !== '' && stripos($u, 'https://') === 0) { $epClean[] = $u; }
+        }
+        tl_setting_set('overpass_endpoints', tl_str_limit(implode("\n", array_values(array_unique($epClean))), 1500));
         $ol = $input['overpassLimit'] ?? '';
         tl_setting_set('overpass_limit', (is_numeric($ol) && (int) $ol >= 1) ? (string) (int) $ol : '');
         tl_setting_set('integ_layer_topo', $b('topo'));

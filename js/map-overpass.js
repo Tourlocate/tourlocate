@@ -73,10 +73,13 @@ const OVERPASS_FALLBACKS = [
   'https://overpass-api.de/api/interpreter',         // FOSSGIS, Deutschland/EU (Referenz, oft überlastet)
 ];
 
-// Geordnete, deduplizierte Endpunktliste (Admin-Endpunkt zuerst).
-function overpassEndpoints(primary) {
+// Geordnete, deduplizierte Endpunktliste. Hat der Admin eine eigene Liste gesetzt
+// (explicit), gilt genau diese (transparente, mehrstufige Abfolge). Sonst: der
+// Einzel-Endpunkt (falls gesetzt) zuerst, dann die eingebauten EU-Instanzen.
+function overpassEndpoints(primary, explicit) {
   const list = [];
-  const add = (u) => { const v = (u || '').trim(); if (v && !list.includes(v)) list.push(v); };
+  const add = (u) => { const v = (u || '').trim(); if (v && /^https:\/\//i.test(v) && !list.includes(v)) list.push(v); };
+  if (Array.isArray(explicit) && explicit.length) { explicit.forEach(add); if (list.length) return list; }
   add(primary);
   OVERPASS_FALLBACKS.forEach(add);
   return list;
@@ -107,8 +110,8 @@ async function postOverpass(url, query) {
 // Überlastung/Fehler automatisch die nächste Instanz, damit „nicht erreichbar"
 // praktisch verschwindet (wie bei osmapp). Query als `data`-Formfeld (POST umgeht
 // URL-Längenlimits).
-async function runOverpass(url, query) {
-  const endpoints = overpassEndpoints(url);
+async function runOverpass(url, query, explicit) {
+  const endpoints = overpassEndpoints(url, explicit);
   let lastErr;
   for (let i = 0; i < endpoints.length; i++) {
     try {
@@ -162,17 +165,19 @@ function normalize(elements, originLat, originLng, fallbackName = '') {
 }
 
 // Treffer im Umkreis `radius` m um einen Punkt (für die POI-Dialog-Aktion).
-export async function fetchNearby(url, lat, lng, { filter, radius = 1200, limit = 40, fallbackName = '' } = {}) {
-  return normalize(await runOverpass(url, queryAround(filter, lat, lng, radius, limit)), lat, lng, fallbackName);
+// `endpoints` = optionale admin-definierte Endpunktliste (Failover-Abfolge).
+export async function fetchNearby(url, lat, lng, { filter, radius = 1200, limit = 40, fallbackName = '', endpoints } = {}) {
+  return normalize(await runOverpass(url, queryAround(filter, lat, lng, radius, limit), endpoints), lat, lng, fallbackName);
 }
 
 // Treffer im sichtbaren Kartenausschnitt (für den Karten-Button „Orte entdecken").
 // limit = Overpass-Ausgabegrenze; höher findet mehr (die Marker werden geclustert),
 // admin-konfigurierbar. Default großzügig, damit nicht wie früher bei 80 Schluss ist.
-export async function fetchInBounds(url, bounds, { filter, limit = 500, fallbackName = '' } = {}) {
+// `endpoints` = optionale admin-definierte Endpunktliste (Failover-Abfolge).
+export async function fetchInBounds(url, bounds, { filter, limit = 500, fallbackName = '', endpoints } = {}) {
   limit = (Number.isFinite(limit) && limit > 0) ? Math.floor(limit) : 500;
   const els = await runOverpass(
-    url, queryBbox(filter, bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast(), limit));
+    url, queryBbox(filter, bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast(), limit), endpoints);
   const c = bounds.getCenter();
   return normalize(els, c.lat, c.lng, fallbackName);
 }
