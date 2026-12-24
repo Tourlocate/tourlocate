@@ -560,17 +560,18 @@ function tl_integrations(): array
             'maxWaypoints' => $maxWp,
             'onError'      => $onError,
         ],
-        // Geocoder (Suche): engine '' = Nominatim (Standard), 'photon' = Komoot-
-        // Photon (Autocomplete). url leer = öffentliche Instanz. Kein Key nötig.
+        // Geocoder (Suche): 'photon' = Komoot-Photon (Autocomplete) ist Standard,
+        // 'nominatim' = präzise Adresssuche (Enter). url leer = öffentliche Instanz.
         'geocoder' => [
             'engine' => (static function () {
-                $e = (string) tl_setting('geocoder_engine', '');
-                return in_array($e, ['', 'nominatim', 'photon'], true) ? $e : '';
+                // Standard Photon (auch bei leerem/unbekanntem Wert); nur ein
+                // ausdrückliches 'nominatim' wählt Nominatim.
+                return tl_setting('geocoder_engine', '') === 'nominatim' ? 'nominatim' : 'photon';
             })(),
             'url' => tl_setting('geocoder_url', ''),
         ],
-        // Panoramax-Straßenfoto-Overlay im Editor (opt-in, Standard aus)
-        'panoramax' => tl_integration_bool('integ_panoramax', false),
+        // Panoramax-Straßenfoto-Overlay im Editor (Standard an; key-los, CC-BY-SA)
+        'panoramax' => tl_integration_bool('integ_panoramax', true),
         // Overpass „Orte in der Nähe" (opt-in). Endpunkt admin-konfigurierbar,
         // Default die öffentliche Instanz (oft überlastet → eigener empfohlen).
         'overpass' => [

@@ -89,13 +89,14 @@ function makeNominatimGeocoder(serviceUrl) {
 
 // ---- öffentlicher Einstieg -----------------------------------------------
 // Baut den Geocoder laut Konfiguration und mischt die Overpass-Kategorien ein.
-// cfg = { engine: ''|'nominatim'|'photon', url }.
+// cfg = { engine: 'photon'|'nominatim'|'', url }. STANDARD ist Photon (flüssiges
+// Autocomplete) — nur ein ausdrückliches 'nominatim' wählt Nominatim.
 export function buildGeocoder(map, cfg) {
   const engine = (cfg && cfg.engine) || '';
   const url = (cfg && cfg.url) || '';
-  const base = engine === 'photon'
-    ? makePhotonGeocoder(url, getLang())
-    : makeNominatimGeocoder(url);
+  const base = engine === 'nominatim'
+    ? makeNominatimGeocoder(url)
+    : makePhotonGeocoder(url, getLang());
   return {
     geocode(query, cb, ctx) {
       base.geocode(query, (res) => cb.call(ctx, mergeOvpResults(map, query, res)), ctx);
