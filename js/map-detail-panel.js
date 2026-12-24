@@ -3,16 +3,15 @@
 // und ein Foto/Einleitung aus Wikipedia. Desktop: Seitenpanel rechts; mobil:
 // Bottom-Sheet. „Zur Tour hinzufügen" übernimmt das Objekt als Station.
 //
-// Stufe 1 (dieses Modul): kuratierte Tag-Liste + Wikipedia-Foto/-Auszug bzw. das
-// `image`-Tag. Stufe 2 (später): Panoramax-Straßenfoto in der Nähe, Wikidata-Fakten.
+// Medien: kuratierte Tag-Liste + Foto/Auszug aus Wikipedia → Wikidata (P18/Kurz-
+// beschreibung) → `image`-Tag. BEWUSST OHNE Panoramax: das nächste Straßenfoto
+// zeigt oft etwas anderes als das Objekt (irreführend).
 //
 // Reines DOM/Overlay (kein Karten-Layer) → die Antipp-zum-Erstellen-Geste und die
 // „OSM interaktiv"-Klicklogik bleiben unberührt.
 
 import { t, getLang } from './map-i18n.js';
 import { wikiArticleUrl, wikiLang, shortenExtract } from './map-wikipedia.js';
-import { fetchStreetPhotosInBounds } from './map-streetview.js';
-import { haversineKm } from './map-utils.js';
 
 const PANEL_ID = 'tl-detail-panel';
 
@@ -84,17 +83,6 @@ async function fetchWikidata(qid, lang) {
   return { description, image };
 }
 
-// Panoramax (Stufe 2): nächstes Straßenfoto um den Punkt. Kleine Bbox, nicht-360°
-// bevorzugt (flachere Thumbnails), sonst das nächste. Panoramax ist key-los/CORS.
-async function fetchNearestPanoramax(lat, lng) {
-  const d = 0.0025; // ~250–300 m Umkreis
-  const photos = await fetchStreetPhotosInBounds([lng - d, lat - d, lng + d, lat + d], 60);
-  if (!photos.length) return null;
-  photos.forEach(p => { p._dist = haversineKm([[lat, lng], [p.lat, p.lng]]); });
-  photos.sort((a, b) => (a.pano === b.pano ? a._dist - b._dist : (a.pano ? 1 : -1)));
-  const p = photos[0];
-  return { img: p.full || p.thumb, pano: p.pano, attribution: p.attribution, url: p.url };
-}
 
 export function closeDetailPanel() {
   document.getElementById(PANEL_ID)?.remove();
@@ -175,10 +163,12 @@ export function openDetailPanel(map, data) {
   document.body.appendChild(panel);
 
   // --- Medien laden (Prioritätskette) --------------------------------------
-  // Foto:  Wikipedia-Thumbnail → Wikidata-P18 → image-Tag → Panoramax (Straße).
+  // Foto:  Wikipedia-Thumbnail → Wikidata-P18 → image-Tag.
   // Text:  Wikipedia-Auszug (gekürzt) → Wikidata-Kurzbeschreibung.
-  // Panoramax wird nur als Lückenfüller geladen (ein Request), wenn sonst kein
-  // Foto da ist → schont die API.
+  // BEWUSST KEIN Panoramax-Straßenfoto hier: das nächste Straßenbild zeigt oft
+  // etwas ganz anderes als das Objekt (z. B. die Straße statt des Spielplatzes).
+  // Panoramax erscheint nur im einschaltbaren Straßenfoto-Overlay und – wenn der
+  // Admin es freigeschaltet hat – als POI-Bild-Übernahme im Bearbeiten-Dialog.
   const photoEl = document.createElement('div');
   const textEl = document.createElement('div');
   media.append(photoEl, textEl);
@@ -233,14 +223,6 @@ export function openDetailPanel(map, data) {
     }
     if (!photo && tags.image && /^https?:\/\//i.test(tags.image)) {
       renderPhoto(tags.image, tags.image, ''); photo = true;
-    }
-    if (!photo) {
-      try {
-        const pano = await fetchNearestPanoramax(data.lat, data.lng);
-        if (pano && pano.img) {
-          renderPhoto(pano.img, pano.url, '📷 ' + (pano.attribution || 'Panoramax') + (pano.pano ? ' · 360°' : ''));
-        }
-      } catch (_) { /* kein Straßenfoto */ }
     }
   })();
 }
