@@ -70,6 +70,7 @@ function queryBbox(filter, s, w, n, e, limit) {
 // Flaschenhals (wir springen nur bei FEHLERN weiter, nicht bei Langsamkeit).
 const OVERPASS_FALLBACKS = [
   'https://overpass.private.coffee/api/interpreter', // Private.coffee, EU, key-los, ohne Rate-Limit (schnell)
+  'https://overpass.osm.ch/api/interpreter',         // SOSM, Schweiz/EU, key-los, CORS (geprüft)
   'https://overpass-api.de/api/interpreter',         // FOSSGIS, Deutschland/EU (Referenz, oft überlastet)
 ];
 
@@ -89,17 +90,19 @@ function overpassEndpoints(primary, explicit) {
 // (429) oder Serverfehler (5xx), Netzwerk- oder Parse-Fehler (HTML-Fehlerseite
 // statt JSON). Echte Query-Fehler (4xx außer 429) wiederholen wir NICHT.
 function overpassRetryable(err) {
+  if (err && err.name === 'AbortError') return false; // Nutzer hat abgebrochen → nicht weiterprobieren
   const s = err && err.status;
   if (s === 429 || (s >= 500 && s <= 599)) return true;
   if (s >= 400 && s < 500) return false;
   return true; // Netzwerk/Parse → nächste Instanz
 }
 
-async function postOverpass(url, query) {
+async function postOverpass(url, query, signal) {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: 'data=' + encodeURIComponent(query),
+    signal,
   });
   if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.status = res.status; throw e; }
   const data = await res.json(); // wirft bei HTML-Fehlerseite → als retrybar behandelt
@@ -110,12 +113,12 @@ async function postOverpass(url, query) {
 // Überlastung/Fehler automatisch die nächste Instanz, damit „nicht erreichbar"
 // praktisch verschwindet (wie bei osmapp). Query als `data`-Formfeld (POST umgeht
 // URL-Längenlimits).
-async function runOverpass(url, query, explicit) {
+async function runOverpass(url, query, explicit, signal) {
   const endpoints = overpassEndpoints(url, explicit);
   let lastErr;
   for (let i = 0; i < endpoints.length; i++) {
     try {
-      return await postOverpass(endpoints[i], query);
+      return await postOverpass(endpoints[i], query, signal);
     } catch (e) {
       lastErr = e;
       if (i < endpoints.length - 1 && overpassRetryable(e)) continue; // nächste Instanz
@@ -166,18 +169,18 @@ function normalize(elements, originLat, originLng, fallbackName = '') {
 
 // Treffer im Umkreis `radius` m um einen Punkt (für die POI-Dialog-Aktion).
 // `endpoints` = optionale admin-definierte Endpunktliste (Failover-Abfolge).
-export async function fetchNearby(url, lat, lng, { filter, radius = 1200, limit = 40, fallbackName = '', endpoints } = {}) {
-  return normalize(await runOverpass(url, queryAround(filter, lat, lng, radius, limit), endpoints), lat, lng, fallbackName);
+export async function fetchNearby(url, lat, lng, { filter, radius = 1200, limit = 40, fallbackName = '', endpoints, signal } = {}) {
+  return normalize(await runOverpass(url, queryAround(filter, lat, lng, radius, limit), endpoints, signal), lat, lng, fallbackName);
 }
 
 // Treffer im sichtbaren Kartenausschnitt (für den Karten-Button „Orte entdecken").
 // limit = Overpass-Ausgabegrenze; höher findet mehr (die Marker werden geclustert),
 // admin-konfigurierbar. Default großzügig, damit nicht wie früher bei 80 Schluss ist.
 // `endpoints` = optionale admin-definierte Endpunktliste (Failover-Abfolge).
-export async function fetchInBounds(url, bounds, { filter, limit = 500, fallbackName = '', endpoints } = {}) {
+export async function fetchInBounds(url, bounds, { filter, limit = 500, fallbackName = '', endpoints, signal } = {}) {
   limit = (Number.isFinite(limit) && limit > 0) ? Math.floor(limit) : 500;
   const els = await runOverpass(
-    url, queryBbox(filter, bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast(), limit), endpoints);
+    url, queryBbox(filter, bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast(), limit), endpoints, signal);
   const c = bounds.getCenter();
   return normalize(els, c.lat, c.lng, fallbackName);
 }
