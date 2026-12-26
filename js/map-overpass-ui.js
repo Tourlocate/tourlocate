@@ -260,6 +260,17 @@ export function setupOverpassControl(map, cfg) {
   const pinEl = ctrl.getContainer();
   if (corner && geoEl && pinEl && pinEl.parentNode === corner) corner.insertBefore(pinEl, geoEl);
 
+  // Tippt man erneut ins Suchfeld, das Overpass-Ergebnispanel wieder ausblenden,
+  // damit die Vorschlagsliste des Suchfelds sofort voll sichtbar ist. Delegation
+  // auf dem Control (input-Events blubbern) → robust, falls das Eingabefeld intern
+  // neu erzeugt wird.
+  if (geoEl) {
+    geoEl.addEventListener('input', () => {
+      const p = document.getElementById('tl-ovp-searchpanel');
+      if (p && p.style.display !== 'none') { p.style.display = 'none'; clearPreview(map); }
+    });
+  }
+
   // A2 — Erkennung im Such(Geocoder)-Feld: Hooks setzen, die map-core beim Tippen
   // abfragt. Tippt man „Defibrillator", bietet das Suchfeld die Kategorie an;
   // tippt man „Edeka" (oder irgendeinen Namen/eine Marke), zusätzlich eine
