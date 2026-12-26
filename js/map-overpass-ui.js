@@ -114,6 +114,41 @@ function buildCategoryPicker() {
   free.onclick = ev => ev.stopPropagation();
   el.appendChild(free);
 
+  // Kleine Einführung + klickbare Beispiel-Tags (viele kennen das key=value-
+  // Schema von OSM nicht). <details> = nativer Auf-/Zuklapper (auch mobil). Ein
+  // Beispiel anzuklicken füllt das Freitext-Feld.
+  const help = document.createElement('details');
+  help.className = 'tl-ovp-help';
+  const sum = document.createElement('summary');
+  sum.textContent = t('ovpFreeHelp');
+  help.appendChild(sum);
+  const intro = document.createElement('div');
+  intro.className = 'tl-ovp-help-intro';
+  intro.textContent = t('ovpFreeHelpIntro');
+  help.appendChild(intro);
+  const exWrap = document.createElement('div');
+  exWrap.className = 'tl-ovp-help-ex';
+  ['amenity=cafe', 'amenity=bench', 'amenity=drinking_water', 'shop=bakery',
+    'tourism=viewpoint', 'emergency=defibrillator', 'highway=bus_stop', 'leisure=playground']
+    .forEach(tag => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tl-ovp-help-tag'; b.textContent = tag;
+      b.onclick = ev => {
+        ev.stopPropagation();
+        free.value = tag;
+        free.dispatchEvent(new Event('input', { bubbles: true })); // Chip-Auswahl lösen
+        free.focus();
+      };
+      exWrap.appendChild(b);
+    });
+  help.appendChild(exWrap);
+  const more = document.createElement('a');
+  more.href = 'https://taginfo.openstreetmap.org/'; more.target = '_blank'; more.rel = 'noopener';
+  more.className = 'tl-ovp-help-more'; more.textContent = t('ovpFreeHelpMore');
+  more.onclick = ev => ev.stopPropagation();
+  help.appendChild(more);
+  el.appendChild(help);
+
   const activePreset = () => OVERPASS_PRESETS.find(c => c.key === activeKey);
   return {
     el,
@@ -189,21 +224,26 @@ export function setupOverpassControl(map, cfg) {
       L.DomEvent.on(btn, 'click', L.DomEvent.stop);
       L.DomEvent.on(btn, 'click', toggle);
 
+      let searchCtrl = null; // AbortController der laufenden Suche (sonst null)
       searchBtn.onclick = async () => {
+        // Läuft bereits? → als Abbrechen-Knopf wirken.
+        if (searchCtrl) { searchCtrl.abort(); return; }
         const filter = picker.getFilter();
         if (!filter) { results.textContent = t('ovpBadTag'); return; }
-        searchBtn.disabled = true;
+        searchCtrl = new AbortController();
+        searchBtn.textContent = t('ovpCancel');
         results.textContent = t('ovpSearching');
         try {
-          const hits = await fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName: picker.getFallbackName() });
+          const hits = await fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName: picker.getFallbackName(), endpoints: cfg.endpoints, signal: searchCtrl.signal });
           await renderResults(map, results, hits, (r) => {
             createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
             renumberAndRoute(map);
           }, t('ovpAdd'), picker.getIcon(), cfg.limit);
         } catch (e) {
-          results.textContent = t('ovpError');
+          results.textContent = (e && e.name === 'AbortError') ? t('ovpCancelled') : t('ovpError');
         } finally {
-          searchBtn.disabled = false;
+          searchCtrl = null;
+          searchBtn.textContent = t('ovpSearch');
         }
       };
       return wrap;
@@ -263,11 +303,12 @@ function openOvpFloatingPanel(map, titleText) {
   }
   panel.textContent = '';
   panel.style.display = 'block';
-  // Direkt UNTER dem Suchfeld verankern (das 📍-Control sitzt jetzt darüber) →
-  // der ×-Knopf liegt dann unter allen Controls auf der Karte, nicht auf der
-  // Layer-Control. Ohne Geocoder bleibt der CSS-Standard (top:60).
+  // AUF Höhe des Suchfelds verankern (dessen Oberkante). Da das 📍-Control jetzt
+  // ÜBER dem Suchfeld sitzt, liegt der ×-Knopf des Panels unter allen Controls
+  // (über dem Suchfeld selbst) → beim Schließen klappt keine Layer-Control auf.
+  // Ohne Geocoder bleibt der CSS-Standard (top:60).
   const geo = map.getContainer().querySelector('.leaflet-control-geocoder');
-  if (geo) panel.style.top = Math.round(geo.getBoundingClientRect().bottom + 6) + 'px';
+  if (geo) panel.style.top = Math.round(geo.getBoundingClientRect().top) + 'px';
   const head = document.createElement('div');
   head.className = 'tl-ovp-head';
   const title = document.createElement('strong');
@@ -288,13 +329,27 @@ function openOvpFloatingPanel(map, titleText) {
 }
 
 // Gemeinsamer Abschluss: Treffer holen + rendern (POI-Übernahme beim Antippen).
+// Während der Suche steht ein Abbrechen-Knopf neben dem „Suche …"-Hinweis.
 function runOvpSearch(map, cfg, filter, results, icon, fallbackName) {
-  fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName })
+  const ctrl = new AbortController();
+  results.textContent = '';
+  const loading = document.createElement('div');
+  loading.className = 'tl-ovp-loading';
+  const span = document.createElement('span');
+  span.textContent = t('ovpSearching');
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'tl-ovp-cancel';
+  cancel.textContent = t('ovpCancel');
+  cancel.onclick = () => ctrl.abort();
+  loading.append(span, cancel);
+  results.appendChild(loading);
+  fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName, endpoints: cfg.endpoints, signal: ctrl.signal })
     .then(hits => renderResults(map, results, hits, (r) => {
       createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
       renumberAndRoute(map);
     }, t('ovpAdd'), icon, cfg.limit))
-    .catch(() => { results.textContent = t('ovpError'); });
+    .catch(e => { results.textContent = (e && e.name === 'AbortError') ? t('ovpCancelled') : t('ovpError'); });
 }
 
 // A2 — Kategorie-Suche im Ausschnitt (aus dem Suchfeld).

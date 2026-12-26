@@ -3,7 +3,7 @@
 // dazu — Bilder werden verkleinert + hochgeladen, der Zustand wird in der
 // Präsentation gespeichert.
 
-import { initMap, fitToMarkers, serializeRouteSegments, hydrateRouteSegments } from '../js/map-core.js';
+import { initMap, fitToMarkers, serializePresentationGeometry, hydrateRouteSegments } from '../js/map-core.js';
 import { setupPOIs, createPoi, renumberAndRoute } from '../js/map-pois.js';
 import { setupUI } from '../js/map-ui.js';
 import { setupIO } from '../js/map-io.js';
@@ -126,9 +126,12 @@ async function save(map) {
     // Routen-Geometrie mitspeichern, damit die öffentliche Ansicht bei
     // "Route" die echte Strecke zeigt (ohne dort neu routen zu müssen).
     // track = importierte Aufzeichnung (für den Track-Modus, editierbar).
-    // routeSegments = Abschnitts-Geometrie (P2): beim erneuten Öffnen wird der
-    // Routing-Cache daraus vorbefüllt → unveränderte Abschnitte nicht neu routen.
-    data: { pois, route: map.state.routeCoords || [], routeSegments: serializeRouteSegments(map), track: map.state.track || null, allowDownload: getSetting('imgDownload') === 'on' },
+    // serializePresentationGeometry liefert route + routeSegments OHNE Doppelung
+    // (bei "Route" nur die Abschnitte; sonst die flache, verkleinerte Linie) und
+    // verkleinert die Geometrie (runden + vereinfachen) gegen die 2-MB-Grenze.
+    // routeSegments (P2): beim erneuten Öffnen wird der Routing-Cache daraus
+    // vorbefüllt → unveränderte Abschnitte nicht neu routen.
+    data: { pois, ...serializePresentationGeometry(map), track: map.state.track || null, allowDownload: getSetting('imgDownload') === 'on' },
     base_updated_at: baseUpdatedAt,
     csrf
   };

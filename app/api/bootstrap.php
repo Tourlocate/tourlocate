@@ -560,25 +560,45 @@ function tl_integrations(): array
             'maxWaypoints' => $maxWp,
             'onError'      => $onError,
         ],
-        // Geocoder (Suche): engine '' = Nominatim (Standard), 'photon' = Komoot-
-        // Photon (Autocomplete). url leer = öffentliche Instanz. Kein Key nötig.
+        // Geocoder (Suche): 'photon' = Komoot-Photon (Autocomplete) ist Standard,
+        // 'nominatim' = präzise Adresssuche (Enter). url leer = öffentliche Instanz.
         'geocoder' => [
             'engine' => (static function () {
-                $e = (string) tl_setting('geocoder_engine', '');
-                return in_array($e, ['', 'nominatim', 'photon'], true) ? $e : '';
+                // Standard Photon (auch bei leerem/unbekanntem Wert); nur ein
+                // ausdrückliches 'nominatim' wählt Nominatim.
+                return tl_setting('geocoder_engine', '') === 'nominatim' ? 'nominatim' : 'photon';
             })(),
             'url' => tl_setting('geocoder_url', ''),
         ],
-        // Panoramax-Straßenfoto-Overlay im Editor (opt-in, Standard aus)
-        'panoramax' => tl_integration_bool('integ_panoramax', false),
+        // Panoramax-Straßenfoto-Overlay im Editor (Standard an; key-los, CC-BY-SA)
+        'panoramax' => tl_integration_bool('integ_panoramax', true),
         // Overpass „Orte in der Nähe" (opt-in). Endpunkt admin-konfigurierbar,
         // Default die öffentliche Instanz (oft überlastet → eigener empfohlen).
         'overpass' => [
             'enabled' => tl_integration_bool('integ_overpass', false),
-            // Leer lassen = kein fester Endpunkt → der Client nutzt direkt die
-            // eingebaute EU-Failover-Liste (schnelle Instanz zuerst). Nur ein
-            // ausdrücklich gesetzter Admin-Endpunkt kommt davor.
             'url'     => tl_setting('integ_overpass_url', ''),
+            // Geordnete Endpunkt-Liste (Failover-Abfolge, erster = bevorzugt),
+            // admin-editierbar & transparent. Leer → Rückfall: alter Einzel-
+            // Endpunkt (falls gesetzt) zuerst, dann die eingebauten EU-Instanzen.
+            'endpoints' => (static function () {
+                $defaults = [
+                    'https://overpass.private.coffee/api/interpreter',
+                    'https://overpass-api.de/api/interpreter',
+                ];
+                $raw = (string) tl_setting('overpass_endpoints', '');
+                $eps = array_values(array_filter(
+                    array_map('trim', preg_split('/\r?\n/', $raw)),
+                    static fn ($u) => $u !== '' && stripos($u, 'https://') === 0
+                ));
+                if ($eps) {
+                    return array_values(array_unique($eps));
+                }
+                $single = trim((string) tl_setting('integ_overpass_url', ''));
+                return array_values(array_unique(array_merge(
+                    ($single !== '' && stripos($single, 'https://') === 0) ? [$single] : [],
+                    $defaults
+                )));
+            })(),
             // Max. Treffer pro Suche (Overpass-Ausgabegrenze). Höher findet mehr
             // (Marker werden geclustert); leer/0 = Default 500.
             'limit'   => (static function () {
@@ -596,6 +616,25 @@ function tl_integrations(): array
             'OSM'      => true,
             'Topo'     => tl_integration_bool('integ_layer_topo', true),
             'Satellit' => tl_integration_bool('integ_layer_satellite', true),
+            // Eigene Basiskarten (andockbar): je Zeile „Name | URL | Attribution
+            // [| maxZoom]". Nur https-URLs mit {z}/{x}/{y}-Platzhaltern.
+            'custom'   => (static function () {
+                $out = [];
+                foreach (preg_split('/\r?\n/', (string) tl_setting('layers_custom', '')) as $line) {
+                    $p = array_map('trim', explode('|', $line));
+                    $name = $p[0] ?? ''; $url = $p[1] ?? '';
+                    if ($name === '' || $url === '') { continue; }
+                    if (stripos($url, 'https://') !== 0) { continue; }
+                    if (strpos($url, '{z}') === false || strpos($url, '{x}') === false || strpos($url, '{y}') === false) { continue; }
+                    $out[] = [
+                        'name'        => $name, // Gesamtlänge ist api-seitig (layers_custom) begrenzt
+                        'url'         => $url,
+                        'attribution' => $p[2] ?? '',
+                        'maxZoom'     => (isset($p[3]) && is_numeric($p[3])) ? max(1, min(23, (int) $p[3])) : 19,
+                    ];
+                }
+                return $out;
+            })(),
         ],
     ];
 }

@@ -288,15 +288,31 @@ $locale = tl_lang() === 'en' ? 'en-GB' : 'de-DE';
 
   // Verbindung gemäß Einstellung: keine / Linie / Route
   if (D.lineMode !== 'none') {
-    var line = (Array.isArray(D.route) && D.route.length>1)
-      ? D.route
-      : (D.pois||[]).map(function(p){ return [p.lat,p.lng]; });
+    // Geometrie-Quelle: Neue Präsentationen speichern bei "Route" nur die
+    // Abschnitte (routeSegments) und lassen `route` leer (keine Doppelung) — die
+    // Linie wird hier daraus zusammengesetzt, die km-Summe aus den Abschnitts-km
+    // (exakt). Ältere Präsentationen haben `route` gefüllt → wie bisher.
+    var segs = D.routeSegments && D.routeSegments.segments;
+    var line, kmFromSegs = null;
+    if ((!Array.isArray(D.route) || !D.route.length) && Array.isArray(segs) && segs.length) {
+      line = []; kmFromSegs = 0;
+      segs.forEach(function(s){
+        if (!Array.isArray(s.coords)) return;
+        if (typeof s.km === 'number') kmFromSegs += s.km;
+        for (var j = (line.length ? 1 : 0); j < s.coords.length; j++) line.push(s.coords[j]);
+      });
+    } else {
+      line = (Array.isArray(D.route) && D.route.length>1)
+        ? D.route
+        : (D.pois||[]).map(function(p){ return [p.lat,p.lng]; });
+    }
     if (line.length>1) {
       L.polyline(line, {weight:4, color:'#d33'}).addTo(map);
       // Gesamtstrecke entlang der Verbindung (Route-Geometrie bzw. Luftlinie)
       // als kleines Feld unten links — wie im Editor („Gesamt: X.X km").
       var km = 0;
-      for (var k = 1; k < line.length; k++) km += haversineKm(line[k-1], line[k]);
+      if (kmFromSegs != null) km = kmFromSegs;
+      else for (var k = 1; k < line.length; k++) km += haversineKm(line[k-1], line[k]);
       if (km > 0) {
         var dc = L.control({ position: 'bottomleft' });
         dc.onAdd = function () {

@@ -2,7 +2,7 @@
 
 const DEFAULTS = {
   lang: 'de',           // 'de' | 'en'
-  lineMode: 'route',    // 'route' | 'straight' | 'none'
+  lineMode: 'straight', // 'route' | 'straight' | 'none' — Standard: Luftlinie (keine Routing-Anfragen, bis der Nutzer „Route" wählt → schont Engine/Kontingent)
   profile: 'car',       // 'car' | 'bike' | 'foot'
   imgQuality: 'medium', // 'small' | 'medium' | 'large' | 'original'
   sidebar: '',          // '' = automatisch (Desktop offen, mobil zu), 'open' | 'closed'
