@@ -86,15 +86,18 @@ function overpassEndpoints(primary, explicit) {
   return list;
 }
 
-// Ein Fehler, bei dem es sich lohnt, die nächste Instanz zu probieren: Überlastung
-// (429) oder Serverfehler (5xx), Netzwerk- oder Parse-Fehler (HTML-Fehlerseite
-// statt JSON). Echte Query-Fehler (4xx außer 429) wiederholen wir NICHT.
+// Ein Fehler, bei dem es sich lohnt, die nächste Instanz zu probieren. NUR ein
+// echtes HTTP 400 (Bad Request = fehlerhafte Overpass-Query) ist auf JEDER Instanz
+// gleich → nicht wiederholen. Alles andere (403/404/406/408/429, 5xx, Netzwerk-
+// oder Parse-Fehler) ist instanz-spezifisch → nächste Instanz versuchen. Früher
+// galten ALLE 4xx als nicht-retrybar — ein 406 (das z. B. overpass-api.de liefert)
+// brach dadurch sofort ab, ohne eine andere Instanz zu probieren, und ein 4xx
+// erscheint nicht als Konsolenfehler → „ganz schnell nicht erreichbar, nichts im Log".
 function overpassRetryable(err) {
   if (err && err.name === 'AbortError') return false; // Nutzer hat abgebrochen → nicht weiterprobieren
   const s = err && err.status;
-  if (s === 429 || (s >= 500 && s <= 599)) return true;
-  if (s >= 400 && s < 500) return false;
-  return true; // Netzwerk/Parse → nächste Instanz
+  if (s === 400) return false; // echter Query-Fehler → auf jeder Instanz gleich
+  return true; // 403/404/406/408/429/5xx/Netz/Parse → nächste Instanz
 }
 
 async function postOverpass(url, query, signal) {
@@ -121,6 +124,11 @@ async function runOverpass(url, query, explicit, signal) {
       return await postOverpass(endpoints[i], query, signal);
     } catch (e) {
       lastErr = e;
+      // Sichtbar machen, welche Instanz warum ausfiel (ein HTTP-4xx taucht sonst
+      // NICHT als Konsolenfehler auf → wirkte wie „testet gar nicht").
+      if (!(e && e.name === 'AbortError')) {
+        console.warn('[Overpass]', endpoints[i], '→', e && (e.status ? 'HTTP ' + e.status : (e.name || e.message || e)));
+      }
       if (i < endpoints.length - 1 && overpassRetryable(e)) continue; // nächste Instanz
       throw e;
     }
