@@ -96,6 +96,65 @@ export function haversineKm(coords) {
   return sum;
 }
 
+// =============== Geometrie verkleinern (für die Persistenz) ===============
+// Routen-Geometrie von OSRM & Co. ist sehr dicht (viele Nachkommastellen, viele
+// quasi überflüssige Stützpunkte auf geraden Stücken). Beim Speichern einer
+// Präsentation lässt sich das stark eindampfen, ohne dass die Linie sichtbar
+// anders aussieht — wichtig gegen die 2-MB-Grenze bei sehr langen Routen.
+
+// Koordinaten auf `dp` Nachkommastellen runden (5 ≈ 1,1 m — für Kartenanzeige
+// mehr als genug, spart aber ~30-40 % Zeichen).
+export function roundLatLng(coords, dp = 5) {
+  if (!Array.isArray(coords)) return coords;
+  const f = Math.pow(10, dp);
+  return coords.map(c => [Math.round(c[0] * f) / f, Math.round(c[1] * f) / f]);
+}
+
+// Senkrechter Abstand (m) von Punkt p zur Strecke a–b, äquirektangulär genähert
+// (für kurze Abschnitte völlig ausreichend; latRef = Bezugsbreite).
+function perpDistanceM(p, a, b) {
+  const R = 6371000, rad = Math.PI / 180;
+  const cosLat = Math.cos(a[0] * rad);
+  const X = ll => ll[1] * rad * cosLat * R; // lng → x
+  const Y = ll => ll[0] * rad * R;          // lat → y
+  const px = X(p), py = Y(p), ax = X(a), ay = Y(a), bx = X(b), by = Y(b);
+  const dx = bx - ax, dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return Math.hypot(px - ax, py - ay);
+  let t = ((px - ax) * dx + (py - ay) * dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+// Douglas-Peucker in lat/lng mit Toleranz in Metern. Behält Anfang/Ende und alle
+// Punkte, die mehr als `tolM` von der Verbindungslinie abweichen (→ Kurven/
+// Abbiegungen bleiben erhalten, nur gerade Zwischenstücke fallen weg).
+// Iterativ (Stack) statt rekursiv → kein Stacküberlauf bei zehntausenden Punkten.
+export function simplifyLatLng(coords, tolM = 5) {
+  if (!Array.isArray(coords) || coords.length <= 2) return coords;
+  const keep = new Array(coords.length).fill(false);
+  keep[0] = keep[coords.length - 1] = true;
+  const stack = [[0, coords.length - 1]];
+  while (stack.length) {
+    const [lo, hi] = stack.pop();
+    let maxD = 0, idx = -1;
+    for (let i = lo + 1; i < hi; i++) {
+      const d = perpDistanceM(coords[i], coords[lo], coords[hi]);
+      if (d > maxD) { maxD = d; idx = i; }
+    }
+    if (idx !== -1 && maxD > tolM) {
+      keep[idx] = true;
+      stack.push([lo, idx], [idx, hi]);
+    }
+  }
+  return coords.filter((_, i) => keep[i]);
+}
+
+// Bequemer Kombi-Helfer: erst vereinfachen (auf Vollpräzision), dann runden.
+export function shrinkLatLng(coords, tolM = 5, dp = 5) {
+  return roundLatLng(simplifyLatLng(coords, tolM), dp);
+}
+
 // =============== Bild → verkleinertes JPEG als DataURL ===============
 // DDG-stabil: DataURL (FileReader) zuerst, dann Fallbacks.
 // HEIC/HEIF wird vorab (im Worker) nach JPEG konvertiert.
