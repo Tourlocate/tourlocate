@@ -233,6 +233,11 @@ function deactivate(map) {
 
 // ---- Eigene Leaflet-Ebene, die MapLibre faul nachlädt ----------------------
 const OsmInteractiveLayer = L.Layer.extend({
+  // Attribution für die Attributionszeile (Leaflet liest getAttribution() beim
+  // layeradd/-remove) — OpenFreeMap + OSM müssen genannt werden.
+  options: {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a>',
+  },
   // Für den Offline-Export (map-io captureFromTiles liest base._url): die WebGL-
   // Vektorebene ist nicht einfangbar → als Snapshot auf OSM-Raster zurückfallen,
   // damit der Export nicht ohne Hintergrund dasteht. Live bleibt es Vektor.
