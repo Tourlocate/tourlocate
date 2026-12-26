@@ -3,7 +3,7 @@
 import { DEFAULT_VIEW, TILE_LAYERS } from './map-config.js';
 import { getSetting } from './map-settings.js';
 import { t } from './map-i18n.js';
-import { haversineKm } from './map-utils.js';
+import { haversineKm, shrinkLatLng } from './map-utils.js';
 import { route, routingEnabled } from './map-routing.js';
 import { buildGeocoder } from './map-geocoder.js';
 
@@ -470,10 +470,38 @@ export function serializeRouteSegments(map) {
       const a = { lat: pois[i].lat, lng: pois[i].lng };
       const b = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
       const s = map._segCache.get(segKey(pickRouting(routing, a, b), profile, a, b));
-      if (s) segments.push({ a: [a.lat, a.lng], b: [b.lat, b.lng], coords: s.coords, km: s.km });
+      if (s) {
+        // Geometrie verkleinern (runden + vereinfachen) — die Linie bleibt
+        // optisch gleich, spart aber massiv Platz bei langen Routen.
+        segments.push({ a: [a.lat, a.lng], b: [b.lat, b.lng], coords: shrinkLatLng(s.coords), km: s.km });
+      } else {
+        // Nicht gecachter Abschnitt (z. B. Luftlinie als Fallback nach Routing-
+        // Fehler): als gerade Linie ablegen, damit der Viewer eine lückenlose
+        // Gesamtlinie bekommt. `straight:true` → hydrate cacht ihn NICHT, beim
+        // Öffnen wird er neu geroutet (erholt sich nach Reset).
+        const coords = [[a.lat, a.lng], [b.lat, b.lng]];
+        segments.push({ a: [a.lat, a.lng], b: [b.lat, b.lng], coords, km: haversineKm(coords), straight: true });
+      }
     }
   }
   return { sig: routingSig(routing, profile), segments };
+}
+
+// Gesamte Verbindungs-Geometrie für die Persistenz — ohne Doppelung:
+// - 'route' mit Abschnitten → NUR routeSegments (der Viewer setzt die Linie
+//   daraus zusammen), `route` bleibt leer.
+// - sonst ('straight'/'track'/'none' bzw. route ohne Abschnitte) → die flache,
+//   verkleinerte `route`; keine Segmente.
+// Früher wurden BEIDE voll gespeichert (dieselbe Geometrie doppelt → 2-MB-Problem).
+export function serializePresentationGeometry(map) {
+  if (getSetting('lineMode') === 'route') {
+    const segs = serializeRouteSegments(map);
+    if (segs.segments.length) return { route: [], routeSegments: segs };
+  }
+  return {
+    route: shrinkLatLng(map.state.routeCoords || []),
+    routeSegments: { sig: '', segments: [] },
+  };
 }
 
 // Gegenstück: gespeicherte Abschnitte in den Sitzungs-Cache übernehmen. Nur,
@@ -488,6 +516,7 @@ export function hydrateRouteSegments(map, saved) {
   // nicht → re-route, unkritisch.)
   if (saved.sig !== routingSig(routing, profile)) return;
   for (const s of saved.segments) {
+    if (s.straight) continue; // Luftlinien-Fallback → nicht cachen, beim Öffnen neu routen
     if (!Array.isArray(s.a) || !Array.isArray(s.b) || !Array.isArray(s.coords)) continue;
     const a = { lat: s.a[0], lng: s.a[1] };
     const b = { lat: s.b[0], lng: s.b[1] };
