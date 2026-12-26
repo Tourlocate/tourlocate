@@ -223,6 +223,11 @@ export function setupOverpassControl(map, cfg) {
       };
       L.DomEvent.on(btn, 'click', L.DomEvent.stop);
       L.DomEvent.on(btn, 'click', toggle);
+      // Von außen schließbar (z. B. wenn das Suchfeld geöffnet wird), damit das
+      // Kategorie-Panel nicht hinter der Vorschlagsliste hängen bleibt.
+      map._ovpCloseCategoryPanel = () => {
+        if (panel.style.display !== 'none') { panel.style.display = 'none'; clearPreview(map); }
+      };
 
       let searchCtrl = null; // AbortController der laufenden Suche (sonst null)
       searchBtn.onclick = async () => {
@@ -260,11 +265,14 @@ export function setupOverpassControl(map, cfg) {
   const pinEl = ctrl.getContainer();
   if (corner && geoEl && pinEl && pinEl.parentNode === corner) corner.insertBefore(pinEl, geoEl);
 
-  // Tippt man erneut ins Suchfeld, das Overpass-Ergebnispanel wieder ausblenden,
-  // damit die Vorschlagsliste des Suchfelds sofort voll sichtbar ist. Delegation
-  // auf dem Control (input-Events blubbern) → robust, falls das Eingabefeld intern
-  // neu erzeugt wird.
   if (geoEl) {
+    // Suchfeld geöffnet/fokussiert → das Kategorie-Panel (Stecknadel) schließen,
+    // damit es nicht im Hintergrund hinter der Vorschlagsliste hängen bleibt.
+    geoEl.addEventListener('focusin', () => map._ovpCloseCategoryPanel && map._ovpCloseCategoryPanel());
+    // Tippt man erneut ins Suchfeld, das Overpass-Ergebnispanel wieder ausblenden,
+    // damit die Vorschlagsliste des Suchfelds sofort voll sichtbar ist. Delegation
+    // auf dem Control (input-Events blubbern) → robust, falls das Eingabefeld intern
+    // neu erzeugt wird.
     geoEl.addEventListener('input', () => {
       const p = document.getElementById('tl-ovp-searchpanel');
       if (p && p.style.display !== 'none') { p.style.display = 'none'; clearPreview(map); }
