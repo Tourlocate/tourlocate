@@ -404,5 +404,12 @@ body.dragging-photos #dropOverlay{ display:flex; }
   }
 }
 
+/* Geocoder-Treffer als Station anbieten („Pin setzen") */
+.tl-geo-offer-name{ font-weight:600; margin-bottom:8px; overflow-wrap:anywhere; }
+.tl-geo-offer-add{
+  padding:5px 12px; border:1px solid #2b6cb0; border-radius:6px;
+  background:#2b6cb0; color:#fff; font:inherit; font-weight:600; cursor:pointer;
+}
+
 /* Straßenfoto-Thumbnail als Lightbox-Auslöser (sieht aus wie ein Bild) */
 .tl-cam-thumbbtn{ display:block; padding:0; border:0; background:none; cursor:zoom-in; line-height:0; }
