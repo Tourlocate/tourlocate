@@ -112,7 +112,8 @@ $home = $loggedIn ? 'dashboard.php' : 'index.php';
     Datenschutz-Aufsichtsbehörde. Kontakt: siehe oben.</p>
 <?php endif; ?>
 
-    <p style="margin-top:22px"><a href="impressum.php">Impressum</a> ·
+    <p style="margin-top:22px"><a href="credits.php">Danke</a> ·
+    <a href="impressum.php">Impressum</a> ·
     <a href="serverregeln.php">Serverregeln</a> ·
     <a href="<?= $home ?>"><?= $loggedIn ? 'Zum Dashboard' : 'Zur Anmeldung' ?></a></p>
   </div>

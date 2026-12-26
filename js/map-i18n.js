@@ -27,7 +27,6 @@ const STRINGS = {
     dcimExifBody: 'Das Foto wird mit EXIF-Geodaten im Geräte-Album gespeichert. Ein Abgleich mit den Kamera-Einstellungen deines Geräts findet nicht statt. Möchtest du keine EXIF-Daten speichern, nimm das Foto mit der normalen Kamera-App auf und importiere es anschließend von Hand in Tourlocate.',
     dcimExifOk: 'Verstanden',
     photoNoGeo: 'Kein Standort ermittelt — die Station liegt vorerst in der Kartenmitte. Bitte an die richtige Stelle ziehen.',
-    exportLabel: 'Export:',
     exportHtml: 'Ein-Datei-HTML',
     exportZip: 'HTML+Bilder (ZIP)',
     exportIms: 'IMS-Paket (Moodle)',
@@ -61,6 +60,7 @@ const STRINGS = {
     language: 'Sprache:',
     fullscreen: 'Vollbild',
     help: 'Hilfe',
+    credits: 'Danke',
     // App-Kopfleiste (nur auf der Karte im Multi-User-Kontext, ?app=1)
     appBack: '‹ Übersicht',
     appBackTitle: 'Zurück zur Übersicht',
@@ -120,7 +120,6 @@ const STRINGS = {
     streetOverlayHint: 'Für Straßenfotos weiter hineinzoomen',
     streetOpenOn: 'Auf Panoramax ansehen',
     ovpDiscover: 'Orte in der Nähe entdecken',
-    ovpNearby: 'Ort aus OSM übernehmen',
     ovpSearch: 'Suchen',
     ovpSearching: 'Suche …',
     ovpCancel: 'Abbrechen',
@@ -133,8 +132,6 @@ const STRINGS = {
     ovpFreeHelpIntro: 'OSM-Objekte haben Tags „Schlüssel=Wert". Tippe eins oder klick ein Beispiel:',
     ovpFreeHelpMore: 'Alle Tags durchsuchen (taginfo)',
     ovpAdd: 'Hinzufügen',
-    ovpUse: 'Übernehmen',
-    ovpInView: 'in der Nähe',
     ovpCategory: 'Kategorie im Kartenausschnitt',
     ovpFreeSearch: 'im Ausschnitt suchen (Name/Marke)',
     ovpCount: '{n} Treffer',
@@ -151,14 +148,6 @@ const STRINGS = {
     panoNone: 'Keine Straßenfotos in der Nähe',
     panoError: 'Panoramax nicht erreichbar',
     panoReplaceImage: 'Vorhandenes Bild durch das Straßenfoto ersetzen?',
-    ovpCatAttraction: 'Sehenswürdigkeiten',
-    ovpCatMuseum: 'Museen',
-    ovpCatViewpoint: 'Aussichtspunkte',
-    ovpCatHistoric: 'Historisches',
-    ovpCatArtwork: 'Kunst',
-    ovpCatFood: 'Gastronomie',
-    ovpCatLodging: 'Unterkünfte',
-    ovpCatNature: 'Natur/Parks',
     mapillaryOverlay: 'Straßenfotos (Mapillary)',
     mapillaryOpenOn: 'Auf Mapillary ansehen',
     chooseImage: 'Bild wählen…',
@@ -173,7 +162,6 @@ const STRINGS = {
     loadingImage: 'Lade Bild…',
     imageLoadError: 'Bild konnte nicht geladen werden.',
     imageError: 'Bild konnte nicht geladen werden: {msg}',
-    heicUnavailable: 'HEIC-Konvertierung nicht verfügbar (heic2any nicht geladen).',
     // Import / Export
     invalidGeojson: 'Die Datei scheint keine gültige GeoJSON-Datei zu sein. Nicht gültige Dateien werden beim Import verworfen.',
     invalidGpx: 'Die Datei scheint keine gültige GPX-Datei zu sein. Nicht gültige Dateien werden beim Import verworfen.',
@@ -202,7 +190,9 @@ const STRINGS = {
       <p>Alle Kartenebenen sind frei lizenziert (OSM, OpenTopoMap: CC-BY-SA; Satellit: Sentinel-2 cloudless von EOX, <strong>CC BY-NC-SA</strong> — nur für nicht-kommerzielle Nutzung). Beim ZIP-Export erhalten die Bilddateien <strong>EXIF-Daten</strong> mit Stationsname, Datum und GPS-Position.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>Beim Export erscheint unten ein Hinweis „Tippen zum Herunterladen" — das ist normal, der Browser blockiert automatische Downloads.</p>
-      <h3>Danke</h3>
+    `,
+    creditsTitle: 'Danke',
+    creditsHtml: `
       <p>Tourlocate steht auf den Schultern vieler freier Projekte:</p>
       <ul>
         <li><strong>Kartendaten:</strong> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).</li>
@@ -238,7 +228,6 @@ const STRINGS = {
     dcimExifBody: 'The photo is saved to the device album with its EXIF geodata. There is no check against your device’s camera settings. If you don’t want to save EXIF data, take the photo with the normal camera app and import the photos into Tourlocate manually afterwards.',
     dcimExifOk: 'Got it',
     photoNoGeo: 'No location found — the station is at the map centre for now. Please drag it to the right spot.',
-    exportLabel: 'Export:',
     exportHtml: 'Single-file HTML',
     exportZip: 'HTML+images (ZIP)',
     exportIms: 'IMS package (Moodle)',
@@ -271,6 +260,7 @@ const STRINGS = {
     language: 'Language:',
     fullscreen: 'Fullscreen',
     help: 'Help',
+    credits: 'Thanks',
     // App top bar (map opened from the multi-user app, ?app=1)
     appBack: '‹ Overview',
     appBackTitle: 'Back to the overview',
@@ -326,7 +316,6 @@ const STRINGS = {
     streetOverlayHint: 'Zoom in further for street photos',
     streetOpenOn: 'View on Panoramax',
     ovpDiscover: 'Discover nearby places',
-    ovpNearby: 'Use place from OSM',
     ovpSearch: 'Search',
     ovpSearching: 'Searching …',
     ovpCancel: 'Cancel',
@@ -339,8 +328,6 @@ const STRINGS = {
     ovpFreeHelpIntro: 'OSM objects use tags “key=value”. Type one or click an example:',
     ovpFreeHelpMore: 'Browse all tags (taginfo)',
     ovpAdd: 'Add',
-    ovpUse: 'Use',
-    ovpInView: 'nearby',
     ovpCategory: 'category in current view',
     ovpFreeSearch: 'search in view (name/brand)',
     ovpCount: '{n} results',
@@ -357,14 +344,6 @@ const STRINGS = {
     panoNone: 'No street photos nearby',
     panoError: 'Panoramax unavailable',
     panoReplaceImage: 'Replace the existing image with the street photo?',
-    ovpCatAttraction: 'Attractions',
-    ovpCatMuseum: 'Museums',
-    ovpCatViewpoint: 'Viewpoints',
-    ovpCatHistoric: 'Historic',
-    ovpCatArtwork: 'Artwork',
-    ovpCatFood: 'Food & drink',
-    ovpCatLodging: 'Accommodation',
-    ovpCatNature: 'Nature/parks',
     mapillaryOverlay: 'Street photos (Mapillary)',
     mapillaryOpenOn: 'View on Mapillary',
     chooseImage: 'Choose image…',
@@ -378,7 +357,6 @@ const STRINGS = {
     loadingImage: 'Loading image…',
     imageLoadError: 'Image could not be loaded.',
     imageError: 'Image could not be loaded: {msg}',
-    heicUnavailable: 'HEIC conversion unavailable (heic2any not loaded).',
     invalidGeojson: 'This does not look like a valid GeoJSON file. Invalid files are discarded on import.',
     invalidGpx: 'This does not look like a valid GPX file. Invalid files are discarded on import.',
     geojsonError: 'GeoJSON error: {msg}',
@@ -404,7 +382,9 @@ const STRINGS = {
       <p>All map layers are freely licensed (OSM, OpenTopoMap: CC-BY-SA; satellite: Sentinel-2 cloudless by EOX, <strong>CC BY-NC-SA</strong> — non-commercial use only). On ZIP export, the image files receive <strong>EXIF data</strong> with station name, date and GPS position.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>On export, a "Tap to download" note appears at the bottom — this is normal, the browser blocks automatic downloads.</p>
-      <h3>Thanks</h3>
+    `,
+    creditsTitle: 'Thanks',
+    creditsHtml: `
       <p>Tourlocate stands on the shoulders of many free projects:</p>
       <ul>
         <li><strong>Map data:</strong> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL).</li>
@@ -443,7 +423,6 @@ const STRINGS = {
     dcimExifBody: 'La photo est enregistrée dans l’album de l’appareil avec ses données GPS EXIF. Aucune synchronisation avec les réglages de l’appareil photo n’a lieu. Si vous ne souhaitez pas enregistrer de données EXIF, prenez la photo avec l’application appareil photo habituelle puis importez-la manuellement dans Tourlocate.',
     dcimExifOk: 'Compris',
     photoNoGeo: 'Position non déterminée — le point se trouve pour l’instant au centre de la carte. Veuillez le déplacer au bon endroit.',
-    exportLabel: 'Export :',
     exportHtml: 'HTML (fichier unique)',
     exportZip: 'HTML + images (ZIP)',
     exportIms: 'Paquet IMS (Moodle)',
@@ -476,6 +455,7 @@ const STRINGS = {
     language: 'Langue :',
     fullscreen: 'Plein écran',
     help: 'Aide',
+    credits: 'Remerciements',
     appBack: '‹ Vue d’ensemble',
     appBackTitle: 'Retour à la vue d’ensemble',
     appCreatePh: 'Créer une présentation à partir de cette vue',
@@ -530,7 +510,6 @@ const STRINGS = {
     streetOverlayHint: 'Zoomer davantage pour les photos de rue',
     streetOpenOn: 'Voir sur Panoramax',
     ovpDiscover: 'Découvrir les lieux à proximité',
-    ovpNearby: 'Reprendre un lieu d’OSM',
     ovpSearch: 'Rechercher',
     ovpSearching: 'Recherche …',
     ovpCancel: 'Annuler',
@@ -543,8 +522,6 @@ const STRINGS = {
     ovpFreeHelpIntro: 'Les objets OSM ont des tags « clé=valeur ». Tapez-en un ou cliquez un exemple :',
     ovpFreeHelpMore: 'Parcourir tous les tags (taginfo)',
     ovpAdd: 'Ajouter',
-    ovpUse: 'Reprendre',
-    ovpInView: 'à proximité',
     ovpCategory: 'catégorie dans la vue',
     ovpFreeSearch: 'chercher dans la vue (nom/marque)',
     ovpCount: '{n} résultats',
@@ -561,14 +538,6 @@ const STRINGS = {
     panoNone: 'Aucune photo de rue à proximité',
     panoError: 'Panoramax indisponible',
     panoReplaceImage: 'Remplacer l’image existante par la photo de rue ?',
-    ovpCatAttraction: 'Attractions',
-    ovpCatMuseum: 'Musées',
-    ovpCatViewpoint: 'Points de vue',
-    ovpCatHistoric: 'Patrimoine',
-    ovpCatArtwork: 'Art',
-    ovpCatFood: 'Restauration',
-    ovpCatLodging: 'Hébergements',
-    ovpCatNature: 'Nature/parcs',
     mapillaryOverlay: 'Photos de rue (Mapillary)',
     mapillaryOpenOn: 'Voir sur Mapillary',
     chooseImage: 'Choisir une image…',
@@ -582,7 +551,6 @@ const STRINGS = {
     loadingImage: 'Chargement de l’image…',
     imageLoadError: 'Impossible de charger l’image.',
     imageError: 'Impossible de charger l’image : {msg}',
-    heicUnavailable: 'Conversion HEIC indisponible (heic2any non chargé).',
     invalidGeojson: 'Le fichier ne semble pas être un fichier GeoJSON valide. Les fichiers non valides sont ignorés à l’import.',
     invalidGpx: 'Le fichier ne semble pas être un fichier GPX valide. Les fichiers non valides sont ignorés à l’import.',
     geojsonError: 'Erreur GeoJSON : {msg}',
@@ -608,7 +576,9 @@ const STRINGS = {
       <p>Toutes les couches de carte sont sous licence libre (OSM, OpenTopoMap : CC-BY-SA ; satellite : Sentinel-2 cloudless d’EOX, <strong>CC BY-NC-SA</strong> — usage non commercial uniquement). Lors de l’export ZIP, les fichiers image reçoivent des <strong>données EXIF</strong> avec le nom du point, la date et la position GPS.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>Lors de l’export, une mention « Appuyer pour télécharger » apparaît en bas — c’est normal, le navigateur bloque les téléchargements automatiques.</p>
-      <h3>Remerciements</h3>
+    `,
+    creditsTitle: 'Remerciements',
+    creditsHtml: `
       <p>Tourlocate repose sur de nombreux projets libres :</p>
       <ul>
         <li><strong>Données cartographiques :</strong> © les contributeurs d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL).</li>
@@ -645,7 +615,6 @@ const STRINGS = {
     dcimExifBody: 'La foto se guarda en el álbum del dispositivo con datos GPS EXIF. No se realiza ninguna comparación con los ajustes de la cámara de tu dispositivo. Si no quieres guardar datos EXIF, toma la foto con la aplicación de cámara normal e impórtala luego manualmente en Tourlocate.',
     dcimExifOk: 'Entendido',
     photoNoGeo: 'No se pudo determinar la ubicación — el punto está por ahora en el centro del mapa. Arrástralo al lugar correcto.',
-    exportLabel: 'Exportar:',
     exportHtml: 'HTML (archivo único)',
     exportZip: 'HTML + imágenes (ZIP)',
     exportIms: 'Paquete IMS (Moodle)',
@@ -678,6 +647,7 @@ const STRINGS = {
     language: 'Idioma:',
     fullscreen: 'Pantalla completa',
     help: 'Ayuda',
+    credits: 'Gracias',
     appBack: '‹ Resumen',
     appBackTitle: 'Volver al resumen',
     appCreatePh: 'Crear una presentación a partir de esta vista',
@@ -732,7 +702,6 @@ const STRINGS = {
     streetOverlayHint: 'Acerca más para ver fotos de calle',
     streetOpenOn: 'Ver en Panoramax',
     ovpDiscover: 'Descubrir lugares cercanos',
-    ovpNearby: 'Usar lugar de OSM',
     ovpSearch: 'Buscar',
     ovpSearching: 'Buscando …',
     ovpCancel: 'Cancelar',
@@ -745,8 +714,6 @@ const STRINGS = {
     ovpFreeHelpIntro: 'Los objetos OSM usan etiquetas «clave=valor». Escribe una o pulsa un ejemplo:',
     ovpFreeHelpMore: 'Ver todas las etiquetas (taginfo)',
     ovpAdd: 'Añadir',
-    ovpUse: 'Usar',
-    ovpInView: 'cerca',
     ovpCategory: 'categoría en la vista',
     ovpFreeSearch: 'buscar en la vista (nombre/marca)',
     ovpCount: '{n} resultados',
@@ -763,14 +730,6 @@ const STRINGS = {
     panoNone: 'No hay fotos de calle cerca',
     panoError: 'Panoramax no disponible',
     panoReplaceImage: '¿Reemplazar la imagen existente por la foto de calle?',
-    ovpCatAttraction: 'Atracciones',
-    ovpCatMuseum: 'Museos',
-    ovpCatViewpoint: 'Miradores',
-    ovpCatHistoric: 'Histórico',
-    ovpCatArtwork: 'Arte',
-    ovpCatFood: 'Gastronomía',
-    ovpCatLodging: 'Alojamientos',
-    ovpCatNature: 'Naturaleza/parques',
     mapillaryOverlay: 'Fotos de calle (Mapillary)',
     mapillaryOpenOn: 'Ver en Mapillary',
     chooseImage: 'Elegir una imagen…',
@@ -784,7 +743,6 @@ const STRINGS = {
     loadingImage: 'Cargando imagen…',
     imageLoadError: 'No se pudo cargar la imagen.',
     imageError: 'No se pudo cargar la imagen: {msg}',
-    heicUnavailable: 'Conversión HEIC no disponible (heic2any no cargado).',
     invalidGeojson: 'El archivo no parece ser un archivo GeoJSON válido. Los archivos no válidos se descartan al importar.',
     invalidGpx: 'El archivo no parece ser un archivo GPX válido. Los archivos no válidos se descartan al importar.',
     geojsonError: 'Error de GeoJSON: {msg}',
@@ -810,7 +768,9 @@ const STRINGS = {
       <p>Todas las capas del mapa tienen licencia libre (OSM, OpenTopoMap: CC-BY-SA; satélite: Sentinel-2 cloudless de EOX, <strong>CC BY-NC-SA</strong> — solo para uso no comercial). En la exportación ZIP, los archivos de imagen reciben <strong>datos EXIF</strong> con el nombre del punto, la fecha y la posición GPS.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>Al exportar aparece abajo un aviso «Toca para descargar» — es normal, el navegador bloquea las descargas automáticas.</p>
-      <h3>Agradecimientos</h3>
+    `,
+    creditsTitle: 'Agradecimientos',
+    creditsHtml: `
       <p>Tourlocate se apoya en muchos proyectos libres:</p>
       <ul>
         <li><strong>Datos del mapa:</strong> © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL).</li>

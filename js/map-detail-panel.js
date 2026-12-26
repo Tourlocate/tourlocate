@@ -15,6 +15,9 @@ import { wikiArticleUrl, wikiLang, shortenExtract } from './map-wikipedia.js';
 
 const PANEL_ID = 'tl-detail-panel';
 
+// Resize-Handler des offenen Panels (für sauberes Abmelden beim Schließen).
+let _fitHandler = null;
+
 // „rollstuhlgerecht"-Werte übersetzen (sonst der Rohwert).
 const WHEELCHAIR = {
   de: { yes: 'rollstuhlgerecht', limited: 'eingeschränkt rollstuhlgerecht', no: 'nicht rollstuhlgerecht' },
@@ -85,12 +88,21 @@ async function fetchWikidata(qid, lang) {
 
 
 export function closeDetailPanel() {
+  if (_fitHandler) {
+    window.removeEventListener('resize', _fitHandler);
+    window.removeEventListener('orientationchange', _fitHandler);
+    _fitHandler = null;
+  }
   document.getElementById(PANEL_ID)?.remove();
 }
 
 // data = { lat, lng, title, category, tags, osm:{type,id}|null, onAdd }
 export function openDetailPanel(map, data) {
   closeDetailPanel();
+  // Beim Öffnen des Detail-Panels ein evtl. noch offenes Karten-Popup schließen
+  // (z. B. das Erkunden-Popup, aus dem „Mehr Infos" kam) — sonst hängt es
+  // hochkant halb verdeckt im Hintergrund.
+  map?.closePopup?.();
   const lang = getLang();
   const tags = data.tags || {};
 
@@ -161,6 +173,21 @@ export function openDetailPanel(map, data) {
   panel.appendChild(foot);
 
   document.body.appendChild(panel);
+
+  // Mobil (Bottom-Sheet): Höhe verlässlich auf die TATSÄCHLICH sichtbare Höhe
+  // begrenzen — window.innerHeight berücksichtigt die ein-/ausgeblendete Browser-
+  // Leiste und funktioniert in JEDEM Browser (unabhängig vom dvh-Support). Ohne
+  // das ragte das am unteren Rand verankerte Sheet oben raus und der ×-Knopf lag
+  // über dem Bildschirmrand → hochkant nicht schließbar. Desktop: CSS-Regel gilt.
+  const fit = () => {
+    panel.style.maxHeight = window.innerWidth <= 560
+      ? Math.round(window.innerHeight * 0.9) + 'px'
+      : '';
+  };
+  fit();
+  _fitHandler = fit;
+  window.addEventListener('resize', _fitHandler);
+  window.addEventListener('orientationchange', _fitHandler);
 
   // --- Medien laden (Prioritätskette) --------------------------------------
   // Foto:  Wikipedia-Thumbnail → Wikidata-P18 → image-Tag.

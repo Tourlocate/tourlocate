@@ -345,6 +345,7 @@ if (tl_handle_lang_switch()) {
   <div class="card">
     <p style="margin:0"><a href="dashboard.php"><?= L('Zurück zum Dashboard', 'Back to dashboard') ?></a> ·
     <a href="serverregeln.php"><?= L('Serverregeln', 'Server rules') ?></a> ·
+    <a href="credits.php"><?= L('Danke', 'Thanks') ?></a> ·
     <a href="impressum.php"><?= L('Impressum', 'Imprint') ?></a> ·
     <a href="datenschutz.php"><?= L('Datenschutz', 'Privacy') ?></a></p>
   </div>
