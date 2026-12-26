@@ -304,4 +304,29 @@ export function setupPOIs(map) {
     // Desktop: Rechtsklick = neuer POI
     map.on('contextmenu', e => startCreation(e.latlng));
   }
+
+  // Hook für den Geocoder (map-core): nach einer Suche den Treffer als Station
+  // anbieten („Pin setzen"). Popup mit Name + Knopf am Fundort; angelegt wird
+  // erst auf Klick (nicht automatisch). Inhalt als DOM mit Handler am Bauzeit —
+  // nicht als HTML-String (vgl. Dialog-Lifecycle).
+  map._offerStation = (latlng, name) => {
+    let popup;
+    const box = document.createElement('div');
+    box.className = 'tl-geo-offer';
+    const title = document.createElement('div');
+    title.className = 'tl-geo-offer-name';
+    title.textContent = name || t('newStation');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tl-geo-offer-add';
+    btn.textContent = t('osmiAddToTour');
+    btn.onclick = () => {
+      pushUndo(map);
+      createPoi(map, { lat: latlng.lat, lng: latlng.lng, name: name || '' });
+      renumberAndRoute(map);
+      map.closePopup(popup); // gezielt DIESEN Popup schließen (createPoi kann einen eigenen öffnen)
+    };
+    box.append(title, btn);
+    popup = L.popup({ maxWidth: 260, autoPan: true }).setLatLng(latlng).setContent(box).openOn(map);
+  };
 }

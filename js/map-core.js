@@ -1,6 +1,6 @@
 // Grundkarte, Layer, Suche & Routing
 
-import { DEFAULT_VIEW, TILE_LAYERS } from './map-config.js';
+import { DEFAULT_VIEW, TILE_LAYERS, TRAIL_OVERLAYS } from './map-config.js';
 import { getSetting } from './map-settings.js';
 import { t } from './map-i18n.js';
 import { haversineKm, shrinkLatLng } from './map-utils.js';
@@ -52,12 +52,17 @@ export function initMap() {
     });
   });
 
+  // Overlays: POIs/Route immer; Wander-/Radwege (Waymarked Trails) als optionale,
+  // abschaltbare Ebenen. Admin kann sie wie die Basiskarten ausblenden
+  // (integrations.layers.trailsHiking/trailsCycling === false); ohne Config
+  // (statische App) sind sie verfügbar (Default aus → stören nicht).
+  const overlays = { POIs: map.markersLayer, Route: map.routeLayer };
+  if (!layerCfg || layerCfg.trailsHiking !== false) overlays[t('layerHiking')] = TRAIL_OVERLAYS.hiking;
+  if (!layerCfg || layerCfg.trailsCycling !== false) overlays[t('layerCycling')] = TRAIL_OVERLAYS.cycling;
+
   // Referenz behalten, damit optionale Overlays (z. B. Panoramax-Straßenfotos)
   // sich nachträglich per addOverlay einklinken können.
-  map.layerControl = L.control.layers(
-    baseLayers,
-    { POIs: map.markersLayer, Route: map.routeLayer }
-  ).addTo(map);
+  map.layerControl = L.control.layers(baseLayers, overlays).addTo(map);
   map.on('baselayerchange', e => { map.state.activeBase = e.layer; });
 
   // Suche — Geocoder admin-wählbar (Nominatim/Photon/eigener Endpunkt, s.
@@ -82,6 +87,12 @@ export function initMap() {
         const bb = g && g.bbox;
         if (bb && bb.isValid() && !bb.getSouthWest().equals(bb.getNorthEast())) map.fitBounds(bb);
         else if (g && g.center) map.setView(g.center, 16);
+        // Treffer als Station anbieten (Pin setzen): Popup mit „hinzufügen"-Knopf
+        // am Fundort. Hook wird in map-pois gesetzt (hat createPoi) → kein neuer
+        // Import-Zyklus in map-core.
+        if (g && g.center && typeof map._offerStation === 'function') {
+          map._offerStation(g.center, g.name || '');
+        }
       })
       .addTo(map);
   }

@@ -35,6 +35,23 @@ export const TILE_LAYERS = {
   })
 };
 
+// Einschaltbare, transparente Overlays mit markierten Wander-/Radrouten von
+// Waymarked Trails (OSM, frei). Werden ÜBER die gewählte Basiskarte gelegt.
+// crossOrigin wie bei den Basiskarten (CORS geprüft) → auch für den Export auf
+// Canvas zeichenbar. Default aus (Overlays sind in der Layer-Control abwählbar).
+export const TRAIL_OVERLAYS = {
+  hiking: L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '© Waymarked Trails (CC-BY-SA), © OpenStreetMap-Mitwirkende',
+    crossOrigin: 'anonymous'
+  }),
+  cycling: L.tileLayer('https://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '© Waymarked Trails (CC-BY-SA), © OpenStreetMap-Mitwirkende',
+    crossOrigin: 'anonymous'
+  })
+};
+
 // FOSSGIS-OSRM (routing.openstreetmap.de) bietet im Gegensatz zum
 // project-osrm-Demoserver alle drei Profile an.
 export const ROUTING_PROFILES = {
