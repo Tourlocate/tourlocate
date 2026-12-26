@@ -200,6 +200,16 @@ const STRINGS = {
       <p>Alle Kartenebenen sind frei lizenziert (OSM, OpenTopoMap: CC-BY-SA; Satellit: Sentinel-2 cloudless von EOX, <strong>CC BY-NC-SA</strong> — nur für nicht-kommerzielle Nutzung). Beim ZIP-Export erhalten die Bilddateien <strong>EXIF-Daten</strong> mit Stationsname, Datum und GPS-Position.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>Beim Export erscheint unten ein Hinweis „Tippen zum Herunterladen" — das ist normal, der Browser blockiert automatische Downloads.</p>
+      <h3>Danke</h3>
+      <p>Tourlocate steht auf den Schultern vieler freier Projekte:</p>
+      <ul>
+        <li><strong>Kartendaten:</strong> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).</li>
+        <li><strong>Karten &amp; Darstellung:</strong> <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>, <a href="https://opentopomap.org/" target="_blank" rel="noopener">OpenTopoMap</a>, <a href="https://www.cyclosm.org/" target="_blank" rel="noopener">CyclOSM</a>, <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> &amp; <a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>, <a href="https://s2maps.eu/" target="_blank" rel="noopener">EOX Sentinel-2</a>.</li>
+        <li><strong>Dienste:</strong> Routing über <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS</a>-OSRM, <a href="https://www.graphhopper.com/" target="_blank" rel="noopener">GraphHopper</a> und <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a>; Suche über <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> und <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Komoot Photon</a>; „Orte in der Nähe" über die <a href="https://overpass-api.de/" target="_blank" rel="noopener">Overpass-API</a>.</li>
+        <li><strong>Inhalte:</strong> <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> / <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>, <a href="https://panoramax.fr/" target="_blank" rel="noopener">Panoramax</a> (CC-BY-SA), <a href="https://www.mapillary.com/" target="_blank" rel="noopener">Mapillary</a>.</li>
+        <li><strong>Bibliotheken:</strong> Leaflet.markercluster, @tmcw/togeojson, heic2any; Kategorien nach dem <a href="https://github.com/openstreetmap/id-tagging-schema" target="_blank" rel="noopener">iD Tagging Schema</a>.</li>
+        <li>Besonderer Dank an <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0, von Jan Zbyszyński): etliche OSM-nahe Funktionen — Suche mit Tippvervollständigung, das „Mehr Infos"-Panel, das Overpass-Failover und die klickbare Vektorkarte — sind daran angelehnt.</li>
+      </ul>
     `
   },
 
@@ -390,6 +400,16 @@ const STRINGS = {
       <p>All map layers are freely licensed (OSM, OpenTopoMap: CC-BY-SA; satellite: Sentinel-2 cloudless by EOX, <strong>CC BY-NC-SA</strong> — non-commercial use only). On ZIP export, the image files receive <strong>EXIF data</strong> with station name, date and GPS position.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>On export, a "Tap to download" note appears at the bottom — this is normal, the browser blocks automatic downloads.</p>
+      <h3>Thanks</h3>
+      <p>Tourlocate stands on the shoulders of many free projects:</p>
+      <ul>
+        <li><strong>Map data:</strong> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL).</li>
+        <li><strong>Maps &amp; rendering:</strong> <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>, <a href="https://opentopomap.org/" target="_blank" rel="noopener">OpenTopoMap</a>, <a href="https://www.cyclosm.org/" target="_blank" rel="noopener">CyclOSM</a>, <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> &amp; <a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>, <a href="https://s2maps.eu/" target="_blank" rel="noopener">EOX Sentinel-2</a>.</li>
+        <li><strong>Services:</strong> routing via <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS</a> OSRM, <a href="https://www.graphhopper.com/" target="_blank" rel="noopener">GraphHopper</a> and <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a>; search via <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> and <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Komoot Photon</a>; "nearby places" via the <a href="https://overpass-api.de/" target="_blank" rel="noopener">Overpass API</a>.</li>
+        <li><strong>Content:</strong> <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> / <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>, <a href="https://panoramax.fr/" target="_blank" rel="noopener">Panoramax</a> (CC-BY-SA), <a href="https://www.mapillary.com/" target="_blank" rel="noopener">Mapillary</a>.</li>
+        <li><strong>Libraries:</strong> Leaflet.markercluster, @tmcw/togeojson, heic2any; categories based on the <a href="https://github.com/openstreetmap/id-tagging-schema" target="_blank" rel="noopener">iD Tagging Schema</a>.</li>
+        <li>Special thanks to <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0, by Jan Zbyszyński): several OSM-related features — type-ahead search, the "More info" panel, the Overpass failover and the clickable vector map — are modelled on it.</li>
+      </ul>
     `
   },
 
@@ -582,6 +602,16 @@ const STRINGS = {
       <p>Toutes les couches de carte sont sous licence libre (OSM, OpenTopoMap : CC-BY-SA ; satellite : Sentinel-2 cloudless d’EOX, <strong>CC BY-NC-SA</strong> — usage non commercial uniquement). Lors de l’export ZIP, les fichiers image reçoivent des <strong>données EXIF</strong> avec le nom du point, la date et la position GPS.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>Lors de l’export, une mention « Appuyer pour télécharger » apparaît en bas — c’est normal, le navigateur bloque les téléchargements automatiques.</p>
+      <h3>Remerciements</h3>
+      <p>Tourlocate repose sur de nombreux projets libres :</p>
+      <ul>
+        <li><strong>Données cartographiques :</strong> © les contributeurs d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL).</li>
+        <li><strong>Cartes &amp; rendu :</strong> <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>, <a href="https://opentopomap.org/" target="_blank" rel="noopener">OpenTopoMap</a>, <a href="https://www.cyclosm.org/" target="_blank" rel="noopener">CyclOSM</a>, <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> &amp; <a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>, <a href="https://s2maps.eu/" target="_blank" rel="noopener">EOX Sentinel-2</a>.</li>
+        <li><strong>Services :</strong> itinéraires via <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS</a> OSRM, <a href="https://www.graphhopper.com/" target="_blank" rel="noopener">GraphHopper</a> et <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a> ; recherche via <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> et <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Komoot Photon</a> ; « lieux à proximité » via l’<a href="https://overpass-api.de/" target="_blank" rel="noopener">API Overpass</a>.</li>
+        <li><strong>Contenus :</strong> <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipédia</a> / <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>, <a href="https://panoramax.fr/" target="_blank" rel="noopener">Panoramax</a> (CC-BY-SA), <a href="https://www.mapillary.com/" target="_blank" rel="noopener">Mapillary</a>.</li>
+        <li><strong>Bibliothèques :</strong> Leaflet.markercluster, @tmcw/togeojson, heic2any ; catégories d’après l’<a href="https://github.com/openstreetmap/id-tagging-schema" target="_blank" rel="noopener">iD Tagging Schema</a>.</li>
+        <li>Un merci particulier à <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0, par Jan Zbyszyński) : plusieurs fonctions liées à OSM — la recherche avec autocomplétion, le panneau « Plus d’infos », le basculement Overpass et la carte vectorielle cliquable — s’en inspirent.</li>
+      </ul>
     `
   },
 
@@ -772,6 +802,16 @@ const STRINGS = {
       <p>Todas las capas del mapa tienen licencia libre (OSM, OpenTopoMap: CC-BY-SA; satélite: Sentinel-2 cloudless de EOX, <strong>CC BY-NC-SA</strong> — solo para uso no comercial). En la exportación ZIP, los archivos de imagen reciben <strong>datos EXIF</strong> con el nombre del punto, la fecha y la posición GPS.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>Al exportar aparece abajo un aviso «Toca para descargar» — es normal, el navegador bloquea las descargas automáticas.</p>
+      <h3>Agradecimientos</h3>
+      <p>Tourlocate se apoya en muchos proyectos libres:</p>
+      <ul>
+        <li><strong>Datos del mapa:</strong> © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL).</li>
+        <li><strong>Mapas y representación:</strong> <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>, <a href="https://opentopomap.org/" target="_blank" rel="noopener">OpenTopoMap</a>, <a href="https://www.cyclosm.org/" target="_blank" rel="noopener">CyclOSM</a>, <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> y <a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>, <a href="https://s2maps.eu/" target="_blank" rel="noopener">EOX Sentinel-2</a>.</li>
+        <li><strong>Servicios:</strong> rutas mediante <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS</a> OSRM, <a href="https://www.graphhopper.com/" target="_blank" rel="noopener">GraphHopper</a> y <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a>; búsqueda mediante <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> y <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Komoot Photon</a>; «lugares cercanos» mediante la <a href="https://overpass-api.de/" target="_blank" rel="noopener">API Overpass</a>.</li>
+        <li><strong>Contenidos:</strong> <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> / <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>, <a href="https://panoramax.fr/" target="_blank" rel="noopener">Panoramax</a> (CC-BY-SA), <a href="https://www.mapillary.com/" target="_blank" rel="noopener">Mapillary</a>.</li>
+        <li><strong>Bibliotecas:</strong> Leaflet.markercluster, @tmcw/togeojson, heic2any; categorías según el <a href="https://github.com/openstreetmap/id-tagging-schema" target="_blank" rel="noopener">iD Tagging Schema</a>.</li>
+        <li>Un agradecimiento especial a <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0, de Jan Zbyszyński): varias funciones relacionadas con OSM — la búsqueda con autocompletado, el panel «Más información», la conmutación de Overpass y el mapa vectorial interactivo — están inspiradas en él.</li>
+      </ul>
     `
   }
 };
