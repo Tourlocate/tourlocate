@@ -276,9 +276,20 @@ export function setupPOIs(map) {
     openPoiDialog(map, p, 'create');
   };
 
+  // Vor dem Klick merken, ob die Layer-Auswahl offen war. Leaflet schließt sie
+  // beim Karten-Klick selbst — dann soll dieser Tap NUR schließen und nicht gleich
+  // (mobil) einen POI anlegen. `preclick` läuft vor Leaflets Schließen, sieht die
+  // Control also noch offen (`leaflet-control-layers-expanded`).
+  let layersWereOpen = false;
+  map.on('preclick', () => {
+    layersWereOpen = !!map.getContainer().querySelector('.leaflet-control-layers-expanded');
+  });
+
   if (L.Browser.mobile) {
     // Mobil: Tipp = Popup schließen oder neuen POI anlegen
     map.on('click', e => {
+      // War die Layer-Auswahl offen? Dann schließt dieser Tap nur sie — nichts anlegen.
+      if (layersWereOpen) { layersWereOpen = false; return; }
       // „OSM interaktiv": Tap auf ein OSM-Objekt erkundet es (statt anzulegen).
       if (map._osmExplore && map._osmExplore(e)) return;
       if (map._popup) {
