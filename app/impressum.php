@@ -67,6 +67,17 @@ $home = $loggedIn ? 'dashboard.php' : 'index.php';
     <p>Kartendaten © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap-Mitwirkende</a> (ODbL).</p>
 <?php endif; ?>
 
+    <!-- Immer sichtbar (auch bei eigenem Impressum): Attribution ist Pflicht,
+         Danksagung ist gute Sitte. -->
+    <h2 style="margin-top:26px">Verwendete Dienste &amp; Daten</h2>
+    <p>Tourlocate nutzt zahlreiche freie Projekte und Dienste — herzlichen Dank an alle Beteiligten:</p>
+    <p><strong>Kartendaten:</strong> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> (ODbL).<br>
+    <strong>Karten &amp; Darstellung:</strong> <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>, <a href="https://opentopomap.org/" target="_blank" rel="noopener">OpenTopoMap</a>, <a href="https://www.cyclosm.org/" target="_blank" rel="noopener">CyclOSM</a>, <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> &amp; <a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>, <a href="https://s2maps.eu/" target="_blank" rel="noopener">EOX Sentinel-2</a> (CC BY-NC-SA).<br>
+    <strong>Dienste:</strong> Routing über <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS</a>-OSRM, <a href="https://www.graphhopper.com/" target="_blank" rel="noopener">GraphHopper</a> und <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a>; Suche über <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> und <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Komoot Photon</a>; „Orte in der Nähe" über die <a href="https://overpass-api.de/" target="_blank" rel="noopener">Overpass-API</a>.<br>
+    <strong>Inhalte:</strong> <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> / <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>, <a href="https://panoramax.fr/" target="_blank" rel="noopener">Panoramax</a> (CC-BY-SA), <a href="https://www.mapillary.com/" target="_blank" rel="noopener">Mapillary</a>.<br>
+    <strong>Bibliotheken:</strong> Leaflet.markercluster, @tmcw/togeojson, heic2any; Kategorien nach dem <a href="https://github.com/openstreetmap/id-tagging-schema" target="_blank" rel="noopener">iD Tagging Schema</a>.</p>
+    <p>Besonderer Dank an <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0, von Jan Zbyszyński): etliche OSM-nahe Funktionen — Suche mit Tippvervollständigung, das „Mehr Infos"-Panel, das Overpass-Failover und die klickbare Vektorkarte — sind daran angelehnt.</p>
+
     <p style="margin-top:22px"><a href="datenschutz.php">Datenschutzerklärung</a> ·
     <a href="serverregeln.php">Serverregeln</a> ·
     <a href="<?= $home ?>"><?= $loggedIn ? 'Zum Dashboard' : 'Zur Anmeldung' ?></a></p>
