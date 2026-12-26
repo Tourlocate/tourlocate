@@ -117,6 +117,7 @@ $canRegister = $regMode === 'open' || ($regMode === 'invite' && $inviteValid);
   </div>
   <div class="msg" id="msg"></div>
   <div style="margin-top:16px;text-align:center;font-size:12px">
+    <a href="credits.php" style="color:#889"><?= L('Danke', 'Thanks') ?></a> ·
     <a href="impressum.php" style="color:#889"><?= L('Impressum', 'Legal notice') ?></a> ·
     <a href="datenschutz.php" style="color:#889"><?= L('Datenschutz', 'Privacy') ?></a> ·
     <a href="serverregeln.php" style="color:#889"><?= L('Serverregeln', 'Server rules') ?></a>

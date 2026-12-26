@@ -109,7 +109,8 @@ $home = $loggedIn ? 'dashboard.php' : 'index.php';
       'The service is operated without any guarantee of permanent availability or lasting storage. Please additionally back up important tours using the export functions (GeoJSON, GPX, HTML/ZIP).') ?></p>
 <?php endif; ?>
 
-    <p style="margin-top:22px"><a href="impressum.php"><?= L('Impressum', 'Imprint') ?></a> ·
+    <p style="margin-top:22px"><a href="credits.php"><?= L('Danke', 'Thanks') ?></a> ·
+    <a href="impressum.php"><?= L('Impressum', 'Imprint') ?></a> ·
     <a href="datenschutz.php"><?= L('Datenschutzerklärung', 'Privacy policy') ?></a> ·
     <a href="<?= $home ?>"><?= $loggedIn ? L('Zum Dashboard', 'To the dashboard') : L('Zur Anmeldung', 'To sign-in') ?></a></p>
   </div>

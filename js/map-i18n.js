@@ -60,6 +60,7 @@ const STRINGS = {
     language: 'Sprache:',
     fullscreen: 'Vollbild',
     help: 'Hilfe',
+    credits: 'Danke',
     // App-Kopfleiste (nur auf der Karte im Multi-User-Kontext, ?app=1)
     appBack: '‹ Übersicht',
     appBackTitle: 'Zurück zur Übersicht',
@@ -189,7 +190,9 @@ const STRINGS = {
       <p>Alle Kartenebenen sind frei lizenziert (OSM, OpenTopoMap: CC-BY-SA; Satellit: Sentinel-2 cloudless von EOX, <strong>CC BY-NC-SA</strong> — nur für nicht-kommerzielle Nutzung). Beim ZIP-Export erhalten die Bilddateien <strong>EXIF-Daten</strong> mit Stationsname, Datum und GPS-Position.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>Beim Export erscheint unten ein Hinweis „Tippen zum Herunterladen" — das ist normal, der Browser blockiert automatische Downloads.</p>
-      <h3>Danke</h3>
+    `,
+    creditsTitle: 'Danke',
+    creditsHtml: `
       <p>Tourlocate steht auf den Schultern vieler freier Projekte:</p>
       <ul>
         <li><strong>Kartendaten:</strong> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).</li>
@@ -257,6 +260,7 @@ const STRINGS = {
     language: 'Language:',
     fullscreen: 'Fullscreen',
     help: 'Help',
+    credits: 'Thanks',
     // App top bar (map opened from the multi-user app, ?app=1)
     appBack: '‹ Overview',
     appBackTitle: 'Back to the overview',
@@ -378,7 +382,9 @@ const STRINGS = {
       <p>All map layers are freely licensed (OSM, OpenTopoMap: CC-BY-SA; satellite: Sentinel-2 cloudless by EOX, <strong>CC BY-NC-SA</strong> — non-commercial use only). On ZIP export, the image files receive <strong>EXIF data</strong> with station name, date and GPS position.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>On export, a "Tap to download" note appears at the bottom — this is normal, the browser blocks automatic downloads.</p>
-      <h3>Thanks</h3>
+    `,
+    creditsTitle: 'Thanks',
+    creditsHtml: `
       <p>Tourlocate stands on the shoulders of many free projects:</p>
       <ul>
         <li><strong>Map data:</strong> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL).</li>
@@ -449,6 +455,7 @@ const STRINGS = {
     language: 'Langue :',
     fullscreen: 'Plein écran',
     help: 'Aide',
+    credits: 'Remerciements',
     appBack: '‹ Vue d’ensemble',
     appBackTitle: 'Retour à la vue d’ensemble',
     appCreatePh: 'Créer une présentation à partir de cette vue',
@@ -569,7 +576,9 @@ const STRINGS = {
       <p>Toutes les couches de carte sont sous licence libre (OSM, OpenTopoMap : CC-BY-SA ; satellite : Sentinel-2 cloudless d’EOX, <strong>CC BY-NC-SA</strong> — usage non commercial uniquement). Lors de l’export ZIP, les fichiers image reçoivent des <strong>données EXIF</strong> avec le nom du point, la date et la position GPS.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>Lors de l’export, une mention « Appuyer pour télécharger » apparaît en bas — c’est normal, le navigateur bloque les téléchargements automatiques.</p>
-      <h3>Remerciements</h3>
+    `,
+    creditsTitle: 'Remerciements',
+    creditsHtml: `
       <p>Tourlocate repose sur de nombreux projets libres :</p>
       <ul>
         <li><strong>Données cartographiques :</strong> © les contributeurs d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL).</li>
@@ -638,6 +647,7 @@ const STRINGS = {
     language: 'Idioma:',
     fullscreen: 'Pantalla completa',
     help: 'Ayuda',
+    credits: 'Gracias',
     appBack: '‹ Resumen',
     appBackTitle: 'Volver al resumen',
     appCreatePh: 'Crear una presentación a partir de esta vista',
@@ -758,7 +768,9 @@ const STRINGS = {
       <p>Todas las capas del mapa tienen licencia libre (OSM, OpenTopoMap: CC-BY-SA; satélite: Sentinel-2 cloudless de EOX, <strong>CC BY-NC-SA</strong> — solo para uso no comercial). En la exportación ZIP, los archivos de imagen reciben <strong>datos EXIF</strong> con el nombre del punto, la fecha y la posición GPS.</p>
       <h3>DuckDuckGo (Android)</h3>
       <p>Al exportar aparece abajo un aviso «Toca para descargar» — es normal, el navegador bloquea las descargas automáticas.</p>
-      <h3>Agradecimientos</h3>
+    `,
+    creditsTitle: 'Agradecimientos',
+    creditsHtml: `
       <p>Tourlocate se apoya en muchos proyectos libres:</p>
       <ul>
         <li><strong>Datos del mapa:</strong> © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL).</li>
