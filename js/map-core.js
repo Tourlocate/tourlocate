@@ -82,6 +82,12 @@ export function initMap() {
         const bb = g && g.bbox;
         if (bb && bb.isValid() && !bb.getSouthWest().equals(bb.getNorthEast())) map.fitBounds(bb);
         else if (g && g.center) map.setView(g.center, 16);
+        // Treffer als Station anbieten (Pin setzen): Popup mit „hinzufügen"-Knopf
+        // am Fundort. Hook wird in map-pois gesetzt (hat createPoi) → kein neuer
+        // Import-Zyklus in map-core.
+        if (g && g.center && typeof map._offerStation === 'function') {
+          map._offerStation(g.center, g.name || '');
+        }
       })
       .addTo(map);
   }
