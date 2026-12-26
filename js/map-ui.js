@@ -356,8 +356,10 @@ function showDcimExifInfo() {
   document.body.appendChild(overlay);
 }
 
-// ==================== Hilfe-Overlay ====================
-function openHelp() {
+// ==================== Hilfe-/Info-Overlay ====================
+// Gemeinsames Modal für Hilfe UND Danke/Credits (gleiches Layout). titleKey/
+// htmlKey verweisen auf die i18n-Texte.
+function openInfoModal(titleKey, htmlKey) {
   document.getElementById('tl-help')?.remove();
   const overlay = document.createElement('div');
   overlay.id = 'tl-help';
@@ -365,7 +367,7 @@ function openHelp() {
 
   const box = document.createElement('div');
   box.className = 'tl-help-box';
-  box.innerHTML = `<h2>${t('helpTitle')}</h2>${t('helpHtml')}`;
+  box.innerHTML = `<h2>${t(titleKey)}</h2>${t(htmlKey)}`;
   box.addEventListener('click', ev => ev.stopPropagation());
 
   const closeBtn = document.createElement('button');
@@ -382,6 +384,8 @@ function openHelp() {
   });
   document.body.appendChild(overlay);
 }
+function openHelp() { openInfoModal('helpTitle', 'helpHtml'); }
+function openCredits() { openInfoModal('creditsTitle', 'creditsHtml'); }
 
 // ==================== Anlegen/Bearbeiten-Dialog ====================
 // Ein gemeinsames Formular für beide Fälle; ersetzt die früheren
@@ -975,8 +979,9 @@ export function setupUI(map) {
       }
     };
 
-    // Hilfe
+    // Hilfe + Danke/Credits
     $('helpBtn').onclick = openHelp;
+    if ($('creditsBtn')) $('creditsBtn').onclick = openCredits;
   };
 
   // ==================== Seitenleiste ====================
