@@ -303,13 +303,15 @@ function openOvpFloatingPanel(map, titleText) {
   }
   panel.textContent = '';
   panel.style.display = 'block';
-  // UNTER dem Suchfeld verankern (dessen Unterkante + kleiner Abstand), damit das
-  // Panel das Suchfeld NICHT verdeckt — auch bei „Keine Treffer" bleibt die Eingabe
-  // sichtbar und man kann weitertippen, ohne wegzuklicken. Der ×-Knopf liegt dann
-  // ebenfalls unter allen Controls (klappt keine Layer-Control auf). Ohne Geocoder
-  // bleibt der CSS-Standard (top:60).
+  // Direkt UNTER die Lupe verankern — an der Unterkante des Geocoder-ICONS, nicht
+  // des ganzen Controls: Ist das Suchfeld aufgeklappt und zeigt eine eigene
+  // Trefferliste, wächst die Control-Box nach unten (dann rutschte das Panel an
+  // den unteren Rand). Die Icon-Position bleibt dagegen stabil. So verdeckt das
+  // Panel das Suchfeld nicht und sitzt trotzdem dicht an der Lupe. Fallback:
+  // ganzes Control, dann CSS-Standard (top:60).
   const geo = map.getContainer().querySelector('.leaflet-control-geocoder');
-  if (geo) panel.style.top = Math.round(geo.getBoundingClientRect().bottom + 6) + 'px';
+  const anchor = (geo && geo.querySelector('.leaflet-control-geocoder-icon')) || geo;
+  if (anchor) panel.style.top = Math.round(anchor.getBoundingClientRect().bottom + 6) + 'px';
   const head = document.createElement('div');
   head.className = 'tl-ovp-head';
   const title = document.createElement('strong');
