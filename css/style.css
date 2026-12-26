@@ -49,6 +49,8 @@ body:not(.sidebar-closed) #sidebarToggle{ display:none; }
   gap:8px; margin:6px 0;
 }
 .sb-field select, .sb-field button{ min-width:110px; }
+/* Info-Icon in einer sb-field-Zeile: direkt neben der Beschriftung, Rest nach rechts */
+.sb-help{ cursor:help; color:#2b6cb0; font-weight:700; margin-right:auto; }
 /* Checkbox-Zeile: Kästchen direkt links vor der Beschriftung */
 .sb-check{ display:flex; align-items:center; gap:8px; margin:6px 0; cursor:pointer; }
 .sb-check input{ flex:none; margin:0; }
@@ -264,6 +266,12 @@ body.dragging-photos #dropOverlay{ display:flex; }
   max-height:200px; overflow-y:auto; font:13px/1.3 inherit;
 }
 .tl-ovp-count{ font-size:11px; color:#667; margin-bottom:2px; }
+/* Ladezustand mit Abbrechen-Knopf (schwebendes Panel) */
+.tl-ovp-loading{ display:flex; align-items:center; gap:8px; color:#667; }
+.tl-ovp-cancel{
+  padding:3px 9px; border:1px solid #c33; border-radius:5px;
+  background:#fff; color:#c33; font:inherit; cursor:pointer;
+}
 .tl-ovp-item{
   display:flex; gap:8px; align-items:center; justify-content:space-between;
   padding:4px 6px; border:1px solid #bbb; border-radius:4px; background:#fff;

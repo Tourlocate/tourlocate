@@ -224,21 +224,26 @@ export function setupOverpassControl(map, cfg) {
       L.DomEvent.on(btn, 'click', L.DomEvent.stop);
       L.DomEvent.on(btn, 'click', toggle);
 
+      let searchCtrl = null; // AbortController der laufenden Suche (sonst null)
       searchBtn.onclick = async () => {
+        // Läuft bereits? → als Abbrechen-Knopf wirken.
+        if (searchCtrl) { searchCtrl.abort(); return; }
         const filter = picker.getFilter();
         if (!filter) { results.textContent = t('ovpBadTag'); return; }
-        searchBtn.disabled = true;
+        searchCtrl = new AbortController();
+        searchBtn.textContent = t('ovpCancel');
         results.textContent = t('ovpSearching');
         try {
-          const hits = await fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName: picker.getFallbackName(), endpoints: cfg.endpoints });
+          const hits = await fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName: picker.getFallbackName(), endpoints: cfg.endpoints, signal: searchCtrl.signal });
           await renderResults(map, results, hits, (r) => {
             createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
             renumberAndRoute(map);
           }, t('ovpAdd'), picker.getIcon(), cfg.limit);
         } catch (e) {
-          results.textContent = t('ovpError');
+          results.textContent = (e && e.name === 'AbortError') ? t('ovpCancelled') : t('ovpError');
         } finally {
-          searchBtn.disabled = false;
+          searchCtrl = null;
+          searchBtn.textContent = t('ovpSearch');
         }
       };
       return wrap;
@@ -324,13 +329,27 @@ function openOvpFloatingPanel(map, titleText) {
 }
 
 // Gemeinsamer Abschluss: Treffer holen + rendern (POI-Übernahme beim Antippen).
+// Während der Suche steht ein Abbrechen-Knopf neben dem „Suche …"-Hinweis.
 function runOvpSearch(map, cfg, filter, results, icon, fallbackName) {
-  fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName, endpoints: cfg.endpoints })
+  const ctrl = new AbortController();
+  results.textContent = '';
+  const loading = document.createElement('div');
+  loading.className = 'tl-ovp-loading';
+  const span = document.createElement('span');
+  span.textContent = t('ovpSearching');
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'tl-ovp-cancel';
+  cancel.textContent = t('ovpCancel');
+  cancel.onclick = () => ctrl.abort();
+  loading.append(span, cancel);
+  results.appendChild(loading);
+  fetchInBounds(cfg.url, map.getBounds(), { filter, limit: cfg.limit, fallbackName, endpoints: cfg.endpoints, signal: ctrl.signal })
     .then(hits => renderResults(map, results, hits, (r) => {
       createPoi(map, { lat: r.lat, lng: r.lng, ...resultPoiFields(r) });
       renumberAndRoute(map);
     }, t('ovpAdd'), icon, cfg.limit))
-    .catch(() => { results.textContent = t('ovpError'); });
+    .catch(e => { results.textContent = (e && e.name === 'AbortError') ? t('ovpCancelled') : t('ovpError'); });
 }
 
 // A2 — Kategorie-Suche im Ausschnitt (aus dem Suchfeld).
