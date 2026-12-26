@@ -140,6 +140,13 @@ function openExplorePopup(map, latlng, feat) {
   }).catch(() => { details.textContent = t('osmiNoInfo'); });
 }
 
+// Ab diesem Zoom lohnt sich die Objekt-Erkundung (einzelne POIs werden sichtbar).
+// Darunter (weiter Ausschnitt, sehr viele Objekte) ist queryRenderedFeatures am
+// teuersten UND die Erkundung kaum sinnvoll → Hover-Abfrage auslassen. Entlastet
+// vor allem Software-WebGL (z. B. Firefox/Linux ohne GPU-Beschleunigung), wo die
+// Vektorebene den Hauptthread sonst lahmlegt.
+const MIN_EXPLORE_ZOOM = 13;
+
 // ---- Aktiv-Logik (Hover-Cursor + Klick-Hook für map-pois) ------------------
 let activeMb = null;
 let moveHandler = null;
@@ -197,8 +204,20 @@ function activate(map, mb) {
     openExplorePopup(map, e.latlng, feat);
     return true;
   };
+  // Hover-Cursor: gedrosselt (max. 1 Abfrage pro Frame) und erst ab MIN_EXPLORE_ZOOM.
+  // Ungedrosselt lief queryRenderedFeatures bei JEDER Mausbewegung über den ganzen
+  // Vektorstil — auf Software-WebGL genug, um den Hauptthread zu blockieren.
+  let movePending = false;
+  let lastMove = null;
   moveHandler = (e) => {
-    map.getContainer().style.cursor = featureAt(e.latlng) ? 'pointer' : '';
+    lastMove = e.latlng;
+    if (map.getZoom() < MIN_EXPLORE_ZOOM) { map.getContainer().style.cursor = ''; return; }
+    if (movePending) return;
+    movePending = true;
+    requestAnimationFrame(() => {
+      movePending = false;
+      if (activeMb) map.getContainer().style.cursor = featureAt(lastMove) ? 'pointer' : '';
+    });
   };
   map.on('mousemove', moveHandler);
 }
@@ -222,7 +241,9 @@ const OsmInteractiveLayer = L.Layer.extend({
     this._map = map;
     ensureMaplibre().then(() => {
       if (this._map !== map) return; // inzwischen wieder abgewählt
-      this._gl = L.maplibreGL({ style: OFM_STYLE }).addTo(map);
+      // antialias:false + fadeDuration:0 senken die Render-Last spürbar — hilft
+      // schwacher/Software-WebGL-Hardware, ohne sichtbaren Qualitätsverlust.
+      this._gl = L.maplibreGL({ style: OFM_STYLE, antialias: false, fadeDuration: 0 }).addTo(map);
       this._mb = this._gl.getMaplibreMap();
       activate(map, this._mb);
     }).catch(() => { /* Nachladen fehlgeschlagen → Ebene bleibt leer */ });
