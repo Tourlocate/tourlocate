@@ -69,9 +69,9 @@ $home = $loggedIn ? 'dashboard.php' : 'index.php';
 
     <!-- Kurz-Attribution hier; die vollständige Danksagung steht auf credits.php. -->
     <h2 style="margin-top:26px">Verwendete Dienste &amp; Daten</h2>
-    <p>Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> (ODbL). Die vollständige Liste der genutzten freien Dienste, Daten und Bibliotheken steht unter <a href="credits.php">Danke</a>.</p>
+    <p>Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> (ODbL). Die vollständige Liste der genutzten freien Dienste, Daten und Bibliotheken steht unter <a href="credits.php">Credits</a>.</p>
 
-    <p style="margin-top:22px"><a href="credits.php">Danke</a> ·
+    <p style="margin-top:22px"><a href="credits.php">Credits</a> ·
     <a href="datenschutz.php">Datenschutzerklärung</a> ·
     <a href="serverregeln.php">Serverregeln</a> ·
     <a href="<?= $home ?>"><?= $loggedIn ? 'Zum Dashboard' : 'Zur Anmeldung' ?></a></p>

@@ -537,4 +537,5 @@ return [
     ' Datei(en) ließen sich nicht laden' => ' archivo(s) no se pudieron cargar',
     ' importiert.' => ' importadas.',
     'Speichern fehlgeschlagen — abgebrochen.' => 'Error al guardar — cancelado.',
+    'Credits' => 'Agradecimientos',
 ];
