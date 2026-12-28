@@ -401,7 +401,41 @@ export function buildZipBlob(files) {
 // =============== Download-Helper ===============
 // PC: blob:-URL via <a download>. DuckDuckGo: sichtbarer Tap-Link (Data-URL),
 // weil manche WebViews programmatische Klicks komplett blocken.
+// Blob → reines Base64 (ohne „data:…;base64,"-Präfix), für das Filesystem-Plugin.
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+}
+
+// Native App (Capacitor): Die Android-WebView speichert blob-/<a download>-Exporte
+// NICHT (kein DownloadListener; der DownloadManager kann keine blob:-URL laden) →
+// die Datei verschwand spurlos. Deshalb nativ in den Cache schreiben und den
+// System-Teilen/Speichern-Dialog öffnen, über den der Nutzer sie in „Dateien"/
+// Downloads ablegen kann.
+async function nativeSaveShare(filename, blob) {
+  const { Filesystem, Share } = window.Capacitor.Plugins;
+  const base64 = await blobToBase64(blob);
+  const res = await Filesystem.writeFile({ path: filename, data: base64, directory: 'CACHE' });
+  await Share.share({ title: filename, files: [res.uri], dialogTitle: t('downloadReady') });
+}
+
 export function triggerBlobDownload(filename, blob) {
+  // In der nativen App über die Capacitor-Plugins speichern/teilen (s. o.);
+  // scheitert das, normaler Browser-Pfad als Rückfall.
+  const cap = window.Capacitor;
+  if (cap && cap.isNativePlatform && cap.isNativePlatform()
+      && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
+    nativeSaveShare(filename, blob).catch(() => browserBlobDownload(filename, blob));
+    return;
+  }
+  browserBlobDownload(filename, blob);
+}
+
+function browserBlobDownload(filename, blob) {
   const ua = navigator.userAgent || '';
   const isDDG = /DuckDuckGo/i.test(ua);
 
