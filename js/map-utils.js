@@ -411,11 +411,24 @@ function blobToBase64(blob) {
   });
 }
 
+// Textbasierter Export? (für „Kopieren" in die Zwischenablage; ZIP/Binär nicht)
+function isTextExport(blob) {
+  return /json|xml|html|text|gpx|geo|csv/i.test(blob.type || '');
+}
+
 // Native App (Capacitor): Die Android-WebView speichert blob-/<a download>-Exporte
-// NICHT (kein DownloadListener; der DownloadManager kann keine blob:-URL laden) →
-// die Datei verschwand spurlos. Deshalb nativ in den Cache schreiben und den
-// System-Teilen/Speichern-Dialog öffnen, über den der Nutzer sie in „Dateien"/
-// Downloads ablegen kann.
+// NICHT (kein DownloadListener; der DownloadManager kann keine blob:-URL laden).
+// Deshalb direkt in den öffentlichen Download-Ordner schreiben (SaveToDownloads-
+// Plugin, MediaStore) und danach „Teilen"/„Kopieren" anbieten.
+async function nativeSaveToDownloads(filename, blob) {
+  const { SaveToDownloads } = window.Capacitor.Plugins;
+  const base64 = await blobToBase64(blob);
+  await SaveToDownloads.save({ fileName: filename, data: base64, mimeType: blob.type || 'application/octet-stream' });
+  showNativeExportDone(filename, blob);
+}
+
+// Datei in den Cache schreiben + System-Teilen-Dialog (auch Rückfall ohne
+// SaveToDownloads-Plugin — ältere App-Version).
 async function nativeSaveShare(filename, blob) {
   const { Filesystem, Share } = window.Capacitor.Plugins;
   const base64 = await blobToBase64(blob);
@@ -423,9 +436,61 @@ async function nativeSaveShare(filename, blob) {
   await Share.share({ title: filename, files: [res.uri], dialogTitle: t('downloadReady') });
 }
 
+// Export-Text in die Zwischenablage.
+async function nativeCopy(blob) {
+  await window.Capacitor.Plugins.Clipboard.write({ string: await blob.text() });
+}
+
+// Bestätigungs-Overlay nach „In Downloads gespeichert" mit Teilen/Kopieren.
+function showNativeExportDone(filename, blob) {
+  const cap = window.Capacitor;
+  document.getElementById('tl-nativedl')?.remove();
+  const box = document.createElement('div');
+  box.id = 'tl-nativedl';
+  box.style.cssText =
+    'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#111;color:#fff;' +
+    'border-radius:10px;padding:12px;font:14px/1.35 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);' +
+    'display:flex;flex-direction:column;gap:8px';
+  const msg = document.createElement('div');
+  msg.innerHTML = `<strong>${t('savedToDownloads')}</strong> ${escapeHtml(filename)}`;
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center';
+  const mkBtn = (label, bg) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label;
+    b.style.cssText = `padding:8px 12px;border:0;border-radius:8px;background:${bg || '#2b6cb0'};color:#fff;font:inherit;cursor:pointer`;
+    return b;
+  };
+  const shareBtn = mkBtn(t('shareFile'));
+  shareBtn.onclick = () => { nativeSaveShare(filename, blob).catch(() => {}); };
+  row.appendChild(shareBtn);
+  if (cap && cap.Plugins && cap.Plugins.Clipboard && isTextExport(blob)) {
+    const copyBtn = mkBtn(t('copyText'));
+    copyBtn.onclick = () => { nativeCopy(blob).then(() => { copyBtn.textContent = t('copied'); }).catch(() => {}); };
+    row.appendChild(copyBtn);
+  }
+  const closeBtn = mkBtn('×', '#444');
+  closeBtn.style.marginLeft = 'auto';
+  closeBtn.onclick = () => box.remove();
+  row.appendChild(closeBtn);
+  box.append(msg, row);
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 12000);
+}
+
 export function triggerBlobDownload(filename, blob) {
-  // In der nativen App über die Capacitor-Plugins speichern/teilen (s. o.);
-  // scheitert das, normaler Browser-Pfad als Rückfall.
+  const cap = window.Capacitor;
+  const native = cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins;
+  // Bevorzugt: direkt in den Download-Ordner, danach Teilen/Kopieren anbieten.
+  if (native && cap.Plugins.SaveToDownloads) {
+    nativeSaveToDownloads(filename, blob).catch(() => nativeFallback(filename, blob));
+    return;
+  }
+  nativeFallback(filename, blob);
+}
+
+// Rückfall: Filesystem+Share (App ohne SaveToDownloads-Plugin); sonst Browser.
+function nativeFallback(filename, blob) {
   const cap = window.Capacitor;
   if (cap && cap.isNativePlatform && cap.isNativePlatform()
       && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
