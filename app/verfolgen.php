@@ -86,7 +86,7 @@ $T = [
   <img src="../img/logo.png" alt="" onerror="this.style.display='none'">
   <strong><?= htmlspecialchars($heading, ENT_QUOTES) ?><?= $preview ? L(' (Vorschau)', ' (Preview)') : '' ?></strong>
   <span style="font-size:12px;color:#888;white-space:nowrap"><?= tl_lang_switcher_links() ?></span>
-  <a href="credits.php" style="font-size:12px;color:#888;white-space:nowrap"><?= L('Danke', 'Thanks') ?></a>
+  <a href="credits.php" style="font-size:12px;color:#888;white-space:nowrap"><?= L('Credits', 'Credits') ?></a>
   <a href="impressum.php" style="font-size:12px;color:#888;white-space:nowrap"><?= L('Impressum', 'Imprint') ?></a>
 </div>
 <div id="map"></div>

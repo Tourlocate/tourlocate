@@ -60,7 +60,7 @@ const STRINGS = {
     language: 'Sprache:',
     fullscreen: 'Vollbild',
     help: 'Hilfe',
-    credits: 'Danke',
+    credits: 'Credits',
     // App-Kopfleiste (nur auf der Karte im Multi-User-Kontext, ?app=1)
     appBack: '‹ Übersicht',
     appBackTitle: 'Zurück zur Übersicht',
@@ -191,7 +191,7 @@ const STRINGS = {
       <h3>DuckDuckGo (Android)</h3>
       <p>Beim Export erscheint unten ein Hinweis „Tippen zum Herunterladen" — das ist normal, der Browser blockiert automatische Downloads.</p>
     `,
-    creditsTitle: 'Danke',
+    creditsTitle: 'Credits',
     creditsHtml: `
       <p>Tourlocate steht auf den Schultern vieler freier Projekte:</p>
       <ul>
@@ -200,7 +200,7 @@ const STRINGS = {
         <li><strong>Dienste:</strong> Routing über <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS</a>-OSRM, <a href="https://www.graphhopper.com/" target="_blank" rel="noopener">GraphHopper</a> und <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a>; Suche über <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> und <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Komoot Photon</a>; „Orte in der Nähe" über die <a href="https://overpass-api.de/" target="_blank" rel="noopener">Overpass-API</a>.</li>
         <li><strong>Inhalte:</strong> <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> / <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>, <a href="https://panoramax.fr/" target="_blank" rel="noopener">Panoramax</a> (CC-BY-SA), <a href="https://www.mapillary.com/" target="_blank" rel="noopener">Mapillary</a>.</li>
         <li><strong>Bibliotheken:</strong> Leaflet.markercluster, @tmcw/togeojson, heic2any; Kategorien nach dem <a href="https://github.com/openstreetmap/id-tagging-schema" target="_blank" rel="noopener">iD Tagging Schema</a>.</li>
-        <li>Besonderer Dank an <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0, von Jan Zbyszyński): etliche OSM-nahe Funktionen — Suche mit Tippvervollständigung, das „Mehr Infos"-Panel, das Overpass-Failover und die klickbare Vektorkarte — sind daran angelehnt.</li>
+        <li>Besonderer Dank an <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0): etliche OSM-nahe Funktionen — Suche mit Tippvervollständigung, das „Mehr Infos"-Panel, das Overpass-Failover und die klickbare Vektorkarte — sind daran angelehnt.</li>
       </ul>
     `
   },
@@ -260,7 +260,7 @@ const STRINGS = {
     language: 'Language:',
     fullscreen: 'Fullscreen',
     help: 'Help',
-    credits: 'Thanks',
+    credits: 'Credits',
     // App top bar (map opened from the multi-user app, ?app=1)
     appBack: '‹ Overview',
     appBackTitle: 'Back to the overview',
@@ -383,7 +383,7 @@ const STRINGS = {
       <h3>DuckDuckGo (Android)</h3>
       <p>On export, a "Tap to download" note appears at the bottom — this is normal, the browser blocks automatic downloads.</p>
     `,
-    creditsTitle: 'Thanks',
+    creditsTitle: 'Credits',
     creditsHtml: `
       <p>Tourlocate stands on the shoulders of many free projects:</p>
       <ul>
@@ -392,7 +392,7 @@ const STRINGS = {
         <li><strong>Services:</strong> routing via <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS</a> OSRM, <a href="https://www.graphhopper.com/" target="_blank" rel="noopener">GraphHopper</a> and <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a>; search via <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> and <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Komoot Photon</a>; "nearby places" via the <a href="https://overpass-api.de/" target="_blank" rel="noopener">Overpass API</a>.</li>
         <li><strong>Content:</strong> <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> / <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>, <a href="https://panoramax.fr/" target="_blank" rel="noopener">Panoramax</a> (CC-BY-SA), <a href="https://www.mapillary.com/" target="_blank" rel="noopener">Mapillary</a>.</li>
         <li><strong>Libraries:</strong> Leaflet.markercluster, @tmcw/togeojson, heic2any; categories based on the <a href="https://github.com/openstreetmap/id-tagging-schema" target="_blank" rel="noopener">iD Tagging Schema</a>.</li>
-        <li>Special thanks to <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0, by Jan Zbyszyński): several OSM-related features — type-ahead search, the "More info" panel, the Overpass failover and the clickable vector map — are modelled on it.</li>
+        <li>Special thanks to <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0): several OSM-related features — type-ahead search, the "More info" panel, the Overpass failover and the clickable vector map — are modelled on it.</li>
       </ul>
     `
   },
@@ -586,7 +586,7 @@ const STRINGS = {
         <li><strong>Services :</strong> itinéraires via <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS</a> OSRM, <a href="https://www.graphhopper.com/" target="_blank" rel="noopener">GraphHopper</a> et <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a> ; recherche via <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> et <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Komoot Photon</a> ; « lieux à proximité » via l’<a href="https://overpass-api.de/" target="_blank" rel="noopener">API Overpass</a>.</li>
         <li><strong>Contenus :</strong> <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipédia</a> / <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>, <a href="https://panoramax.fr/" target="_blank" rel="noopener">Panoramax</a> (CC-BY-SA), <a href="https://www.mapillary.com/" target="_blank" rel="noopener">Mapillary</a>.</li>
         <li><strong>Bibliothèques :</strong> Leaflet.markercluster, @tmcw/togeojson, heic2any ; catégories d’après l’<a href="https://github.com/openstreetmap/id-tagging-schema" target="_blank" rel="noopener">iD Tagging Schema</a>.</li>
-        <li>Un merci particulier à <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0, par Jan Zbyszyński) : plusieurs fonctions liées à OSM — la recherche avec autocomplétion, le panneau « Plus d’infos », le basculement Overpass et la carte vectorielle cliquable — s’en inspirent.</li>
+        <li>Un merci particulier à <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0) : plusieurs fonctions liées à OSM — la recherche avec autocomplétion, le panneau « Plus d’infos », le basculement Overpass et la carte vectorielle cliquable — s’en inspirent.</li>
       </ul>
     `
   },
@@ -647,7 +647,7 @@ const STRINGS = {
     language: 'Idioma:',
     fullscreen: 'Pantalla completa',
     help: 'Ayuda',
-    credits: 'Gracias',
+    credits: 'Agradecimientos',
     appBack: '‹ Resumen',
     appBackTitle: 'Volver al resumen',
     appCreatePh: 'Crear una presentación a partir de esta vista',
@@ -778,7 +778,7 @@ const STRINGS = {
         <li><strong>Servicios:</strong> rutas mediante <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS</a> OSRM, <a href="https://www.graphhopper.com/" target="_blank" rel="noopener">GraphHopper</a> y <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a>; búsqueda mediante <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> y <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Komoot Photon</a>; «lugares cercanos» mediante la <a href="https://overpass-api.de/" target="_blank" rel="noopener">API Overpass</a>.</li>
         <li><strong>Contenidos:</strong> <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> / <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>, <a href="https://panoramax.fr/" target="_blank" rel="noopener">Panoramax</a> (CC-BY-SA), <a href="https://www.mapillary.com/" target="_blank" rel="noopener">Mapillary</a>.</li>
         <li><strong>Bibliotecas:</strong> Leaflet.markercluster, @tmcw/togeojson, heic2any; categorías según el <a href="https://github.com/openstreetmap/id-tagging-schema" target="_blank" rel="noopener">iD Tagging Schema</a>.</li>
-        <li>Un agradecimiento especial a <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0, de Jan Zbyszyński): varias funciones relacionadas con OSM — la búsqueda con autocompletado, el panel «Más información», la conmutación de Overpass y el mapa vectorial interactivo — están inspiradas en él.</li>
+        <li>Un agradecimiento especial a <strong><a href="https://osmapp.org/" target="_blank" rel="noopener">osmapp</a></strong> (GPL-3.0): varias funciones relacionadas con OSM — la búsqueda con autocompletado, el panel «Más información», la conmutación de Overpass y el mapa vectorial interactivo — están inspiradas en él.</li>
       </ul>
     `
   }
