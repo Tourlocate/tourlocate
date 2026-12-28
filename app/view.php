@@ -160,7 +160,7 @@ $locale = tl_lang() === 'en' ? 'en-GB' : 'de-DE';
   <strong style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= htmlspecialchars($P['title'], ENT_QUOTES) ?></strong>
   <span style="font-size:12px;color:#888;white-space:nowrap"><?= tl_lang_switcher_links() ?></span>
   <a href="#" id="reportLink" style="font-size:12px;color:#888;white-space:nowrap"><?= L('Inhalt melden', 'Report content') ?></a>
-  <a href="credits.php" style="font-size:12px;color:#888;white-space:nowrap"><?= L('Danke', 'Thanks') ?></a>
+  <a href="credits.php" style="font-size:12px;color:#888;white-space:nowrap"><?= L('Credits', 'Credits') ?></a>
   <a href="impressum.php" style="font-size:12px;color:#888;white-space:nowrap"><?= L('Impressum', 'Imprint') ?></a>
 </div>
 <div id="map"></div>

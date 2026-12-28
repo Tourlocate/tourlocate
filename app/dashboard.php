@@ -336,7 +336,7 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
 </div>
 
 <footer style="max-width:820px;margin:0 auto 28px;padding:0 16px;text-align:center;font-size:12px;color:#99a2ad">
-  <a href="credits.php" style="color:#99a2ad"><?= L('Danke', 'Thanks') ?></a> ·
+  <a href="credits.php" style="color:#99a2ad"><?= L('Credits', 'Credits') ?></a> ·
   <a href="impressum.php" style="color:#99a2ad"><?= L('Impressum', 'Legal notice') ?></a> ·
   <a href="datenschutz.php" style="color:#99a2ad"><?= L('Datenschutz', 'Privacy') ?></a> ·
   <a href="serverregeln.php" style="color:#99a2ad"><?= L('Serverregeln', 'Server rules') ?></a>

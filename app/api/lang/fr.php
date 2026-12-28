@@ -543,4 +543,5 @@ return [
     ' Datei(en) ließen sich nicht laden' => ' fichier(s) n’ont pas pu être chargés',
     ' importiert.' => ' importées.',
     'Speichern fehlgeschlagen — abgebrochen.' => 'Échec de l’enregistrement — interrompu.',
+    'Credits' => 'Remerciements',
 ];
