@@ -411,15 +411,10 @@ function blobToBase64(blob) {
   });
 }
 
-// Textbasierter Export? (für „Kopieren" in die Zwischenablage; ZIP/Binär nicht)
-function isTextExport(blob) {
-  return /json|xml|html|text|gpx|geo|csv/i.test(blob.type || '');
-}
-
 // Native App (Capacitor): Die Android-WebView speichert blob-/<a download>-Exporte
 // NICHT (kein DownloadListener; der DownloadManager kann keine blob:-URL laden).
 // Deshalb direkt in den öffentlichen Download-Ordner schreiben (SaveToDownloads-
-// Plugin, MediaStore) und danach „Teilen"/„Kopieren" anbieten.
+// Plugin, MediaStore) und danach „Teilen" anbieten.
 async function nativeSaveToDownloads(filename, blob) {
   const { SaveToDownloads } = window.Capacitor.Plugins;
   const base64 = await blobToBase64(blob);
@@ -436,14 +431,8 @@ async function nativeSaveShare(filename, blob) {
   await Share.share({ title: filename, files: [res.uri], dialogTitle: t('downloadReady') });
 }
 
-// Export-Text in die Zwischenablage.
-async function nativeCopy(blob) {
-  await window.Capacitor.Plugins.Clipboard.write({ string: await blob.text() });
-}
-
-// Bestätigungs-Overlay nach „In Downloads gespeichert" mit Teilen/Kopieren.
+// Bestätigungs-Overlay nach „In Downloads gespeichert" mit „Teilen".
 function showNativeExportDone(filename, blob) {
-  const cap = window.Capacitor;
   document.getElementById('tl-nativedl')?.remove();
   const box = document.createElement('div');
   box.id = 'tl-nativedl';
@@ -464,11 +453,6 @@ function showNativeExportDone(filename, blob) {
   const shareBtn = mkBtn(t('shareFile'));
   shareBtn.onclick = () => { nativeSaveShare(filename, blob).catch(() => {}); };
   row.appendChild(shareBtn);
-  if (cap && cap.Plugins && cap.Plugins.Clipboard && isTextExport(blob)) {
-    const copyBtn = mkBtn(t('copyText'));
-    copyBtn.onclick = () => { nativeCopy(blob).then(() => { copyBtn.textContent = t('copied'); }).catch(() => {}); };
-    row.appendChild(copyBtn);
-  }
   const closeBtn = mkBtn('×', '#444');
   closeBtn.style.marginLeft = 'auto';
   closeBtn.onclick = () => box.remove();
