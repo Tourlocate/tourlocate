@@ -445,7 +445,7 @@ switch ($action) {
         tl_setting_set('integ_mapillary_token', tl_str_limit(trim((string) ($input['mapillaryToken'] ?? '')), 500));
         // Routing: Engine (Whitelist), Basis-URL + optionaler Key.
         $re = (string) ($input['routingEngine'] ?? '');
-        tl_setting_set('routing_engine', in_array($re, ['', 'osrm', 'graphhopper', 'valhalla', 'none'], true) ? $re : '');
+        tl_setting_set('routing_engine', in_array($re, ['', 'osrm', 'graphhopper', 'valhalla', 'brouter', 'none'], true) ? $re : '');
         tl_setting_set('routing_url', tl_str_limit(trim((string) ($input['routingUrl'] ?? '')), 500));
         tl_setting_set('routing_key', tl_str_limit(trim((string) ($input['routingKey'] ?? '')), 500));
         tl_setting_set('integ_routing_proxy', $b('routingProxy'));
@@ -458,7 +458,7 @@ switch ($action) {
         tl_setting_set('routing_cov_e', $num('covE'));
         tl_setting_set('routing_cov_w', $num('covW'));
         $fe = (string) ($input['fbEngine'] ?? '');
-        tl_setting_set('routing_fb_engine', in_array($fe, ['', 'osrm', 'graphhopper', 'valhalla'], true) ? $fe : '');
+        tl_setting_set('routing_fb_engine', in_array($fe, ['', 'osrm', 'graphhopper', 'valhalla', 'brouter'], true) ? $fe : '');
         tl_setting_set('routing_fb_url', tl_str_limit(trim((string) ($input['fbUrl'] ?? '')), 500));
         tl_setting_set('routing_fb_key', tl_str_limit(trim((string) ($input['fbKey'] ?? '')), 500));
         // Effizienz/Kontingent: Blockgröße (leer/<2 = automatisch) + Fehlerverhalten.
