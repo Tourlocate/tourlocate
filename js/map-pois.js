@@ -280,10 +280,17 @@ export function setupPOIs(map) {
   // beim Karten-Klick selbst — dann soll dieser Tap NUR schließen und nicht gleich
   // (mobil) einen POI anlegen. `preclick` läuft vor Leaflets Schließen, sieht die
   // Control also noch offen (`leaflet-control-layers-expanded`).
+  // Beim Tap-Beginn in der CAPTURE-Phase merken, ob die Layer-Auswahl offen war —
+  // das läuft garantiert VOR Leaflets eigener Verarbeitung (die die Auswahl beim
+  // Klick schließt). Der frühere preclick/click-Weg war zu spät: die Auswahl war
+  // dann schon zu, der Tap legte trotzdem einen POI an.
   let layersWereOpen = false;
-  map.on('preclick', () => {
-    layersWereOpen = !!map.getContainer().querySelector('.leaflet-control-layers-expanded');
-  });
+  const mapEl = map.getContainer();
+  const markLayersOpen = () => {
+    layersWereOpen = !!mapEl.querySelector('.leaflet-control-layers-expanded');
+  };
+  mapEl.addEventListener('pointerdown', markLayersOpen, true);
+  mapEl.addEventListener('touchstart', markLayersOpen, true); // Fallback für ältere Browser
 
   if (L.Browser.mobile) {
     // Mobil: Tipp = Popup schließen oder neuen POI anlegen
