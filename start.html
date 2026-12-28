@@ -105,6 +105,23 @@
     .final h2{font-size:26px;margin-bottom:8px}
     .final p{color:var(--text-muted);margin-bottom:20px}
 
+    /* Tiefere Funktions-Abschnitte mit Screenshot (abwechselnd links/rechts) */
+    #indepth{padding:20px 0 10px}
+    .deepfeat .wrap{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;
+      padding:26px 20px;border-top:1px solid var(--border)}
+    .deepfeat:first-of-type .wrap{border-top:0}
+    .deepfeat.reverse .shotframe{order:-1}
+    .deepfeat h3{font-size:21px;margin-bottom:8px}
+    .deepfeat p{color:var(--text-muted);font-size:15px}
+    .deepfeat .note{display:inline-block;margin-top:8px;font-size:12px;font-weight:600;
+      color:var(--chip-text);background:var(--chip-bg);padding:2px 9px;border-radius:999px}
+    .shotframe{border:1px solid var(--border);border-radius:12px;overflow:hidden;
+      background:var(--surface-alt);box-shadow:0 6px 24px rgba(0,0,0,.08)}
+    .shotframe img{display:block;width:100%;height:auto}
+    .shotframe.placeholder{aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;
+      text-align:center;color:var(--text-muted);font-size:13px;padding:16px;border-style:dashed}
+    @media(max-width:760px){ .deepfeat .wrap{grid-template-columns:1fr;gap:16px} .deepfeat .shotframe{order:-1} }
+
     footer{border-top:1px solid var(--border);padding:26px 0;color:var(--text-muted);font-size:13px}
     footer .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;text-align:center}
     footer a{color:var(--text-muted)}
@@ -191,6 +208,88 @@
       <div class="card"><span class="ic">🧭</span><h3>Verbinden &amp; routen</h3><p>Stationen automatisch per Straßenroute (Auto/Rad/zu Fuß) oder als Luftlinie verbinden — fürs Festlegen der Strecke.</p></div>
       <div class="card"><span class="ic">🔎</span><h3>Entdecken (Extra)</h3><p>Optional: Suche &amp; „Orte in der Nähe" aus OpenStreetMap, Wikipedia-Artikel, Straßenfotos, Wander-/Radwege.</p></div>
       <div class="card"><span class="ic">📡</span><h3>Standort teilen (Extra)</h3><p>Den eigenen Standort live mit der Gruppe teilen (Userversion / App).</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="indepth">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>So sieht's in der App aus</h2>
+      <p>Ein Blick in die wichtigsten Funktionen.</p>
+    </div>
+  </div>
+
+  <div class="deepfeat">
+    <div class="wrap">
+      <div class="txt">
+        <h3>Stationen in Sekunden anlegen</h3>
+        <p>In Sekunden Stationen mit Beschreibung anlegen — mit <strong>Fotos</strong> (eigene Uploads oder Bilder aus Wikimedia&nbsp;Commons), Links und <strong>Wikipedia-Artikeln</strong>. Wikipedia-Artikel zu Orten in der Umgebung finden. Und: ganze <strong>Cloud-Ordner</strong> voller Fotos (samt Geodaten) hochladen und automatisch synchronisieren.</p>
+      </div>
+      <div class="shotframe"><img src="img/feat-poi.png" alt="Stations-Dialog mit Foto, Link und Wikipedia-Vorschlägen" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot: Stations-Dialog — Name, Foto, Link, Wikipedia'"></div>
+    </div>
+  </div>
+
+  <div class="deepfeat reverse">
+    <div class="wrap">
+      <div class="txt">
+        <h3>Verbinden &amp; routen</h3>
+        <p>Stationen per <strong>Luftlinie</strong> oder <strong>echter Route</strong> verbinden (Auto, Rad, zu Fuß). Als Admin richtest du die <strong>Routing-Engine deiner Wahl</strong> ein — OSRM, GraphHopper, Valhalla oder BRouter.</p>
+      </div>
+      <div class="shotframe"><img src="img/feat-route.png" alt="Karte mit Route zwischen nummerierten Stationen" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot: Karte mit Route zwischen den Stationen'"></div>
+    </div>
+  </div>
+
+  <div class="deepfeat">
+    <div class="wrap">
+      <div class="txt">
+        <h3>In viele Formate exportieren</h3>
+        <p>Sammlungen oder Touren exportieren: als <strong>GeoJSON</strong> (auf Wunsch inkl. Fotos, zum späteren Weiterbearbeiten), als reine <strong>GPX</strong>-Spur, als <strong>Ein-Datei-HTML</strong> (offline in jedem Browser ansehbar, ganz ohne App) oder als <strong>IMS-Paket</strong> für Moodle &amp; Co.</p>
+      </div>
+      <div class="shotframe"><img src="img/feat-export.png" alt="Export-Menü in der Seitenleiste" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot: Export-Menü (GeoJSON / GPX / HTML / ZIP / Moodle)'"></div>
+    </div>
+  </div>
+
+  <div class="deepfeat reverse">
+    <div class="wrap">
+      <div class="txt">
+        <h3>Präsentieren &amp; teilen</h3>
+        <p>Deine Tour per <strong>Dauerlink</strong> aus deinem Konto teilen — als Präsentation mit Galerie-Ansicht. Du entscheidest, ob Empfänger die Fotos per <strong>Download-Knopf</strong> herunterladen dürfen.</p>
+        <span class="note">Userversion mit Konto</span>
+      </div>
+      <div class="shotframe"><img src="img/feat-share.png" alt="Geteilte Präsentation in der Galerie-Ansicht" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot: geteilte Präsentation (Galerie) / Teilen-Dialog'"></div>
+    </div>
+  </div>
+
+  <div class="deepfeat">
+    <div class="wrap">
+      <div class="txt">
+        <h3>Vor Ort fotografieren</h3>
+        <p>Mit dem Handy ein Foto aufnehmen und <strong>direkt im DCIM-Ordner</strong> <em>und</em> als neue Station an deinem Standort in der Präsentation speichern.</p>
+        <span class="note">Android-App</span>
+      </div>
+      <div class="shotframe"><img src="img/feat-photo.png" alt="Foto am Standort aufnehmen und als Station speichern" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot (Handy): Foto aufnehmen → neue Station'"></div>
+    </div>
+  </div>
+
+  <div class="deepfeat reverse">
+    <div class="wrap">
+      <div class="txt">
+        <h3>Standort live teilen</h3>
+        <p>Deinen Standort per <strong>Link</strong> live mit beliebigen Personen teilen — die Empfänger brauchen <strong>keine Tourlocate-App</strong>.</p>
+      </div>
+      <div class="shotframe"><img src="img/feat-live.png" alt="Live-Standort-Ansicht im Browser" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot: Live-Standort verfolgen (im Browser)'"></div>
+    </div>
+  </div>
+
+  <div class="deepfeat">
+    <div class="wrap">
+      <div class="txt">
+        <h3>Für Entdecker</h3>
+        <p><strong>a)</strong> Im Kartenausschnitt nach Orten suchen — Museen, Geschäfte, öffentliche Toiletten, Trinkwasser, Defibrillatoren und alles, was OpenStreetMap kennt.<br>
+        <strong>b)</strong> Tourlocate zeigt dir, was <strong>Wikimedia</strong> über Orte weiß — zum Entdecken der schönen Welt um dich herum.</p>
+      </div>
+      <div class="shotframe"><img src="img/feat-discover.png" alt="Orte in der Nähe (Overpass) und Wikipedia-Infos" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot: „Orte in der Nähe“ (OSM) + Wikipedia-Infos'"></div>
     </div>
   </div>
 </section>
