@@ -544,4 +544,5 @@ return [
     ' importiert.' => ' importées.',
     'Speichern fehlgeschlagen — abgebrochen.' => 'Échec de l’enregistrement — interrompu.',
     'Credits' => 'Remerciements',
+    'Zurück' => 'Retour',
 ];

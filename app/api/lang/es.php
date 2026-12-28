@@ -538,4 +538,5 @@ return [
     ' importiert.' => ' importadas.',
     'Speichern fehlgeschlagen — abgebrochen.' => 'Error al guardar — cancelado.',
     'Credits' => 'Agradecimientos',
+    'Zurück' => 'Volver',
 ];
