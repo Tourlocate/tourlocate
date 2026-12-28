@@ -509,7 +509,7 @@ function tl_integrations(): array
     // GraphHopper-Key nur ausliefern, wenn diese Engine aktiv ist (begrenzt die
     // Client-Sichtbarkeit; für echte Geheimhaltung ist ein Proxy nötig, s. P1).
     $rEngine = (string) tl_setting('routing_engine', '');
-    if (!in_array($rEngine, ['', 'osrm', 'graphhopper', 'valhalla', 'none'], true)) {
+    if (!in_array($rEngine, ['', 'osrm', 'graphhopper', 'valhalla', 'brouter', 'none'], true)) {
         $rEngine = '';
     }
     $rProxy = tl_integration_bool('integ_routing_proxy', false);
@@ -523,7 +523,7 @@ function tl_integrations(): array
         ? ['north' => (float) $cn, 'south' => (float) $cs, 'east' => (float) $ce, 'west' => (float) $cw]
         : null;
     $fbEngine = (string) tl_setting('routing_fb_engine', '');
-    if (!in_array($fbEngine, ['', 'osrm', 'graphhopper', 'valhalla'], true)) {
+    if (!in_array($fbEngine, ['', 'osrm', 'graphhopper', 'valhalla', 'brouter'], true)) {
         $fbEngine = '';
     }
     // Verhalten bei Fehler/erschöpftem Kontingent: 'straight' (Luftlinie,

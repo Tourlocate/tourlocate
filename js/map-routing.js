@@ -109,6 +109,31 @@ export async function routeValhalla(baseUrl, profile, waypoints) {
   return { coords, km: trip.summary ? trip.summary.length : 0 };
 }
 
+// ---- BRouter ---------------------------------------------------------
+// Spezialist fürs Rad-/Wander-/Fuß-Routing mit anpassbaren Profilen. API:
+// {base}/brouter?lonlats=lon,lat|…&profile=…&format=geojson → GeoJSON-LineString
+// ([lon,lat(,alt)]). Distanz steckt in properties['track-length'] (Meter).
+// Key-los; baseUrl ist der BRouter-Endpunkt (brouter.de o. eigene Instanz).
+const BROUTER_PROFILE = { car: 'car-fast', bike: 'trekking', foot: 'hiking-mountain' };
+
+export async function routeBrouter(baseUrl, profile, waypoints) {
+  const base = baseUrl.replace(/\/$/, '');
+  const endpoint = /\/brouter$/.test(base) ? base : base + '/brouter';
+  const lonlats = waypoints.map(w => `${w.lng},${w.lat}`).join('|');
+  const url = `${endpoint}?lonlats=${lonlats}`
+    + `&profile=${BROUTER_PROFILE[profile] || 'trekking'}&alternativeidx=0&format=geojson`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  const feat = data.features && data.features[0];
+  if (!feat || !feat.geometry || !Array.isArray(feat.geometry.coordinates)) throw new Error('no route');
+  const km = (Number(feat.properties && feat.properties['track-length']) || 0) / 1000;
+  return {
+    coords: feat.geometry.coordinates.map(c => [c[1], c[0]]), // [lon,lat(,alt)] → [lat,lng]
+    km,
+  };
+}
+
 // ---- Dispatcher ------------------------------------------------------
 // routing = window.TL_EDITOR.integrations.routing ODER undefined (statische
 // App / nicht konfiguriert → FOSSGIS-OSRM-Standard). engine 'none' = aus.
@@ -124,6 +149,7 @@ export function route(routing, profile, waypoints) {
   if (engine === 'graphhopper' && routing?.proxy) return routeGraphHopperProxy(profile, waypoints);
   if (engine === 'graphhopper' && url) return routeGraphHopper(url, profile, waypoints, routing.key);
   if (engine === 'valhalla' && url) return routeValhalla(url, profile, waypoints);
+  if (engine === 'brouter' && url) return routeBrouter(url, profile, waypoints);
   if (engine === 'osrm' && url) return routeOsrm(url.replace('{profile}', profile), waypoints);
   // Standard: FOSSGIS-OSRM (unverändertes Verhalten)
   return routeOsrm(ROUTING_PROFILES[profile] || ROUTING_PROFILES.car, waypoints);

@@ -321,6 +321,7 @@ $csrf = csrf_token();
       <option value="osrm"><?= L('Eigener OSRM-Server', 'Own OSRM server') ?></option>
       <option value="graphhopper">GraphHopper</option>
       <option value="valhalla">Valhalla</option>
+      <option value="brouter"><?= L('BRouter (Rad/Wandern)', 'BRouter (bike/hiking)') ?></option>
       <option value="none"><?= L('Kein Routing (Option „Route" ausblenden)', 'No routing (hide the “Route” option)') ?></option>
     </select>
     <label style="font-size:12px;color:#667"><?= L('Basis-URL', 'Base URL') ?></label>
@@ -335,7 +336,7 @@ $csrf = csrf_token();
       <option value="straight"><?= L('Luftlinie (transparent, Standard)', 'Straight line (transparent, default)') ?></option>
       <option value="fallback"><?= L('Fallback-Engine verwenden', 'Use fallback engine') ?></option>
     </select>
-    <span style="font-size:12px;color:#8a6d00"><?= L('URL-Formate: OSRM z. B. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> wird durch car/bike/foot ersetzt) oder eine feste Instanz; GraphHopper die Basis vor <code>/route</code> (z. B. <code>https://graphhopper.com/api/1</code>); Valhalla die Basis vor <code>/route</code>. <strong>Lizenz/Fair-Use selbst prüfen.</strong> Ein hier eingetragener GraphHopper-Key ist im Editor-Quelltext sichtbar — für echte Geheimhaltung wäre ein Server-Proxy nötig.', 'URL formats: OSRM e.g. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> is replaced by car/bike/foot) or a fixed instance; GraphHopper the base before <code>/route</code> (e.g. <code>https://graphhopper.com/api/1</code>); Valhalla the base before <code>/route</code>. <strong>Check license / fair use yourself.</strong> A GraphHopper key entered here is visible in the editor source — real secrecy would need a server proxy.') ?></span>
+    <span style="font-size:12px;color:#8a6d00"><?= L('URL-Formate: OSRM z. B. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> wird durch car/bike/foot ersetzt) oder eine feste Instanz; GraphHopper die Basis vor <code>/route</code> (z. B. <code>https://graphhopper.com/api/1</code>); Valhalla die Basis vor <code>/route</code>; BRouter der Endpunkt (z.&nbsp;B. <code>https://brouter.de/brouter</code>; car→<code>car-fast</code>, bike→<code>trekking</code>, foot→<code>hiking-mountain</code>). <strong>Lizenz/Fair-Use selbst prüfen.</strong> Ein hier eingetragener GraphHopper-Key ist im Editor-Quelltext sichtbar — für echte Geheimhaltung wäre ein Server-Proxy nötig.', 'URL formats: OSRM e.g. <code>https://host/routed-{profile}/route/v1</code> (<code>{profile}</code> is replaced by car/bike/foot) or a fixed instance; GraphHopper the base before <code>/route</code> (e.g. <code>https://graphhopper.com/api/1</code>); Valhalla the base before <code>/route</code>; BRouter the endpoint (e.g. <code>https://brouter.de/brouter</code>; car→<code>car-fast</code>, bike→<code>trekking</code>, foot→<code>hiking-mountain</code>). <strong>Check license / fair use yourself.</strong> A GraphHopper key entered here is visible in the editor source — real secrecy would need a server proxy.') ?></span>
   </div>
 
   <div style="font-size:13px;font-weight:600;margin:14px 0 4px"><?= L('Hybrid-Routing (Region + Fallback)', 'Hybrid routing (region + fallback)') ?></div>
@@ -353,6 +354,7 @@ $csrf = csrf_token();
       <option value="osrm"><?= L('Eigener OSRM-Server', 'Own OSRM server') ?></option>
       <option value="graphhopper">GraphHopper</option>
       <option value="valhalla">Valhalla</option>
+      <option value="brouter">BRouter</option>
     </select>
     <input id="integFbUrl" type="text" autocomplete="off" spellcheck="false" placeholder="<?= L('Fallback-Basis-URL (https://…)', 'Fallback base URL (https://…)') ?>" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
     <input id="integFbKey" type="text" autocomplete="off" spellcheck="false" placeholder="<?= L('Fallback-API-Key (nur GraphHopper)', 'Fallback API key (GraphHopper only)') ?>" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
