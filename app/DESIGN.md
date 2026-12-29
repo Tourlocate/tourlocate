@@ -53,7 +53,8 @@ Live-Standort. Die Karte ist derselbe wiederverwendete Code aus `/js/`.
     image.php        Bild ausliefern (Rechteprüfung: Owner ODER gültiger Share)
     image-process.php  JPEG normalisieren (~200 KB, EXIF strippen, Orientierung)
     share.php        Share-Link erzeugen/aufheben/entsperren
-    live.php         Live-Standort-API (start/ping/push/stop/status/read)
+    live.php         Live-Standort-API (start/ping/push/stop/status/read;
+                     Aufzeichnung: trail/track/trackdelete)
     report.php       Inhalts-Meldung (Notice-and-Takedown)
     admin.php        Admin-API
     mail.php         SMTP-Versand (Passwort-Reset, Audit-Anker)
@@ -89,7 +90,13 @@ eine Konto-/Präsentationslöschung sauber durchschlägt.
 - **live_shares** — `user_id`, `token` (UNIQUE), `upload_secret` (SHA-256-Hash
   für den nativen Push), `label`, **nur die letzte** Position
   (`last_lat/lng/acc/at` — keine Bewegungshistorie), `expires_at` (Pflicht),
-  `active`, `paused`.
+  `active`, `paused`, `recording` (opt-in Strecken-Aufzeichnung), `track_points`
+  (Punkt-Zähler/Obergrenze).
+- **live_track_points** — `share_id` (CASCADE an live_shares), `lat/lng/acc/at`:
+  die aufgezeichnete Spur, NUR wenn `recording=1`. Hängt per CASCADE an der
+  Freigabe → endet/verschwindet sie, verschwindet die Spur (keine dauerhafte
+  Bewegungshistorie über die Teilen-Sitzung hinaus). Entprellt (≥5 m ODER ≥30 s,
+  Cap 50000).
 - **audit_log** — `admin_id`, `action`, `target_user_id`, `target_pres_id`,
   `detail`, `created_at`, `prev_hash`/`entry_hash` (Hash-Kette).
 - **app_settings** — Key/Value (Registrierungsmodus, Grenzen, SMTP, Anker-Mail …).
@@ -164,6 +171,16 @@ dem Server. Pflicht-Ablauf (`expires_at`), admin-begrenzte Maximaldauer
 (`tl_live_max_hours`, Standard 24 h), jederzeit abschaltbar (`active=0`) oder
 pausierbar. Der native App-Upload authentifiziert sich mit einem `upload_secret`,
 das nur als **SHA-256-Hash** gespeichert und per `hash_equals` geprüft wird.
+
+**Strecken-Aufzeichnung (opt-in).** Beim Start optional `recording=1`: dann legen
+`ping`/`push` jede gemeldete Position zusätzlich in `live_track_points` ab
+(entprellt, Obergrenze). Die wachsende Spur ist über `action=trail` (inkrementell
+`?after=<id>`) **nur solange aktiv UND aufgezeichnet** öffentlich abrufbar — nach
+dem Beenden nicht mehr. Der Besitzer holt die ganze Spur über `action=track`
+(JSON oder GPX-Download) oder verwirft sie (`trackdelete`). Die Punkte hängen per
+CASCADE an der Freigabe → keine dauerhafte Bewegungshistorie. Aus einer
+Aufzeichnung wird direkt eine Präsentation (neu oder an eine bestehende
+angehängt, siehe `js/map-core.js` Segment-Lock in der CLAUDE.md).
 
 **Audit-Log & Manipulationsschutz.** Jede Verwaltungsaktion/jeder Einblick in
 fremde Inhalte wird protokolliert. Drei Schichten:
