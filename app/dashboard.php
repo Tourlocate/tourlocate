@@ -188,8 +188,13 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
         <div class="sub" style="margin-bottom:8px" id="liveRecDoneText"><?= L('Zuletzt aufgezeichnete Strecke', 'Last recorded track') ?></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="primary" id="liveRecToEditor"><?= L('Als neue Präsentation öffnen', 'Open as new presentation') ?></button>
+          <button id="liveRecAppend"><?= L('An bestehende anhängen', 'Append to existing') ?></button>
           <button id="liveRecDownload2"><?= L('Als GPX herunterladen', 'Download as GPX') ?></button>
           <button class="danger" id="liveRecDiscard"><?= L('Verwerfen', 'Discard') ?></button>
+        </div>
+        <div id="liveRecAppendRow" style="display:none;margin-top:8px;gap:8px;flex-wrap:wrap;align-items:center">
+          <select id="liveRecAppendSel" style="flex:1 1 200px;padding:8px;border:1px solid #cbd2d9;border-radius:7px;font:inherit"></select>
+          <button class="primary" id="liveRecAppendGo"><?= L('Anhängen', 'Append') ?></button>
         </div>
       </div>
     </div>
@@ -417,6 +422,7 @@ const T = {
   recEmpty:      <?= json_encode(L('Es wurden keine Punkte aufgezeichnet.', 'No points were recorded.')) ?>,
   recSaved:      <?= json_encode(L('In „Download" gespeichert:', 'Saved to “Download”:')) ?>,
   recShare:      <?= json_encode(L('Teilen', 'Share')) ?>,
+  recAppendNone: <?= json_encode(L('Du hast noch keine Präsentation zum Anhängen.', 'You have no presentation to append to yet.')) ?>,
   extended:      <?= json_encode(L('Verlängert ✓', 'Extended ✓')) ?>,
   liveMaxReached:<?= json_encode(L('Maximale Dauer erreicht — nicht weiter verlängerbar.', 'Maximum duration reached — cannot extend further.')) ?>,
   copied:        <?= json_encode(L('Kopiert ✓', 'Copied ✓')) ?>,
@@ -881,6 +887,26 @@ document.getElementById('liveRecToEditor').onclick = () => {
   try { sessionStorage.setItem('tlTrackHandoff', JSON.stringify({ token: tok })); }
   catch (e) { liveMsg.style.color = '#c0392b'; liveMsg.textContent = T.error; return; }
   location.href = 'editor.php?new=1';
+};
+// An bestehende Präsentation anhängen: Auswahlliste einblenden …
+document.getElementById('liveRecAppend').onclick = async () => {
+  liveMsg.textContent = '';
+  const row = document.getElementById('liveRecAppendRow');
+  const sel = document.getElementById('liveRecAppendSel');
+  const data = await api('list');
+  const items = (data && data.ok && Array.isArray(data.presentations)) ? data.presentations : [];
+  if (!items.length) { liveMsg.style.color = '#667'; liveMsg.textContent = T.recAppendNone; return; }
+  sel.innerHTML = items.map(p => `<option value="${p.id}">${esc(p.title)}</option>`).join('');
+  row.style.display = 'flex';
+};
+// … und ausgewählte Präsentation im Editor um die Strecke ergänzen.
+document.getElementById('liveRecAppendGo').onclick = () => {
+  const tok = lastRecToken();
+  const id = document.getElementById('liveRecAppendSel').value;
+  if (!tok || !id) return;
+  try { sessionStorage.setItem('tlTrackHandoff', JSON.stringify({ token: tok, mode: 'append', targetId: Number(id) })); }
+  catch (e) { liveMsg.style.color = '#c0392b'; liveMsg.textContent = T.error; return; }
+  location.href = 'editor.php?id=' + id;
 };
 document.getElementById('liveRecDiscard').onclick = async () => {
   const tok = lastRecToken();

@@ -3,7 +3,7 @@
 // dazu — Bilder werden verkleinert + hochgeladen, der Zustand wird in der
 // Präsentation gespeichert.
 
-import { initMap, fitToMarkers, serializePresentationGeometry, hydrateRouteSegments } from '../js/map-core.js';
+import { initMap, fitToMarkers, serializePresentationGeometry, hydrateRouteSegments, setLockedSegment } from '../js/map-core.js';
 import { setupPOIs, createPoi, renumberAndRoute } from '../js/map-pois.js';
 import { setupUI } from '../js/map-ui.js';
 import { setupIO } from '../js/map-io.js';
@@ -316,6 +316,8 @@ async function initFromRecordedTrack(map, raw) {
   let hand;
   try { hand = JSON.parse(raw); }
   catch { sessionStorage.removeItem('tlTrackHandoff'); markSaved(); return; }
+  // Anhängen läuft über den id-Pfad (maybeAppendRecordedTrack), nicht hier.
+  if (hand.mode === 'append') { markSaved(); return; }
 
   try {
     setStatus(T.creatingPres);
@@ -349,6 +351,46 @@ async function initFromRecordedTrack(map, raw) {
     location.replace('editor.php?id=' + pid);
   } catch (e) {
     setStatus(T.handoffFail + (e?.message || e), true);
+  }
+}
+
+// Aufgezeichnete Strecke an eine BESTEHENDE Präsentation anhängen (Dashboard
+// „An bestehende anhängen"). Läuft NACH loadPresentation: Punkte holen, Start-/
+// Ziel-Station mit fortgesetzter Nummerierung ans Ende setzen und das Teilstück
+// dazwischen als FESTE GPX-Strecke sperren (Route-Modus, damit per-Segment-
+// Geometrie greift; der Rest der Tour wird weiter geroutet). Entsperren später
+// über „neu routen" in der Seitenleiste.
+async function maybeAppendRecordedTrack(map) {
+  const raw = sessionStorage.getItem('tlTrackHandoff');
+  if (!raw) return;
+  let hand;
+  try { hand = JSON.parse(raw); } catch { sessionStorage.removeItem('tlTrackHandoff'); return; }
+  if (hand.mode !== 'append' || String(hand.targetId) !== String(pid)) return;
+
+  try {
+    const res = await fetch('api/live.php?action=track&t=' + encodeURIComponent(hand.token || ''), { cache: 'no-store' });
+    const d = await res.json().catch(() => ({}));
+    const pts = (d && d.ok && Array.isArray(d.points)) ? d.points.map(p => [p.lat, p.lng]) : [];
+    sessionStorage.removeItem('tlTrackHandoff');
+    if (pts.length < 2) { setStatus(T.handoffFail + ' (0)', true); return; }
+
+    // Feste Teilstücke leben in der Route-Abschnittsgeometrie → Route-Modus nötig.
+    if (getSetting('lineMode') !== 'route') {
+      setSetting('lineMode', 'route');
+      if ($('lineModeSel')) $('lineModeSel').value = 'route';
+      if ($('profileSel')) $('profileSel').disabled = false;
+    }
+
+    const s = pts[0], e = pts[pts.length - 1];
+    createPoi(map, { lat: s[0], lng: s[1], name: t('trackStart') });
+    createPoi(map, { lat: e[0], lng: e[1], name: t('trackEnd') });
+    // Das Teilstück Start→Ziel als feste GPX-Linie sperren (nicht routen).
+    setLockedSegment(map, { lat: s[0], lng: s[1] }, { lat: e[0], lng: e[1] }, pts);
+    renumberAndRoute(map);
+    fitToMarkers(map);
+    await save(map);
+  } catch (err) {
+    setStatus(T.handoffFail + (err?.message || err), true);
   }
 }
 
@@ -737,7 +779,7 @@ window.addEventListener('DOMContentLoaded', () => {
   map.onPoisChanged = () => { prevHook?.(); markDirty(); };
 
   if (isNew) initNewPresentation(map);
-  else loadPresentation(map);
+  else loadPresentation(map).then(() => maybeAppendRecordedTrack(map));
 
   // Verbindungsart / Profil / Einzelbild-Download sind keine POI-Änderungen,
   // lösen also onPoisChanged nicht aus — darum hier explizit als Änderung
