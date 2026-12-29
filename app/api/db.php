@@ -168,6 +168,16 @@ function tl_migrate(PDO $pdo): void
     } catch (PDOException $e) {
         // Spalte existiert bereits oder Tabelle noch nicht da — ok
     }
+    // live_shares: letzter AUFGEZEICHNETER Punkt (Referenz für die Ausreißer-
+    // Glättung — unabhängig von last_* der Live-Anzeige, damit ein verworfener
+    // Fix die Folgepunkte nicht mitreißt).
+    foreach (['rec_last_lat REAL', 'rec_last_lng REAL', 'rec_last_at TEXT'] as $col) {
+        try {
+            $pdo->exec('ALTER TABLE live_shares ADD COLUMN ' . $col);
+        } catch (PDOException $e) {
+            // Spalte existiert bereits oder Tabelle noch nicht da — ok
+        }
+    }
 
     // Audit-Log: protokolliert Admin-Zugriffe auf fremde Inhalte (wer,
     // wann, was) — Beleg für anlassbezogene statt wahlloser Einsicht.
@@ -286,6 +296,9 @@ function tl_migrate(PDO $pdo): void
             paused       INTEGER NOT NULL DEFAULT 0,
             recording    INTEGER NOT NULL DEFAULT 0,
             track_points INTEGER NOT NULL DEFAULT 0,
+            rec_last_lat REAL,
+            rec_last_lng REAL,
+            rec_last_at  TEXT,
             created_at TEXT NOT NULL
         );
     SQL);
