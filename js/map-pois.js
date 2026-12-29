@@ -1,6 +1,7 @@
 // POI-Logik: Anlegen, Nummerieren, Popups, Löschen, Sortieren, Erstellungsgesten
 
-import { setRouteWaypoints, snapToTrackIndex, trackAnchor } from './map-core.js';
+import { setRouteWaypoints, snapToTrackIndex, trackAnchor,
+  setLockedSegment, clearLockedSegment, getLockedSegment } from './map-core.js';
 import { getSetting, setSetting } from './map-settings.js';
 import { t, formatDateTime } from './map-i18n.js';
 import { openPoiDialog, openLightbox } from './map-ui.js';
@@ -55,6 +56,98 @@ export function createPoi(map, { lat, lng, name = '', link = '', linkText = '', 
 
   map.state.pois.push(p);
   return p;
+}
+
+// Setzt eine Zwischenstation auf einer FESTEN (aufgezeichneten) Teilstrecke:
+// rastet auf die gespeicherte Linie ein, fügt die Station an der richtigen
+// Stelle in die Reihenfolge ein und TEILT das feste Teilstück an diesem Punkt
+// in zwei. Gibt die neue Station zurück oder null, wenn der Punkt nicht nah
+// genug an einer festen Teilstrecke liegt. pushUndo nur bei Treffer.
+export function addStationOnStretch(map, latlng) {
+  const pois = map.state.pois;
+  const click = map.latLngToLayerPoint(latlng);
+  const THRESH = 18; // Pixel-Toleranz (zoom-unabhängig)
+  // Nächster Punkt auf einer festen Teilstrecke finden (Projektion auf die
+  // Linien-Segmente → man kann ÜBERALL einrasten, nicht nur an Stützpunkten).
+  let best = null; // { i, segIdx, point:{lat,lng}, dist, coords }
+  for (let i = 0; i < pois.length - 1; i++) {
+    const a = { lat: pois[i].lat, lng: pois[i].lng };
+    const b = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
+    const lock = getLockedSegment(map, a, b);
+    if (!lock || !Array.isArray(lock.coords) || lock.coords.length < 2) continue;
+    const coords = lock.coords;
+    for (let j = 0; j < coords.length - 1; j++) {
+      const pa = map.latLngToLayerPoint(L.latLng(coords[j][0], coords[j][1]));
+      const pb = map.latLngToLayerPoint(L.latLng(coords[j + 1][0], coords[j + 1][1]));
+      const dx = pb.x - pa.x, dy = pb.y - pa.y;
+      const len2 = dx * dx + dy * dy;
+      let t = len2 ? ((click.x - pa.x) * dx + (click.y - pa.y) * dy) / len2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const proj = L.point(pa.x + t * dx, pa.y + t * dy);
+      const d = click.distanceTo(proj);
+      if (d <= THRESH && (!best || d < best.dist)) {
+        const ll = map.layerPointToLatLng(proj);
+        best = { i, segIdx: j, point: { lat: ll.lat, lng: ll.lng }, dist: d, coords };
+      }
+    }
+  }
+  if (!best) return null;
+
+  pushUndo(map);
+  const a = pois[best.i];
+  const b = pois[best.i + 1];
+  const v = best.point;
+  const p = createPoi(map, { lat: v.lat, lng: v.lng }); // ans Ende gepusht …
+  pois.pop();                                            // … wieder entnehmen …
+  pois.splice(best.i + 1, 0, p);                         // … und zwischen a und b einfügen
+
+  // Lock a→b durch a→P und P→b ersetzen (Linie am Projektionspunkt geteilt,
+  // der neue Punkt kommt als Stützpunkt in beide Hälften).
+  const coords = best.coords;
+  const coordsA = coords.slice(0, best.segIdx + 1).concat([[v.lat, v.lng]]);
+  const coordsB = [[v.lat, v.lng]].concat(coords.slice(best.segIdx + 1));
+  clearLockedSegment(map, { lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng });
+  setLockedSegment(map, { lat: a.lat, lng: a.lng }, { lat: v.lat, lng: v.lng }, coordsA);
+  setLockedSegment(map, { lat: v.lat, lng: v.lng }, { lat: b.lat, lng: b.lng }, coordsB);
+  return p;
+}
+
+// Eine aufgezeichnete/GPX-Strecke ans ENDE einer Präsentation hängen (fortlaufende
+// Nummerierung), als FESTE Unter-Spur: Route-Modus, Anker-Stationen (Start/Ziel
+// bzw. übergebene Wegpunkte, nach Spur-Position sortiert) und die Teilstücke
+// dazwischen als gelockte Spur-Abschnitte. Rückgabe: die neuen Stationen.
+export function appendLockedTrack(map, track, points = []) {
+  if (!Array.isArray(track) || track.length < 2) return [];
+  setSetting('lineMode', 'route'); // feste Teilstücke leben im Route-Modus
+  let anchors;
+  if (points.length) {
+    anchors = points.map(pt => {
+      const i = snapToTrackIndex(track, pt.lat, pt.lng);
+      return { ...pt, lat: track[i][0], lng: track[i][1], _ti: i };
+    }).sort((x, y) => x._ti - y._ti);
+  } else {
+    anchors = [
+      { lat: track[0][0], lng: track[0][1], name: t('trackStart'), _ti: 0 },
+      { lat: track[track.length - 1][0], lng: track[track.length - 1][1], name: t('trackEnd'), _ti: track.length - 1 }
+    ];
+  }
+  if (anchors.length < 2) return [];
+  const created = anchors.map(a => createPoi(map, {
+    lat: a.lat, lng: a.lng, name: a.name || '', link: a.link || '', linkText: a.linkText || '',
+    img: a.img || '', wikipedia: a.wikipedia || '', wikipediaText: a.wikipediaText || '',
+    imgAttribution: a.imgAttribution || '', imgAttributionUrl: a.imgAttributionUrl || '', createdAt: a.createdAt || ''
+  }));
+  for (let k = 0; k < anchors.length - 1; k++) {
+    const lo = Math.min(anchors[k]._ti, anchors[k + 1]._ti);
+    const hi = Math.max(anchors[k]._ti, anchors[k + 1]._ti);
+    let slice = track.slice(lo, hi + 1);
+    if (anchors[k]._ti > anchors[k + 1]._ti) slice = slice.slice().reverse();
+    if (slice.length >= 2) {
+      setLockedSegment(map, { lat: anchors[k].lat, lng: anchors[k].lng },
+        { lat: anchors[k + 1].lat, lng: anchors[k + 1].lng }, slice);
+    }
+  }
+  return created;
 }
 
 // Anzeige-Popup binden. Der Inhalt wird als DOM-Element mit direkt
@@ -229,9 +322,24 @@ export function renumberAndRoute(map) {
 }
 
 export function removePoi(map, p) {
-  const i = map.state.pois.indexOf(p);
+  const pois = map.state.pois;
+  const i = pois.indexOf(p);
   if (i === -1) return;
-  map.state.pois.splice(i, 1);
+  // Lag p MITTEN auf einer festen Teilstrecke (zwei angrenzende Locks)? Dann
+  // die beiden Hälften wieder zu EINEM festen Teilstück verbinden, statt den
+  // Abschnitt beim Entfernen zu „entsperren" (sonst würde er geroutet).
+  const prev = pois[i - 1], next = pois[i + 1];
+  if (prev && next) {
+    const l1 = getLockedSegment(map, { lat: prev.lat, lng: prev.lng }, { lat: p.lat, lng: p.lng });
+    const l2 = getLockedSegment(map, { lat: p.lat, lng: p.lng }, { lat: next.lat, lng: next.lng });
+    if (l1 && l2 && Array.isArray(l1.coords) && Array.isArray(l2.coords)) {
+      clearLockedSegment(map, { lat: prev.lat, lng: prev.lng }, { lat: p.lat, lng: p.lng });
+      clearLockedSegment(map, { lat: p.lat, lng: p.lng }, { lat: next.lat, lng: next.lng });
+      const merged = l1.coords.concat(l2.coords.slice(1)); // Nahtpunkt nicht doppeln
+      setLockedSegment(map, { lat: prev.lat, lng: prev.lng }, { lat: next.lat, lng: next.lng }, merged);
+    }
+  }
+  pois.splice(i, 1);
   map.markersLayer.removeLayer(p.marker);
   renumberAndRoute(map);
 }
@@ -268,12 +376,27 @@ export function sortPois(map, key, dir) {
 // Erstellungsgesten (Desktop: Doppelklick/Rechtsklick, mobil: Tippen/Langdruck)
 export function setupPOIs(map) {
   const startCreation = latlng => {
-    pushUndo(map); // Anlegen rückgängig machbar (bei Abbruch verworfen)
-    // Beim Anlegen im Track-Modus auf die Aufzeichnung einrasten
-    const { lat, lng } = snapIfTrack(map, latlng.lat, latlng.lng);
-    const p = createPoi(map, { lat, lng });
+    // Liegt der Punkt auf einer festen (aufgezeichneten) Teilstrecke? Dann dort
+    // eine Zwischenstation einrasten + das Teilstück teilen (pushUndo bei Treffer).
+    let p = addStationOnStretch(map, latlng);
+    if (!p) {
+      pushUndo(map); // Anlegen rückgängig machbar (bei Abbruch verworfen)
+      // Beim Anlegen im Track-Modus auf die Aufzeichnung einrasten
+      const { lat, lng } = snapIfTrack(map, latlng.lat, latlng.lng);
+      p = createPoi(map, { lat, lng });
+    }
     renumberAndRoute(map);
     openPoiDialog(map, p, 'create');
+  };
+
+  // Hook für die klickbare, gestrichelte Teilstrecken-Linie (map-core
+  // drawLockedOverlays): Doppelklick darauf setzt eine Zwischenstation.
+  map._addStationOnStretch = (latlng) => {
+    const p = addStationOnStretch(map, latlng);
+    if (!p) return false;
+    renumberAndRoute(map);
+    openPoiDialog(map, p, 'create');
+    return true;
   };
 
   // Vor dem Klick merken, ob die Layer-Auswahl offen war. Leaflet schließt sie

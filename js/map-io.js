@@ -8,7 +8,7 @@ import {
   readFileAsText, triggerBlobDownload, escapeXml,
   dataURLToBytes, buildZipBlob
 } from './map-utils.js';
-import { createPoi, renumberAndRoute, pushUndo } from './map-pois.js';
+import { createPoi, renumberAndRoute, pushUndo, appendLockedTrack } from './map-pois.js';
 import { writeExif } from './map-exif.js';
 
 const $ = id => document.getElementById(id);
@@ -180,8 +180,28 @@ function importGpxFile(map, input) {
 
     pushUndo(map); // Import rückgängig machbar
 
-    // Aufzeichnung übernehmen und in den Track-Modus schalten (Stationen
-    // rasten dann auf die Strecke ein, die Verbindung folgt der Aufnahme).
+    // Gibt es schon Stationen? Dann die GPX-Strecke als feste UNTER-SPUR ans
+    // Ende hängen (fortlaufende Nummerierung, danach per Doppelklick
+    // unterteilbar), statt die GANZE Präsentation auf den Track-Modus
+    // umzustellen (das würde die bestehende Route/Nummerierung zerwürfeln).
+    if (track && map.state.pois.length > 0) {
+      let points = [];
+      if (hasPoints) {
+        (gj.features || []).forEach(ft => {
+          if (ft?.geometry?.type !== 'Point') return;
+          const [lng, lat] = ft.geometry.coordinates;
+          points.push({ lat, lng, name: (ft.properties?.name || '').replace(/^\d+\.\s*/, '') });
+        });
+      }
+      appendLockedTrack(map, track, points);
+      renumberAndRoute(map);
+      const bb = L.polyline(track).getBounds();
+      if (bb.isValid()) map.fitBounds(bb.pad(0.1));
+      return;
+    }
+
+    // Leere Präsentation: Aufzeichnung übernehmen und in den Track-Modus schalten
+    // (Stationen rasten dann auf die Strecke ein, die Verbindung folgt der Aufnahme).
     map.state.track = track;
     if (track) setSetting('lineMode', 'track');
     map.onTrackChanged?.();
