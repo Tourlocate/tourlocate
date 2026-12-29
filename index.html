@@ -53,6 +53,9 @@
       border-radius: 7px; background: #2b6cb0; color: #fff; font-weight: 600;
       cursor: pointer; white-space: nowrap;
     }
+    /* Nur im App-Kontext (eingeloggt, ?app=1) sichtbare Hinweise. */
+    .tl-app-only { display: none; }
+    body.tl-app .tl-app-only { display: block; }
     /* Menü-Knopf und die mobil überlagernde Seitenleiste unter die Leiste. */
     body.tl-app #sidebarToggle { top: 62px; }
     @media (max-width: 720px) {
@@ -116,6 +119,8 @@
     </div>
 
     <p class="sb-hint" data-i18n="hint">Doppelklick / Rechtsklick (mobil: Tippen / lange drücken) = neue Station</p>
+
+    <p class="sb-hint tl-app-only" data-i18n="appUpsellHint" style="color:#8a94a6">Tipp: Oben „Erstellen" wandelt die Ansicht in eine Präsentation um — dort gibt es zusätzlich Orte-Suche, Straßenfotos u. a.</p>
 
     <details open class="sb-sec">
       <summary data-i18n="secStations">Stationen</summary>
