@@ -324,11 +324,16 @@ $csrf = csrf_token();
       <option value="brouter"><?= L('BRouter (Rad/Wandern)', 'BRouter (bike/hiking)') ?></option>
       <option value="none"><?= L('Kein Routing (Option „Route" ausblenden)', 'No routing (hide the “Route” option)') ?></option>
     </select>
-    <label style="font-size:12px;color:#667"><?= L('Basis-URL', 'Base URL') ?></label>
-    <input id="integRoutingUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://…" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
-    <label style="font-size:12px;color:#667"><?= L('API-Key (nur GraphHopper, optional bei eigener Instanz)', 'API key (GraphHopper only, optional for own instance)') ?></label>
-    <input id="integRoutingKey" type="text" autocomplete="off" spellcheck="false" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
-    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:2px"><input type="checkbox" id="integRoutingProxy"> <?= L('Server-Proxy für den Key verwenden (GraphHopper) — Key bleibt serverseitig, nicht im Editor-Quelltext', 'Use the server proxy for the key (GraphHopper) — the key stays server-side, not in the editor source') ?></label>
+    <div id="rtUrlWrap" style="display:flex;flex-direction:column;gap:6px">
+      <label style="font-size:12px;color:#667"><?= L('Basis-URL', 'Base URL') ?></label>
+      <input id="integRoutingUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://…" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+      <div id="rtUrlHint" style="display:none;font-size:12px;color:#8a5a00;background:#fff7e6;border:1px solid #f0d9a8;border-radius:6px;padding:6px 8px"><?= L('Für diese Engine ist eine Basis-URL nötig — sonst wird der Standard (FOSSGIS-OSRM-Demo) verwendet.', 'This engine needs a base URL — otherwise the default (FOSSGIS OSRM demo) is used.') ?></div>
+    </div>
+    <div id="rtKeyWrap" style="display:flex;flex-direction:column;gap:6px">
+      <label style="font-size:12px;color:#667"><?= L('API-Key (GraphHopper, optional bei eigener Instanz)', 'API key (GraphHopper, optional for own instance)') ?></label>
+      <input id="integRoutingKey" type="text" autocomplete="off" spellcheck="false" style="padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:2px"><input type="checkbox" id="integRoutingProxy"> <?= L('Server-Proxy für den Key verwenden — Key bleibt serverseitig, nicht im Editor-Quelltext', 'Use the server proxy for the key — the key stays server-side, not in the editor source') ?></label>
+    </div>
     <label style="font-size:12px;color:#667"><?= L('Max. Wegpunkte pro Routing-Anfrage (Blockgröße)', 'Max. waypoints per routing request (batch size)') ?> <span title="<?= htmlspecialchars(L('Mehrere Abschnitte werden zu EINER Anfrage gebündelt → weniger Anfragen, weniger Rechenlast/Credits. Leer = sinnvoller Standard je Engine (GraphHopper-Free max. 5, eigener Server mehr). Höher spart mehr; ein fehlgeschlagener Block betrifft dafür mehr Abschnitte auf einmal. Beim Bearbeiten bleibt es günstig, da nur geänderte Abschnitte neu geroutet werden.', 'Several segments are bundled into ONE request → fewer requests, less load/credits. Empty = sensible per-engine default (GraphHopper free max. 5, own server more). Higher saves more; but one failed block then affects more segments at once. Editing stays cheap since only changed segments are re-routed.'), ENT_QUOTES) ?>" style="cursor:help;color:#2b6cb0;font-weight:700">&#9432;</span></label>
     <input id="integRoutingMaxWp" type="number" min="2" step="1" inputmode="numeric" placeholder="<?= L('automatisch', 'automatic') ?>" style="max-width:160px;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px;font:12px/1.4 ui-monospace,monospace">
     <label style="font-size:12px;color:#667"><?= L('Verhalten bei Fehler / erschöpftem Kontingent', 'Behavior on error / exhausted quota') ?> <span title="<?= htmlspecialchars(L('Lehnt die Engine einen Abschnitt ab (z. B. Tages-Kontingent aufgebraucht): „Luftlinie" zeichnet die betroffenen Abschnitte gerade (transparent, kein fremder Dienst wird ungefragt belastet). „Fallback-Engine" versucht sie über die unten konfigurierte Fallback-Engine. Bereits berechnete Abschnitte bleiben als echte Route erhalten; nach dem Kontingent-Reset wird automatisch wieder normal geroutet.', 'If the engine rejects a segment (e.g. daily quota used up): “Straight line” draws the affected segments straight (transparent, no other service is used unasked). “Fallback engine” tries them via the fallback engine configured below. Already computed segments keep their real route; after the quota resets, normal routing resumes automatically.'), ENT_QUOTES) ?>" style="cursor:help;color:#2b6cb0;font-weight:700">&#9432;</span></label>
@@ -829,7 +834,23 @@ async function loadIntegrations() {
   document.getElementById('integFbEngine').value = s.fbEngine || '';
   document.getElementById('integFbUrl').value = s.fbUrl || '';
   document.getElementById('integFbKey').value = s.fbKey || '';
+  updateRoutingFields();
 }
+
+// Routing-Felder je nach Engine: Key-Feld nur bei GraphHopper; Basis-URL nur bei
+// den Nicht-Standard-Engines; Hinweis, wenn dort die URL fehlt (sonst stiller
+// Rückfall auf den FOSSGIS-OSRM-Standard).
+function updateRoutingFields() {
+  const eng = document.getElementById('integRoutingEngine').value;
+  const url = document.getElementById('integRoutingUrl').value.trim();
+  const needsUrl = ['osrm', 'graphhopper', 'valhalla', 'brouter'].includes(eng);
+  document.getElementById('rtUrlWrap').style.display = needsUrl ? '' : 'none';
+  document.getElementById('rtKeyWrap').style.display = (eng === 'graphhopper') ? '' : 'none';
+  document.getElementById('rtUrlHint').style.display = (needsUrl && !url) ? '' : 'none';
+}
+document.getElementById('integRoutingEngine').addEventListener('change', updateRoutingFields);
+document.getElementById('integRoutingUrl').addEventListener('input', updateRoutingFields);
+
 document.getElementById('integSaveBtn').onclick = async () => {
   const saved = document.getElementById('integSaved');
   saved.style.color = '#1e7d34'; saved.textContent = '';
