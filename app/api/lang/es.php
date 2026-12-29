@@ -148,6 +148,7 @@ return [
     'Mit Passwort schützen' => 'Proteger con contraseña',
     'Live-Standort' => 'Ubicación en tiempo real',
     'Live-Standort teilen' => 'Compartir ubicación en tiempo real',
+    'Live-Standort teilen und Strecke aufzeichnen' => 'Compartir la ubicación en tiempo real y grabar la ruta',
     'Standort teilen' => 'Compartir ubicación',
     'Mein Standort' => 'Mi ubicación',
     'Eigener Standort' => 'Mi ubicación',

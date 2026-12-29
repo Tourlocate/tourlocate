@@ -153,6 +153,7 @@ return [
     'Mit Passwort schützen' => 'Protéger par mot de passe',
     'Live-Standort' => 'Position en temps réel',
     'Live-Standort teilen' => 'Partager la position en temps réel',
+    'Live-Standort teilen und Strecke aufzeichnen' => 'Partager la position en temps réel et enregistrer la trace',
     'Standort teilen' => 'Partager la position',
     'Mein Standort' => 'Ma position',
     'Eigener Standort' => 'Ma position',
