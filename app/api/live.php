@@ -81,7 +81,8 @@ function live_public(array $row): array
     $expired = $row['expires_at'] <= now_iso();
     $active  = ((int) $row['active'] === 1) && !$expired;
     $paused  = $active && (int) ($row['paused'] ?? 0) === 1;
-    $out = ['ok' => true, 'active' => $active, 'expired' => $expired, 'paused' => $paused];
+    $recording = $active && (int) ($row['recording'] ?? 0) === 1;
+    $out = ['ok' => true, 'active' => $active, 'expired' => $expired, 'paused' => $paused, 'recording' => $recording];
     if ($active && $row['last_at'] !== null) {
         $out['lat'] = (float) $row['last_lat'];
         $out['lng'] = (float) $row['last_lng'];
@@ -103,7 +104,7 @@ if ($action === 'read') {
     $ipKey = 'live-read:ip:' . tl_client_ip();
     tl_rate_guard($ipKey);
 
-    $st = db()->prepare('SELECT label, last_lat, last_lng, last_acc, last_at, expires_at, active, paused FROM live_shares WHERE token = ?');
+    $st = db()->prepare('SELECT label, last_lat, last_lng, last_acc, last_at, expires_at, active, paused, recording FROM live_shares WHERE token = ?');
     $st->execute([$token]);
     $row = $st->fetch();
     if (!$row) {
@@ -111,6 +112,41 @@ if ($action === 'read') {
         json_error('Link nicht gefunden.', 404);
     }
     json_out(live_public($row));
+}
+
+// ---- Öffentlich: aufgezeichnete Spur inkrementell lesen -------------
+// Nur wenn die Freigabe AKTIV ist und der Teilende das Aufzeichnen aktiviert
+// hat (dann ist die wachsende Spur Teil des bewusst Geteilten). ?after=<id>
+// liefert nur neue Punkte → der Betrachter hängt sie an die Linie an.
+if ($action === 'trail') {
+    $token = (string) ($_GET['t'] ?? '');
+    $after = (int) ($_GET['after'] ?? 0);
+
+    $ipKey = 'live-read:ip:' . tl_client_ip();
+    tl_rate_guard($ipKey);
+
+    $st = db()->prepare('SELECT id, active, expires_at, recording FROM live_shares WHERE token = ?');
+    $st->execute([$token]);
+    $row = $st->fetch();
+    if (!$row) {
+        tl_rate_fail($ipKey, 30);
+        json_error('Link nicht gefunden.', 404);
+    }
+    $active = ((int) $row['active'] === 1) && $row['expires_at'] > now_iso();
+    if (!$active || (int) $row['recording'] !== 1) {
+        json_out(['ok' => true, 'recording' => false, 'points' => [], 'maxId' => $after]);
+    }
+    $ps = db()->prepare('SELECT id, lat, lng FROM live_track_points WHERE share_id = ? AND id > ? ORDER BY id LIMIT 5000');
+    $ps->execute([(int) $row['id'], $after]);
+    $maxId = $after;
+    $out = [];
+    foreach ($ps->fetchAll() as $p) {
+        $out[] = ['lat' => (float) $p['lat'], 'lng' => (float) $p['lng']];
+        if ((int) $p['id'] > $maxId) {
+            $maxId = (int) $p['id'];
+        }
+    }
+    json_out(['ok' => true, 'recording' => true, 'points' => $out, 'maxId' => $maxId]);
 }
 
 // Positions-Upload vom NATIVEN Dienst der App (läuft außerhalb der WebView,

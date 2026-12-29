@@ -217,7 +217,10 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
       <!-- Aufzeichnung läuft (nur sichtbar, wenn beim Start angehakt) -->
       <div id="liveRecRow" style="display:none;margin-top:10px;padding:10px;border:1px solid #d7e3ef;border-radius:8px;background:#f7fafc">
         <div class="sub" style="margin-bottom:8px" id="liveRecInfo"></div>
-        <button id="liveRecDownload"><?= L('Strecke als GPX herunterladen', 'Download track as GPX') ?></button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="primary" id="liveRecView"><?= L('Spur live auf Karte ansehen', 'View track live on map') ?></button>
+          <button id="liveRecDownload"><?= L('Als GPX herunterladen', 'Download as GPX') ?></button>
+        </div>
       </div>
     </div>
     <!-- Auf dem Konto läuft eine Freigabe von einem ANDEREN Gerät -->
@@ -814,6 +817,10 @@ async function refreshRecCount() {
 setInterval(() => { const st = TLLiveShare.getState(); if (st.active && st.recording) refreshRecCount(); }, 8000);
 
 // GPX-Downloads (laufend / zuletzt) + Verwerfen
+// „Spur live ansehen" öffnet dieselbe Live-Ansicht wie „Ansicht öffnen"
+// (dort wird bei aktiver Aufzeichnung die wachsende Spur mitgezeichnet) —
+// an den vorhandenen Knopf delegieren, damit die native-App-Logik greift.
+document.getElementById('liveRecView').onclick = () => document.getElementById('livePreviewBtn').click();
 document.getElementById('liveRecDownload').onclick = () => { const st = TLLiveShare.getState(); if (st.token) downloadTrack(st.token); };
 document.getElementById('liveRecDownload2').onclick = () => downloadTrack(lastRecToken());
 document.getElementById('liveRecDiscard').onclick = async () => {
