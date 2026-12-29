@@ -55,6 +55,16 @@ async function imageStore(file, meta = {}) {
 }
 
 // ---- Zustand laden ---------------------------------------------------
+// Dezente Titelanzeige in der Kopfzeile aus dem (versteckten) Titelfeld
+// aktualisieren. Leerer Titel → Anzeige ausblenden.
+function syncPresTitle() {
+  const el = $('presTitle');
+  if (!el) return;
+  const v = ($('titleInput').value || '').trim();
+  el.textContent = v;
+  el.style.display = v ? '' : 'none';
+}
+
 async function loadPresentation(map) {
   const res = await fetch('api/presentations.php?action=get&id=' + pid, {
     headers: { 'X-CSRF-Token': csrf }
@@ -64,6 +74,7 @@ async function loadPresentation(map) {
   const P = data.presentation;
 
   $('titleInput').value = P.title || '';
+  syncPresTitle();
   document.title = 'Tourlocate — ' + (P.title || 'Editor');
 
   // Einstellungen übernehmen (Verbindungsdarstellung/Profil)
@@ -268,6 +279,7 @@ async function initNewPresentation(map) {
 
   // Titel + Verbindungs-/Profil-Einstellungen übernehmen
   $('titleInput').value = hand.title || '';
+  syncPresTitle();
   if (hand.line_mode) {
     setSetting('lineMode', hand.line_mode);
     if ($('lineModeSel')) $('lineModeSel').value = hand.line_mode;
