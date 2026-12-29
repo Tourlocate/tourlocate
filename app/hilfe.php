@@ -169,8 +169,8 @@ if (tl_handle_lang_switch()) {
         '<strong>GeoJSON:</strong> stellt eine früher exportierte Tour vollständig wieder her (Namen, Links, Bilder).',
         '<strong>GeoJSON:</strong> fully restores a previously exported tour (names, links, images).') ?></li>
       <li><?= L(
-        '<strong>GPX:</strong> übernimmt Wegpunkte als Stationen und eine enthaltene Aufzeichnung als Strecke (z. B. aus Komoot oder einer Sport-Uhr).',
-        '<strong>GPX:</strong> takes waypoints as stops and any included recording as a track (e.g. from Komoot or a sports watch).') ?></li>
+        '<strong>GPX:</strong> übernimmt Wegpunkte als Stationen und eine enthaltene Aufzeichnung als Strecke (z. B. aus Komoot oder einer Sport-Uhr). In eine <strong>leere</strong> Präsentation kommt die Strecke als einrastende Spur; in eine <strong>bestehende</strong> Route wird sie mit fortlaufender Nummerierung <strong>angehängt</strong>. Auf der aufgezeichneten Strecke kannst du per <strong>Doppelklick</strong> Zwischenstationen setzen (sie rasten auf die Linie ein); ein <strong>Einzelklick</strong> auf die gestrichelte Linie bietet „Teilstrecke routen".',
+        '<strong>GPX:</strong> takes waypoints as stops and any included recording as a track (e.g. from Komoot or a sports watch). In an <strong>empty</strong> presentation the track becomes a snapping line; into an <strong>existing</strong> route it is <strong>appended</strong> with continuing numbering. On the recorded track you can add intermediate stops by <strong>double-clicking</strong> (they snap to the line); a <strong>single click</strong> on the dashed line offers “route this section”.') ?></li>
     </ul>
     <h3><?= L('Cloud-Ordner (Nextcloud/WebDAV)', 'Cloud folder (Nextcloud/WebDAV)') ?></h3>
     <p><?= L(
