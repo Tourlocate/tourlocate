@@ -81,6 +81,8 @@ return [
     // Navigation / Kopfzeilen
     'Hilfe' => 'Ayuda',
     'Karte' => 'Mapa',
+    'Karte kompakt' => 'Mapa compacto',
+    '(Demoversion; Vollversion nach Konvertierung in Präsentation)' => '(Versión demo; versión completa tras convertir en presentación)',
     'Dashboard' => 'Panel',
     'Administration' => 'Administración',
     'Abmelden' => 'Cerrar sesión',

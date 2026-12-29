@@ -86,6 +86,8 @@ return [
     // Navigation / Kopfzeilen
     'Hilfe' => 'Aide',
     'Karte' => 'Carte',
+    'Karte kompakt' => 'Carte compacte',
+    '(Demoversion; Vollversion nach Konvertierung in Präsentation)' => '(Version démo ; version complète après conversion en présentation)',
     'Dashboard' => 'Tableau de bord',
     'Administration' => 'Administration',
     'Abmelden' => 'Se déconnecter',
