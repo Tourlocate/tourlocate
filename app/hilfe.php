@@ -61,7 +61,7 @@ if (tl_handle_lang_switch()) {
       <a href="#verbindung">4. <?= L('Verbindung &amp; Routing', 'Connection &amp; Routing') ?></a><br>
       <a href="#importexport">5. <?= L('Import &amp; Export', 'Import &amp; Export') ?></a><br>
       <a href="#teilen">6. <?= L('Präsentationen teilen', 'Sharing presentations') ?></a><br>
-      <a href="#live">7. <?= L('Live-Standort teilen', 'Sharing live location') ?></a><br>
+      <a href="#live">7. <?= L('Live-Standort teilen und Strecke aufzeichnen', 'Sharing live location and recording a track') ?></a><br>
       <a href="#sicherheit">8. <?= L('Sicherheit (Passwort &amp; 2FA)', 'Security (password &amp; 2FA)') ?></a><br>
       <a href="#app">9. <?= L('Android-App', 'Android app') ?></a><br>
       <a href="#dienste">10. <?= L('Zusatzfunktionen (optionale Dienste)', 'Extra features (optional services)') ?></a><br>
@@ -231,7 +231,7 @@ if (tl_handle_lang_switch()) {
   </div>
 
   <div class="card" id="live">
-    <h2>7. <?= L('Live-Standort teilen', 'Sharing live location') ?></h2>
+    <h2>7. <?= L('Live-Standort teilen und Strecke aufzeichnen', 'Sharing live location and recording a track') ?></h2>
     <p><?= L(
       'Im Dashboard unter <strong>Live-Standort teilen</strong>: erzeugt einen zeitlich begrenzten Link (15 Minuten bis 8 Stunden, verlängerbar), unter dem Empfänger deine aktuelle Position auf einer Karte verfolgen können — ohne eigenes Konto.',
       'In the dashboard under <strong>Share live location</strong>: creates a time-limited link (15 minutes to 8 hours, extendable) under which recipients can follow your current position on a map — without an account of their own.') ?></p>
