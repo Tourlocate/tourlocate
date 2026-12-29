@@ -36,6 +36,19 @@ const TL_TRACK_MIN_MOVE_M = 5.0;
 const TL_TRACK_MIN_GAP_S  = 30;
 const TL_TRACK_MAX_POINTS = 50000;
 
+// Ausreißer-Glättung (bewusst konservativ, um KEINE echten Punkte zu verlieren):
+//  - Genauigkeits-Gate: Fixes mit gemeldeter Genauigkeit schlechter als
+//    TL_TRACK_MAX_ACC_M verwerfen (offensichtlich unsicher).
+//  - Sprung-Gate: NUR bei kurzem Abstand zum letzten aufgezeichneten Punkt;
+//    impliziert der Fix mehr als TL_TRACK_MAX_SPEED_MS, ist es ein GPS-Ausreißer
+//    (Mehrwege-Empfang) → verwerfen.
+//  - Lücken-Reset: ist seit dem letzten Punkt mehr als TL_TRACK_GAP_RESET_S
+//    vergangen (echte Lücke, z. B. Tunnel / anderer App-Wechsel), NICHT filtern
+//    — sonst würde ein legitimer Sprung nach einer Pause fälschlich gelöscht.
+const TL_TRACK_MAX_ACC_M    = 50.0;  // m
+const TL_TRACK_MAX_SPEED_MS = 55.0;  // m/s ≈ 198 km/h
+const TL_TRACK_GAP_RESET_S  = 60;    // s
+
 // Entfernung zweier Punkte in Metern (Haversine) — für die Punkt-Entprellung.
 function tl_haversine_m(float $lat1, float $lng1, float $lat2, float $lng2): float
 {
@@ -48,29 +61,39 @@ function tl_haversine_m(float $lat1, float $lng1, float $lat2, float $lng2): flo
 }
 
 // Einen Streckenpunkt ablegen, falls die Aufzeichnung läuft und der Punkt die
-// Entprell-/Obergrenzen-Kriterien erfüllt. $prev* ist die ZULETZT gemeldete
-// Position (aus live_shares, vor dem aktuellen Update). Gibt true zurück, wenn
-// eingefügt wurde (dann track_points bereits inkrementiert).
+// Entprell-/Glättungs-/Obergrenzen-Kriterien erfüllt. $rec* ist der zuletzt
+// AUFGEZEICHNETE Punkt (nicht die Live-Anzeige). Gibt true zurück, wenn
+// eingefügt wurde (dann track_points bereits inkrementiert, rec_last_* gesetzt).
 function tl_live_record_point(
     int $shareId, int $points,
-    $prevLat, $prevLng, ?string $prevAt,
+    $recLat, $recLng, ?string $recAt,
     float $lat, float $lng, ?float $acc
 ): bool {
     if ($points >= TL_TRACK_MAX_POINTS) {
         return false;
     }
-    if ($prevLat !== null && $prevLng !== null) {
-        $moved = tl_haversine_m((float) $prevLat, (float) $prevLng, $lat, $lng);
-        $gap   = $prevAt !== null ? (time() - strtotime((string) $prevAt)) : PHP_INT_MAX;
-        if ($moved < TL_TRACK_MIN_MOVE_M && $gap < TL_TRACK_MIN_GAP_S) {
-            return false; // zu nah dran und zu kurz her → nicht doppeln
+    // Genauigkeits-Gate: offensichtlich unsichere Fixes gar nicht erst ablegen.
+    if ($acc !== null && $acc > TL_TRACK_MAX_ACC_M) {
+        return false;
+    }
+    if ($recLat !== null && $recLng !== null) {
+        $moved = tl_haversine_m((float) $recLat, (float) $recLng, $lat, $lng);
+        $dt    = $recAt !== null ? max(1, time() - strtotime((string) $recAt)) : PHP_INT_MAX;
+        // Entprellung: zu nah dran und zu kurz her → nicht doppeln.
+        if ($moved < TL_TRACK_MIN_MOVE_M && $dt < TL_TRACK_MIN_GAP_S) {
+            return false;
+        }
+        // Sprung-/Ausreißer-Gate: unplausible Geschwindigkeit bei KURZEM Abstand.
+        // Bei langer Lücke (Tunnel/App-Wechsel) bewusst NICHT filtern.
+        if ($dt < TL_TRACK_GAP_RESET_S && ($moved / $dt) > TL_TRACK_MAX_SPEED_MS) {
+            return false;
         }
     }
     $now = now_iso();
     db()->prepare('INSERT INTO live_track_points (share_id, lat, lng, acc, at) VALUES (?, ?, ?, ?, ?)')
         ->execute([$shareId, $lat, $lng, $acc, $now]);
-    db()->prepare('UPDATE live_shares SET track_points = track_points + 1 WHERE id = ?')
-        ->execute([$shareId]);
+    db()->prepare('UPDATE live_shares SET track_points = track_points + 1, rec_last_lat = ?, rec_last_lng = ?, rec_last_at = ? WHERE id = ?')
+        ->execute([$lat, $lng, $now, $shareId]);
     return true;
 }
 
@@ -171,7 +194,7 @@ if ($action === 'push') {
     }
     $acc = is_numeric($acc) ? max(0.0, (float) $acc) : null;
 
-    $st = db()->prepare('SELECT id, upload_secret, active, expires_at, recording, track_points, last_lat, last_lng, last_at FROM live_shares WHERE token = ?');
+    $st = db()->prepare('SELECT id, upload_secret, active, expires_at, recording, track_points, rec_last_lat, rec_last_lng, rec_last_at FROM live_shares WHERE token = ?');
     $st->execute([$token]);
     $row = $st->fetch();
 
@@ -190,7 +213,7 @@ if ($action === 'push') {
     // Position entprellen (sonst wäre prev == aktuell).
     if ((int) $row['recording'] === 1) {
         tl_live_record_point((int) $row['id'], (int) $row['track_points'],
-            $row['last_lat'], $row['last_lng'], $row['last_at'],
+            $row['rec_last_lat'], $row['rec_last_lng'], $row['rec_last_at'],
             (float) $lat, (float) $lng, $acc);
     }
     db()->prepare(
@@ -370,7 +393,7 @@ switch ($action) {
         // Eigene, aktive, nicht abgelaufene Sitzung holen (inkl. bisheriger
         // Position für die Aufzeichnungs-Entprellung).
         $sel = db()->prepare(
-            'SELECT id, recording, track_points, last_lat, last_lng, last_at FROM live_shares
+            'SELECT id, recording, track_points, rec_last_lat, rec_last_lng, rec_last_at FROM live_shares
               WHERE token = ? AND user_id = ? AND active = 1 AND expires_at > ?'
         );
         $sel->execute([$token, $uid, now_iso()]);
@@ -384,7 +407,7 @@ switch ($action) {
         $added = false;
         if ((int) $row['recording'] === 1) {
             $added = tl_live_record_point((int) $row['id'], (int) $row['track_points'],
-                $row['last_lat'], $row['last_lng'], $row['last_at'],
+                $row['rec_last_lat'], $row['rec_last_lng'], $row['rec_last_at'],
                 (float) $lat, (float) $lng, $acc);
         }
         db()->prepare(
