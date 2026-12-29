@@ -26,6 +26,7 @@ export function initMap() {
     pois: [],          // [{lat, lng, name, link, img, createdAt, marker}]
     routeCoords: [],   // aktuelle Verbindungs-Geometrie als [[lat,lng],...]
     track: null,       // importierte Aufzeichnung (lineMode 'track'): [[lat,lng],...]
+    lockedSegments: new Map(), // feste Teilstücke (P?-Lock): lockKey → {coords, km}
     lastKm: 0,         // letzte Gesamtdistanz (für Neuzeichnen bei Sprachwechsel)
     undoStack: [],     // Zustands-Schnappschüsse für Rückgängig
     activeBase: TILE_LAYERS.OSM
@@ -293,6 +294,33 @@ function segKey(routing, profile, a, b) {
   return `${eng}|${url}|${profile}|${a.lat},${a.lng}|${b.lat},${b.lng}`;
 }
 
+// Schlüssel eines FESTEN Teilstücks (Lock) — anders als segKey engine-/profil-
+// UNABHÄNGIG (eine feste Linie bleibt fest, egal womit sonst geroutet wird) und
+// auf 5 Nachkommastellen gerundet, damit er Save/Reload übersteht.
+function lockKey(a, b) {
+  const r = v => Math.round(v * 1e5) / 1e5;
+  return `${r(a.lat)},${r(a.lng)}|${r(b.lat)},${r(b.lng)}`;
+}
+// Ist das Teilstück a→b als feste Strecke hinterlegt? Dann die gespeicherte
+// Geometrie statt Routing verwenden.
+function lockedSeg(map, a, b) {
+  const ls = map.state.lockedSegments;
+  return ls ? ls.get(lockKey(a, b)) : undefined;
+}
+
+// Ein Teilstück a→b als feste Strecke hinterlegen (coords = [[lat,lng],...]).
+export function setLockedSegment(map, a, b, coords) {
+  map.state.lockedSegments.set(lockKey(a, b), { coords, km: haversineKm(coords) });
+}
+// Lock eines Teilstücks aufheben (→ beim nächsten renumberAndRoute neu geroutet).
+export function clearLockedSegment(map, a, b) {
+  return map.state.lockedSegments.delete(lockKey(a, b));
+}
+// Für die UI: ist dieses Teilstück fest?
+export function isSegmentLocked(map, a, b) {
+  return !!lockedSeg(map, a, b);
+}
+
 // P3 (Hybrid Region + Fallback) — ein Abschnitt nutzt die PRIMÄR-Engine nur,
 // wenn BEIDE Enden im Abdeckungsbereich liegen (z. B. eigener Regional-Server);
 // sonst die FALLBACK-Engine (routing.fallback). Ohne coverage/fallback bleibt
@@ -405,6 +433,9 @@ async function routeBySegments(map, routing, profile, pois) {
   while (i < n - 1) {
     const a0 = { lat: pois[i].lat, lng: pois[i].lng };
     const b0 = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
+    // Festes Teilstück (z. B. angehängte GPX-Aufzeichnung) → nie routen.
+    const lock0 = lockedSeg(map, a0, b0);
+    if (lock0) { segs[i] = lock0; i++; continue; }
     const segRouting = pickRouting(routing, a0, b0); // P3: Primär- oder Fallback-Engine
     const key0 = segKey(segRouting, profile, a0, b0);
     if (cache.has(key0)) { segs[i] = cache.get(key0); i++; continue; }
@@ -421,6 +452,7 @@ async function routeBySegments(map, routing, profile, pois) {
     while (j < n - 1 && legs.length < maxLegs) {
       const pa = { lat: pois[j].lat, lng: pois[j].lng };
       const pb = { lat: pois[j + 1].lat, lng: pois[j + 1].lng };
+      if (lockedSeg(map, pa, pb)) break;                      // festes Teilstück → Block endet
       if (pickRouting(routing, pa, pb) !== segRouting) break; // andere Engine → neuer Block
       const k = segKey(segRouting, profile, pa, pb);
       if (cache.has(k)) break;                                // ab hier wieder gecacht → Block endet
@@ -480,6 +512,12 @@ export function serializeRouteSegments(map) {
     for (let i = 0; i < pois.length - 1; i++) {
       const a = { lat: pois[i].lat, lng: pois[i].lng };
       const b = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
+      // Festes Teilstück: mit locked-Flag ablegen (engine-unabhängig gültig).
+      const lock = lockedSeg(map, a, b);
+      if (lock) {
+        segments.push({ a: [a.lat, a.lng], b: [b.lat, b.lng], coords: shrinkLatLng(lock.coords), km: lock.km, locked: true });
+        continue;
+      }
       const s = map._segCache.get(segKey(pickRouting(routing, a, b), profile, a, b));
       if (s) {
         // Geometrie verkleinern (runden + vereinfachen) — die Linie bleibt
@@ -519,19 +557,55 @@ export function serializePresentationGeometry(map) {
 // wenn Engine/URL/Profil heute noch dieselben sind (sonst wäre die Geometrie
 // nicht mehr gültig → neu routen). Vor renumberAndRoute aufrufen.
 export function hydrateRouteSegments(map, saved) {
-  if (!saved || !saved.sig || !Array.isArray(saved.segments)) return;
+  if (!saved || !Array.isArray(saved.segments)) return;
   const routing = window.TL_EDITOR?.integrations?.routing;
   const profile = getSetting('profile');
-  // Gesamte Routing-Signatur (inkl. Abdeckung/Fallback) muss passen — sonst neu
-  // routen. (Alte Präsentationen haben ein sig-Objekt statt -String → passt
-  // nicht → re-route, unkritisch.)
-  if (saved.sig !== routingSig(routing, profile)) return;
+  // Feste Teilstücke (locked) gelten engine-unabhängig → IMMER wiederherstellen.
+  // Geroutete Abschnitte nur, wenn die gesamte Routing-Signatur (Engine/URL/
+  // Profil/Abdeckung/Fallback) noch passt — sonst neu routen. (Alte
+  // Präsentationen haben ein sig-Objekt statt -String → passt nicht → re-route.)
+  const sigOk = !!saved.sig && saved.sig === routingSig(routing, profile);
   for (const s of saved.segments) {
-    if (s.straight) continue; // Luftlinien-Fallback → nicht cachen, beim Öffnen neu routen
     if (!Array.isArray(s.a) || !Array.isArray(s.b) || !Array.isArray(s.coords)) continue;
     const a = { lat: s.a[0], lng: s.a[1] };
     const b = { lat: s.b[0], lng: s.b[1] };
+    if (s.locked) {
+      map.state.lockedSegments.set(lockKey(a, b), { coords: s.coords, km: s.km });
+      continue;
+    }
+    if (s.straight) continue; // Luftlinien-Fallback → nicht cachen, beim Öffnen neu routen
+    if (!sigOk) continue;
     map._segCache.set(segKey(pickRouting(routing, a, b), profile, a, b), { coords: s.coords, km: s.km });
+  }
+}
+
+// Feste Teilstücke (gelockte GPX-Strecken) als gestrichelte, klickbare Linie
+// über der Route hervorheben. Klick bietet „neu routen" an (Lock aufheben →
+// der Abschnitt wird fortan geroutet). Nur im Route-Modus relevant.
+function drawLockedOverlays(map) {
+  const pois = map.state.pois;
+  for (let i = 0; i < pois.length - 1; i++) {
+    const a = { lat: pois[i].lat, lng: pois[i].lng };
+    const b = { lat: pois[i + 1].lat, lng: pois[i + 1].lng };
+    const lock = lockedSeg(map, a, b);
+    if (!lock || !Array.isArray(lock.coords) || lock.coords.length < 2) continue;
+    const pl = L.polyline(lock.coords, { weight: 5, color: '#2b6cb0', dashArray: '6,7', opacity: 0.95 })
+      .addTo(map.routeLayer);
+    const box = document.createElement('div');
+    const label = document.createElement('div');
+    label.textContent = t('lockedSegment');
+    label.style.marginBottom = '6px';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = t('reroute');
+    btn.onclick = () => {
+      clearLockedSegment(map, a, b);
+      map.closePopup();
+      setRouteWaypoints(map);     // Abschnitt jetzt routen
+      map.onPoisChanged?.();       // als Änderung markieren → Autosave (Editor)
+    };
+    box.append(label, btn);
+    pl.bindPopup(box);
   }
 }
 
@@ -611,6 +685,7 @@ export function setRouteWaypoints(map) {
     if (my !== map._routeReqId || getSetting('lineMode') !== 'route') return;
     map.routeLayer.clearLayers();
     if (coords.length > 1) L.polyline(coords, { weight: 4, color: '#d33' }).addTo(map.routeLayer);
+    drawLockedOverlays(map); // feste Teilstücke gestrichelt + klickbar hervorheben
     map.state.routeCoords = coords;
     map.state.lastKm = km;
     renderRouteInfo(map);
