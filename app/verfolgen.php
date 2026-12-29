@@ -106,6 +106,9 @@ $T = [
 
   var dot=null, ring=null, firstFix=true;
   var STALE_SEC = 120; // ab 2 Min. ohne Update gilt die Position als veraltet
+  // Aufgezeichnete Spur (nur wenn der Teilende das Aufzeichnen aktiviert hat):
+  // inkrementell nachgeladen und als wachsende Linie gezeichnet.
+  var trail=null, trackPts=[], trackAfter=0;
 
   // state: 'live' | 'stale' | 'off'
   function setPill(text, state){
@@ -201,6 +204,29 @@ $T = [
     if (ring){ map.removeLayer(ring); ring=null; }
     curLL = null; target = null; lastPlace = 0;
     firstFix=true;
+    clearTrail();
+  }
+
+  function clearTrail(){
+    if (trail){ map.removeLayer(trail); trail=null; }
+    trackPts = []; trackAfter = 0;
+  }
+
+  // Neue Streckenpunkte holen und an die Linie anhängen (nur bei aktiver
+  // Aufzeichnung). Der Punkt/Kreis bleibt obenauf.
+  async function pollTrail(){
+    try {
+      var res = await fetch('api/live.php?action=trail&t=' + encodeURIComponent(TOKEN) + '&after=' + trackAfter, {cache:'no-store'});
+      var d = await res.json().catch(function(){ return {}; });
+      if (!d.ok || !d.recording){ return; }
+      if (d.points && d.points.length){
+        for (var i=0;i<d.points.length;i++){ trackPts.push([d.points[i].lat, d.points[i].lng]); }
+        if (!trail){ trail = L.polyline(trackPts, {color:'#2b6cb0', weight:4, opacity:0.75, interactive:false}).addTo(map); }
+        else { trail.setLatLngs(trackPts); }
+        if (dot && dot.bringToFront) dot.bringToFront();
+      }
+      if (d.maxId != null) trackAfter = d.maxId;
+    } catch(e){}
   }
 
   async function poll(){
@@ -220,6 +246,7 @@ $T = [
       }
       activeState = true;
       pausedState = !!d.paused;
+      if (d.recording) pollTrail(); // wachsende Spur (sonst No-op)
       if (d.paused){
         // Sofort "pausiert" anzeigen (nicht erst nach der Veraltet-Schwelle)
         if (d.lat != null && d.lng != null){ place(d.lat, d.lng, d.acc); lastAt = d.at; }

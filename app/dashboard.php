@@ -176,6 +176,21 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
         </select>
         <button class="primary" id="liveStartBtn"><?= L('Standort teilen', 'Share location') ?></button>
       </div>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px;color:#555;cursor:pointer">
+        <input type="checkbox" id="liveRecord" style="margin-top:2px;flex:0 0 auto">
+        <span><?= L(
+          'Strecke dabei aufzeichnen — der zurückgelegte Weg wird mitgeschrieben und lässt sich am Ende als GPX herunterladen (daraus wird mit einem Import eine Tour). Die Aufzeichnung gehört nur dir und verschwindet mit der Teilen-Sitzung.',
+          'Record the track too — the path you travel is logged and can be downloaded as GPX at the end (importing it turns it into a tour). The recording is yours only and is removed together with the sharing session.'
+        ) ?></span>
+      </label>
+      <!-- Nach dem Beenden: die zuletzt aufgezeichnete Strecke noch holen/verwerfen -->
+      <div id="liveRecDone" style="display:none;margin-top:14px;padding:12px;border:1px solid #d7e3ef;border-radius:8px;background:#f7fafc">
+        <div class="sub" style="margin-bottom:8px" id="liveRecDoneText"><?= L('Zuletzt aufgezeichnete Strecke', 'Last recorded track') ?></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="primary" id="liveRecDownload2"><?= L('Als GPX herunterladen', 'Download as GPX') ?></button>
+          <button class="danger" id="liveRecDiscard"><?= L('Verwerfen', 'Discard') ?></button>
+        </div>
+      </div>
     </div>
     <!-- Aktiv: läuft -->
     <div id="liveActive" style="display:none">
@@ -199,6 +214,14 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
         <button id="liveExtendBtn"><?= L('Verlängern', 'Extend') ?></button>
       </div>
       <div class="sub" id="liveStatus" style="margin-top:10px"></div>
+      <!-- Aufzeichnung läuft (nur sichtbar, wenn beim Start angehakt) -->
+      <div id="liveRecRow" style="display:none;margin-top:10px;padding:10px;border:1px solid #d7e3ef;border-radius:8px;background:#f7fafc">
+        <div class="sub" style="margin-bottom:8px" id="liveRecInfo"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="primary" id="liveRecView"><?= L('Spur live auf Karte ansehen', 'View track live on map') ?></button>
+          <button id="liveRecDownload"><?= L('Als GPX herunterladen', 'Download as GPX') ?></button>
+        </div>
+      </div>
     </div>
     <!-- Auf dem Konto läuft eine Freigabe von einem ANDEREN Gerät -->
     <div id="liveForeign" style="display:none">
@@ -385,6 +408,12 @@ const T = {
   pwChanged:     <?= json_encode(L('Passwort geändert ✓', 'Password changed ✓')) ?>,
   liveSending:   <?= json_encode(L('Dein Standort wird gesendet, solange diese Seite oder der Editor geöffnet ist.', 'Your location is sent while this page or the editor is open.')) ?>,
   liveEnded:     <?= json_encode(L('Teilen beendet.', 'Sharing stopped.')) ?>,
+  recOn:         <?= json_encode(L('Strecke wird aufgezeichnet', 'Recording track')) ?>,
+  recPoints:     <?= json_encode(L('Punkte', 'points')) ?>,
+  recWaiting:    <?= json_encode(L('warte auf erste Position…', 'waiting for first position…')) ?>,
+  recDoneText:   <?= json_encode(L('Zuletzt aufgezeichnete Strecke — jetzt noch sichern, sonst verschwindet sie.', 'Last recorded track — save it now, otherwise it will be gone.')) ?>,
+  recDiscardAsk: <?= json_encode(L('Aufgezeichnete Strecke wirklich verwerfen?', 'Really discard the recorded track?')) ?>,
+  recEmpty:      <?= json_encode(L('Es wurden keine Punkte aufgezeichnet.', 'No points were recorded.')) ?>,
   extended:      <?= json_encode(L('Verlängert ✓', 'Extended ✓')) ?>,
   liveMaxReached:<?= json_encode(L('Maximale Dauer erreicht — nicht weiter verlängerbar.', 'Maximum duration reached — cannot extend further.')) ?>,
   copied:        <?= json_encode(L('Kopiert ✓', 'Copied ✓')) ?>,
@@ -708,6 +737,32 @@ function foreignDismissed(tok) {
 function openForeignModal()  { liveForeignModal.style.display = 'flex'; }
 function closeForeignModal() { liveForeignModal.style.display = 'none'; }
 
+// ---- Strecken-Aufzeichnung (Ergänzung zum Teilen) ----
+const LAST_REC_KEY = 'tlLiveLastRec'; // Token der zuletzt aufgezeichneten Spur
+const liveRecRow      = document.getElementById('liveRecRow');
+const liveRecInfo     = document.getElementById('liveRecInfo');
+const liveRecDoneEl   = document.getElementById('liveRecDone');
+function lastRecToken() { try { return localStorage.getItem(LAST_REC_KEY) || ''; } catch (e) { return ''; } }
+function setLastRec(tok) { try { tok ? localStorage.setItem(LAST_REC_KEY, tok) : localStorage.removeItem(LAST_REC_KEY); } catch (e) {} }
+async function liveApi(action, body) {
+  const opts = { headers: { 'X-CSRF-Token': CSRF } };
+  if (body) { opts.method = 'POST'; opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify({ ...body, csrf: CSRF }); }
+  const res = await fetch('api/live.php?action=' + action, opts);
+  return res.json().catch(() => ({}));
+}
+function trackGpxUrl(tok) { return 'api/live.php?action=track&t=' + encodeURIComponent(tok) + '&format=gpx'; }
+function downloadTrack(tok) {
+  if (!tok) return;
+  const a = document.createElement('a');
+  a.href = trackGpxUrl(tok); a.download = '';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function recCountText(points, km) {
+  const n = points || 0;
+  const kmTxt = (km != null && km > 0) ? (' · ' + km.toFixed(1) + ' km') : '';
+  return n > 0 ? (T.recOn + ' · ' + n + ' ' + T.recPoints + kmTxt) : (T.recOn + ' · ' + T.recWaiting);
+}
+
 // Karte an den Motor-Zustand anpassen (aktiv / fremd / inaktiv)
 TLLiveShare.onChange((st) => {
   if (st.foreign) {
@@ -715,6 +770,7 @@ TLLiveShare.onChange((st) => {
     liveStartEl.style.display = 'none';
     liveActiveEl.style.display = 'none';
     liveForeignEl.style.display = 'block';
+    liveRecDoneEl.style.display = 'none';
     // Einmaliger Weckruf pro Freigabe, sofern nicht schon weggeklickt.
     if (!foreignDismissed(st.foreign.token)) openForeignModal(); else closeForeignModal();
   } else if (st.active) {
@@ -722,17 +778,59 @@ TLLiveShare.onChange((st) => {
     liveForeignEl.style.display = 'none';
     liveStartEl.style.display = 'none';
     liveActiveEl.style.display = 'block';
+    liveRecDoneEl.style.display = 'none';
     liveUrlInp.value = TLLiveShare.urlFor(st.token);
     if (tlCanShare()) document.getElementById('liveShareBtn').style.display = '';
     liveStatus.textContent = T.liveSending;
+    // Aufzeichnung: Zeile zeigen und Token merken (für „nach dem Beenden")
+    if (st.recording) {
+      setLastRec(st.token);
+      liveRecRow.style.display = 'block';
+      liveRecInfo.textContent = recCountText(0, 0);
+      refreshRecCount();
+    } else {
+      liveRecRow.style.display = 'none';
+    }
     liveTickExpiry();
   } else {
     closeForeignModal();
     liveForeignEl.style.display = 'none';
     liveActiveEl.style.display = 'none';
+    liveRecRow.style.display = 'none';
     liveStartEl.style.display = 'block';
+    // Gibt es eine frisch beendete, noch nicht gesicherte Aufzeichnung? → anbieten.
+    liveRecDoneEl.style.display = lastRecToken() ? 'block' : 'none';
   }
 });
+
+// Punktzahl der laufenden Aufzeichnung aktualisieren (leichtes Polling).
+async function refreshRecCount() {
+  const st = TLLiveShare.getState();
+  if (!st.active || !st.recording) return;
+  try {
+    const d = await liveApi('status');
+    if (d && d.ok && d.share && d.share.recording) {
+      liveRecInfo.textContent = recCountText(d.share.points, 0);
+    }
+  } catch (e) {}
+}
+setInterval(() => { const st = TLLiveShare.getState(); if (st.active && st.recording) refreshRecCount(); }, 8000);
+
+// GPX-Downloads (laufend / zuletzt) + Verwerfen
+// „Spur live ansehen" öffnet dieselbe Live-Ansicht wie „Ansicht öffnen"
+// (dort wird bei aktiver Aufzeichnung die wachsende Spur mitgezeichnet) —
+// an den vorhandenen Knopf delegieren, damit die native-App-Logik greift.
+document.getElementById('liveRecView').onclick = () => document.getElementById('livePreviewBtn').click();
+document.getElementById('liveRecDownload').onclick = () => { const st = TLLiveShare.getState(); if (st.token) downloadTrack(st.token); };
+document.getElementById('liveRecDownload2').onclick = () => downloadTrack(lastRecToken());
+document.getElementById('liveRecDiscard').onclick = async () => {
+  const tok = lastRecToken();
+  if (!tok || !confirm(T.recDiscardAsk)) return;
+  try { await liveApi('trackdelete', { token: tok }); } catch (e) {}
+  setLastRec('');
+  liveRecDoneEl.style.display = 'none';
+};
+document.getElementById('liveRecDoneText').textContent = T.recDoneText;
 
 // Popup-Aktionen (spiegeln die Inline-Knöpfe). „Anzeigen" öffnet nur einen Tab
 // und lässt das Popup offen; die anderen lösen den Zustand auf und schließen.
@@ -749,7 +847,8 @@ document.getElementById('lfmTakeover').onclick = async () => {
   closeForeignModal();
   const label = document.getElementById('liveLabel').value.trim();
   const ttl = Number(document.getElementById('liveTtl').value);
-  const d = await TLLiveShare.start(label, ttl, { replace: true });
+  const record = document.getElementById('liveRecord').checked;
+  const d = await TLLiveShare.start(label, ttl, { replace: true, record });
   if (!d.ok) { liveMsg.style.color = '#c0392b'; liveMsg.textContent = d.error || T.error; }
 };
 document.getElementById('lfmIgnore').onclick = () => {
@@ -775,7 +874,8 @@ document.getElementById('liveForeignTakeover').onclick = async () => {
   liveMsg.textContent = '';
   const label = document.getElementById('liveLabel').value.trim();
   const ttl = Number(document.getElementById('liveTtl').value);
-  const d = await TLLiveShare.start(label, ttl, { replace: true });
+  const record = document.getElementById('liveRecord').checked;
+  const d = await TLLiveShare.start(label, ttl, { replace: true, record });
   if (!d.ok) { liveMsg.style.color = '#c0392b'; liveMsg.textContent = d.error || T.error; }
 };
 setInterval(liveTickExpiry, 1000);
@@ -784,7 +884,8 @@ document.getElementById('liveStartBtn').onclick = async () => {
   liveMsg.textContent = '';
   const label = document.getElementById('liveLabel').value.trim();
   const ttl = Number(document.getElementById('liveTtl').value);
-  const d = await TLLiveShare.start(label, ttl);
+  const record = document.getElementById('liveRecord').checked;
+  const d = await TLLiveShare.start(label, ttl, { record });
   if (!d.ok) { liveMsg.style.color = '#c0392b'; liveMsg.textContent = d.error || T.error; }
 };
 

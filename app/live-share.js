@@ -26,6 +26,7 @@
   let wakeSentinel = null;    // Screen-Wake-Lock (Bildschirm bleibt an)
   let lastUpdateAt = null;    // Zeitpunkt des letzten erfolgreichen Pings
   let paused = false;         // Teilen pausiert (Sitzung aktiv, aber kein Senden)
+  let recording = false;      // Strecke wird zusätzlich aufgezeichnet (opt-in)
   // Eine auf dem KONTO aktive Sitzung, die NICHT dieses Gerät gestartet hat
   // (erkannt per localStorage-Token). Dann NICHT automatisch mitsenden, sondern
   // den Nutzer fragen (anzeigen/stoppen/übernehmen) — siehe Dashboard.
@@ -57,7 +58,7 @@
     return res.json().catch(() => ({}));
   }
 
-  function getState() { return { active: !!token, token, expiresAt, paused, foreign: foreignShare }; }
+  function getState() { return { active: !!token, token, expiresAt, paused, recording, foreign: foreignShare }; }
   function emit() { const s = getState(); listeners.forEach(fn => { try { fn(s); } catch (e) {} }); }
 
   function remainingText() {
@@ -203,7 +204,8 @@
 
     if (paused) {
       const r = remainingText();
-      msg.textContent = collapsed ? '⏸ pausiert' : ('Teilen pausiert' + (r ? ' · ' + r : ''));
+      const lbl = recording ? 'Teilen + Aufzeichnen pausiert' : 'Teilen pausiert';
+      msg.textContent = collapsed ? '⏸ pausiert' : (lbl + (r ? ' · ' + r : ''));
       return;
     }
 
@@ -215,13 +217,15 @@
                      : 'warte auf Position…');
 
     if (collapsed) {
-      // Platzsparend: nur der kürzeste Frische-Hinweis
-      msg.textContent = geoProblem ? '⚠️' : (age != null ? 'vor ' + agoText(age) : '…');
+      // Platzsparend: nur der kürzeste Frische-Hinweis (bei Aufzeichnung ●)
+      const pre = recording ? '● ' : '';
+      msg.textContent = geoProblem ? (pre + '⚠️') : (pre + (age != null ? 'vor ' + agoText(age) : '…'));
       return;
     }
-    if (geoProblem) { msg.textContent = '⚠️ ' + geoProblem; return; }
+    if (geoProblem) { msg.textContent = (recording ? '● ' : '') + '⚠️ ' + geoProblem; return; }
     const r = remainingText();
-    msg.textContent = 'Standort geteilt · ' + fresh + (r ? ' · ' + r : '');
+    const head = recording ? 'Standort geteilt + Strecke wird aufgezeichnet' : 'Standort geteilt';
+    msg.textContent = head + ' · ' + fresh + (r ? ' · ' + r : '');
   }
 
   function showBanner() {
@@ -360,7 +364,8 @@
             url: new URL('api/live.php?action=push', location.href).href,
             token: token,
             secret: uploadSecret,
-            lang: currentLang()            // für die native Benachrichtigung (de/en/fr/es)
+            lang: currentLang(),           // für die native Benachrichtigung (de/en/fr/es)
+            record: recording              // künftige App-Version kann die Benachrichtigung beschriften
           });
           return;
         }
@@ -385,10 +390,11 @@
     if (LS) { try { await LS.stopSharing(); } catch (e) {} }
   }
 
-  function begin(tok, exp, isPaused, secret) {
+  function begin(tok, exp, isPaused, secret, isRecording) {
     token = tok;
     expiresAt = exp;
     paused = !!isPaused;
+    recording = !!isRecording;
     uploadSecret = secret || null; // nur beim frischen Start vorhanden
     lastUpdateAt = null;
     showBanner();
@@ -402,6 +408,7 @@
     geoProblem = null;
     lastUpdateAt = null;
     paused = false;
+    recording = false;
     foreignShare = null;
     try { localStorage.removeItem(MY_TOKEN_KEY); } catch (e) {}
     stopWatch();
@@ -427,15 +434,18 @@
 
     // opts.replace=true: eine bereits laufende (evtl. fremde) Sitzung ersetzen.
     async start(label, ttl, opts) {
+      const record = !!(opts && opts.record);
       // Native App: Dienst sofort im „Verbinde…"-Zustand starten, damit die
       // Benachrichtigung nicht erst nach der Server-Runde erscheint. prepare()
       // gibt es nur in neueren App-Versionen — sonst unverändert (Browser: null).
+      // `record` wird mitgegeben, damit eine künftige App-Version die
+      // Benachrichtigung entsprechend beschriften kann (ältere ignorieren es).
       const LS = nativeLive();
       let prepared = false;
       if (LS && LS.prepare) {
-        try { await LS.prepare({ lang: currentLang() }); prepared = true; } catch (e) {}
+        try { await LS.prepare({ lang: currentLang(), record }); prepared = true; } catch (e) {}
       }
-      const d = await api('start', { label, ttl, replace: (opts && opts.replace) ? 1 : undefined });
+      const d = await api('start', { label, ttl, record: record ? 1 : undefined, replace: (opts && opts.replace) ? 1 : undefined });
       if (d.ok && d.existing) {        // läuft schon → Aufrufer fragt den Nutzer
         if (prepared) { try { await LS.stopSharing(); } catch (e) {} } // „Verbinde…"-Dienst wieder stoppen
         setForeign(d.session);
@@ -444,7 +454,7 @@
       if (d.ok) {
         try { localStorage.setItem(MY_TOKEN_KEY, d.token); } catch (e) {}
         foreignShare = null;
-        begin(d.token, d.expiresAt, false, d.uploadSecret);
+        begin(d.token, d.expiresAt, false, d.uploadSecret, d.recording);
       } else if (prepared) {           // Serverfehler → „Verbinde…"-Dienst stoppen
         try { await LS.stopSharing(); } catch (e) {}
       }
@@ -502,7 +512,7 @@
     let mine = null;
     try { mine = localStorage.getItem(MY_TOKEN_KEY); } catch (e) {}
     if (d.share.token === mine) {
-      begin(d.share.token, d.share.expiresAt, d.share.paused);
+      begin(d.share.token, d.share.expiresAt, d.share.paused, null, d.share.recording);
     } else {
       setForeign({ token: d.share.token, label: d.share.label, expiresAt: d.share.expiresAt });
     }

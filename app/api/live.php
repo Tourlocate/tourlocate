@@ -28,6 +28,52 @@ if (!tl_feature_live_location() && in_array($action, ['start', 'ping', 'push'], 
 // Erlaubte Ablaufzeiten in Minuten (15 min / 1 h / 8 h)
 const TL_LIVE_TTLS = [15, 60, 480];
 
+// Strecken-Aufzeichnung: Punkte werden nur abgelegt, wenn die neue Position
+// mind. TL_TRACK_MIN_MOVE_M von der zuletzt gemeldeten entfernt ist ODER
+// TL_TRACK_MIN_GAP_S seit der letzten Meldung vergangen sind (hält die Spur
+// schlank, wenn man steht). TL_TRACK_MAX_POINTS begrenzt eine Sitzung hart.
+const TL_TRACK_MIN_MOVE_M = 5.0;
+const TL_TRACK_MIN_GAP_S  = 30;
+const TL_TRACK_MAX_POINTS = 50000;
+
+// Entfernung zweier Punkte in Metern (Haversine) — für die Punkt-Entprellung.
+function tl_haversine_m(float $lat1, float $lng1, float $lat2, float $lng2): float
+{
+    $r = 6371000.0;
+    $dLat = deg2rad($lat2 - $lat1);
+    $dLng = deg2rad($lng2 - $lng1);
+    $a = sin($dLat / 2) ** 2
+       + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+    return $r * 2 * atan2(sqrt($a), sqrt(1 - $a));
+}
+
+// Einen Streckenpunkt ablegen, falls die Aufzeichnung läuft und der Punkt die
+// Entprell-/Obergrenzen-Kriterien erfüllt. $prev* ist die ZULETZT gemeldete
+// Position (aus live_shares, vor dem aktuellen Update). Gibt true zurück, wenn
+// eingefügt wurde (dann track_points bereits inkrementiert).
+function tl_live_record_point(
+    int $shareId, int $points,
+    $prevLat, $prevLng, ?string $prevAt,
+    float $lat, float $lng, ?float $acc
+): bool {
+    if ($points >= TL_TRACK_MAX_POINTS) {
+        return false;
+    }
+    if ($prevLat !== null && $prevLng !== null) {
+        $moved = tl_haversine_m((float) $prevLat, (float) $prevLng, $lat, $lng);
+        $gap   = $prevAt !== null ? (time() - strtotime((string) $prevAt)) : PHP_INT_MAX;
+        if ($moved < TL_TRACK_MIN_MOVE_M && $gap < TL_TRACK_MIN_GAP_S) {
+            return false; // zu nah dran und zu kurz her → nicht doppeln
+        }
+    }
+    $now = now_iso();
+    db()->prepare('INSERT INTO live_track_points (share_id, lat, lng, acc, at) VALUES (?, ?, ?, ?, ?)')
+        ->execute([$shareId, $lat, $lng, $acc, $now]);
+    db()->prepare('UPDATE live_shares SET track_points = track_points + 1 WHERE id = ?')
+        ->execute([$shareId]);
+    return true;
+}
+
 // Liefert den Zustand einer Zeile als öffentlich unbedenkliches Array
 // (keine user_id, keine internen Felder).
 function live_public(array $row): array
@@ -35,7 +81,8 @@ function live_public(array $row): array
     $expired = $row['expires_at'] <= now_iso();
     $active  = ((int) $row['active'] === 1) && !$expired;
     $paused  = $active && (int) ($row['paused'] ?? 0) === 1;
-    $out = ['ok' => true, 'active' => $active, 'expired' => $expired, 'paused' => $paused];
+    $recording = $active && (int) ($row['recording'] ?? 0) === 1;
+    $out = ['ok' => true, 'active' => $active, 'expired' => $expired, 'paused' => $paused, 'recording' => $recording];
     if ($active && $row['last_at'] !== null) {
         $out['lat'] = (float) $row['last_lat'];
         $out['lng'] = (float) $row['last_lng'];
@@ -57,7 +104,7 @@ if ($action === 'read') {
     $ipKey = 'live-read:ip:' . tl_client_ip();
     tl_rate_guard($ipKey);
 
-    $st = db()->prepare('SELECT label, last_lat, last_lng, last_acc, last_at, expires_at, active, paused FROM live_shares WHERE token = ?');
+    $st = db()->prepare('SELECT label, last_lat, last_lng, last_acc, last_at, expires_at, active, paused, recording FROM live_shares WHERE token = ?');
     $st->execute([$token]);
     $row = $st->fetch();
     if (!$row) {
@@ -65,6 +112,41 @@ if ($action === 'read') {
         json_error('Link nicht gefunden.', 404);
     }
     json_out(live_public($row));
+}
+
+// ---- Öffentlich: aufgezeichnete Spur inkrementell lesen -------------
+// Nur wenn die Freigabe AKTIV ist und der Teilende das Aufzeichnen aktiviert
+// hat (dann ist die wachsende Spur Teil des bewusst Geteilten). ?after=<id>
+// liefert nur neue Punkte → der Betrachter hängt sie an die Linie an.
+if ($action === 'trail') {
+    $token = (string) ($_GET['t'] ?? '');
+    $after = (int) ($_GET['after'] ?? 0);
+
+    $ipKey = 'live-read:ip:' . tl_client_ip();
+    tl_rate_guard($ipKey);
+
+    $st = db()->prepare('SELECT id, active, expires_at, recording FROM live_shares WHERE token = ?');
+    $st->execute([$token]);
+    $row = $st->fetch();
+    if (!$row) {
+        tl_rate_fail($ipKey, 30);
+        json_error('Link nicht gefunden.', 404);
+    }
+    $active = ((int) $row['active'] === 1) && $row['expires_at'] > now_iso();
+    if (!$active || (int) $row['recording'] !== 1) {
+        json_out(['ok' => true, 'recording' => false, 'points' => [], 'maxId' => $after]);
+    }
+    $ps = db()->prepare('SELECT id, lat, lng FROM live_track_points WHERE share_id = ? AND id > ? ORDER BY id LIMIT 5000');
+    $ps->execute([(int) $row['id'], $after]);
+    $maxId = $after;
+    $out = [];
+    foreach ($ps->fetchAll() as $p) {
+        $out[] = ['lat' => (float) $p['lat'], 'lng' => (float) $p['lng']];
+        if ((int) $p['id'] > $maxId) {
+            $maxId = (int) $p['id'];
+        }
+    }
+    json_out(['ok' => true, 'recording' => true, 'points' => $out, 'maxId' => $maxId]);
 }
 
 // Positions-Upload vom NATIVEN Dienst der App (läuft außerhalb der WebView,
@@ -89,7 +171,7 @@ if ($action === 'push') {
     }
     $acc = is_numeric($acc) ? max(0.0, (float) $acc) : null;
 
-    $st = db()->prepare('SELECT upload_secret, active, expires_at FROM live_shares WHERE token = ?');
+    $st = db()->prepare('SELECT id, upload_secret, active, expires_at, recording, track_points, last_lat, last_lng, last_at FROM live_shares WHERE token = ?');
     $st->execute([$token]);
     $row = $st->fetch();
 
@@ -104,6 +186,13 @@ if ($action === 'push') {
     if ((int) $row['active'] !== 1 || $row['expires_at'] <= now_iso()) {
         json_out(['ok' => true, 'active' => false]);
     }
+    // Aufzeichnung: VOR dem Update den Streckenpunkt anhand der bisherigen
+    // Position entprellen (sonst wäre prev == aktuell).
+    if ((int) $row['recording'] === 1) {
+        tl_live_record_point((int) $row['id'], (int) $row['track_points'],
+            $row['last_lat'], $row['last_lng'], $row['last_at'],
+            (float) $lat, (float) $lng, $acc);
+    }
     db()->prepare(
         'UPDATE live_shares SET last_lat = ?, last_lng = ?, last_acc = ?, last_at = ? WHERE token = ?'
     )->execute([(float) $lat, (float) $lng, $acc, now_iso(), $token]);
@@ -115,7 +204,7 @@ $uid = require_login();
 
 if ($action === 'status') {
     $st = db()->prepare(
-        'SELECT token, label, expires_at, paused FROM live_shares
+        'SELECT token, label, expires_at, paused, recording, track_points FROM live_shares
           WHERE user_id = ? AND active = 1 AND expires_at > ?
           ORDER BY id DESC LIMIT 1'
     );
@@ -128,7 +217,74 @@ if ($action === 'status') {
             'label'     => $row['label'],
             'expiresAt' => $row['expires_at'],
             'paused'    => (int) $row['paused'] === 1,
+            'recording' => (int) $row['recording'] === 1,
+            'points'    => (int) $row['track_points'],
         ] : null,
+    ]);
+}
+
+// Aufgezeichnete Spur einer EIGENEN Sitzung lesen — als JSON (für die Anzeige)
+// oder als GPX-Download (?format=gpx). Funktioniert auch nach dem Beenden der
+// Sitzung, solange die Punkte noch nicht aufgeräumt wurden.
+if ($action === 'track') {
+    $token = (string) ($_GET['t'] ?? '');
+    $st = db()->prepare('SELECT id, label FROM live_shares WHERE token = ? AND user_id = ?');
+    $st->execute([$token, $uid]);
+    $row = $st->fetch();
+    if (!$row) {
+        json_error('Aufzeichnung nicht gefunden.', 404);
+    }
+    $ps = db()->prepare('SELECT lat, lng, acc, at FROM live_track_points WHERE share_id = ? ORDER BY id');
+    $ps->execute([(int) $row['id']]);
+    $pts = $ps->fetchAll();
+
+    // Gesamtstrecke (km) aus den Punkten
+    $km = 0.0;
+    for ($i = 1; $i < count($pts); $i++) {
+        $km += tl_haversine_m(
+            (float) $pts[$i - 1]['lat'], (float) $pts[$i - 1]['lng'],
+            (float) $pts[$i]['lat'], (float) $pts[$i]['lng']
+        ) / 1000.0;
+    }
+
+    if (($_GET['format'] ?? '') === 'gpx') {
+        // Komoot-kompatibles GPX: die Spur als <trk> mit Zeitstempeln, Start-
+        // und Endpunkt zusätzlich als <wpt> (der GPX-Import in Tourlocate legt
+        // daraus Start-/End-Station an und setzt die Spur als Verbindung fest).
+        $name = $row['label'] !== null && $row['label'] !== '' ? (string) $row['label'] : 'Tourlocate';
+        $esc  = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_XML1, 'UTF-8');
+        $gpx  = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+              . '<gpx version="1.1" creator="Tourlocate" xmlns="http://www.topografix.com/GPX/1/1">' . "\n";
+        if ($pts) {
+            $first = $pts[0];
+            $last  = $pts[count($pts) - 1];
+            $gpx .= '  <wpt lat="' . (float) $first['lat'] . '" lon="' . (float) $first['lng'] . '">'
+                  . '<time>' . $esc((string) $first['at']) . '</time><name>Start</name></wpt>' . "\n";
+            $gpx .= '  <wpt lat="' . (float) $last['lat'] . '" lon="' . (float) $last['lng'] . '">'
+                  . '<time>' . $esc((string) $last['at']) . '</time><name>Ziel</name></wpt>' . "\n";
+            $gpx .= '  <trk>' . "\n    <name>" . $esc($name) . "</name>\n    <trkseg>\n";
+            foreach ($pts as $p) {
+                $gpx .= '      <trkpt lat="' . (float) $p['lat'] . '" lon="' . (float) $p['lng'] . '">'
+                      . '<time>' . $esc((string) $p['at']) . '</time></trkpt>' . "\n";
+            }
+            $gpx .= "    </trkseg>\n  </trk>\n";
+        }
+        $gpx .= '</gpx>' . "\n";
+        header('Content-Type: application/gpx+xml; charset=utf-8');
+        header('Content-Disposition: attachment; filename="tourlocate-strecke-' . gmdate('Y-m-d') . '.gpx"');
+        echo $gpx;
+        exit;
+    }
+
+    json_out([
+        'ok'     => true,
+        'label'  => $row['label'],
+        'count'  => count($pts),
+        'km'     => round($km, 2),
+        'points' => array_map(static fn($p) => [
+            'lat' => (float) $p['lat'], 'lng' => (float) $p['lng'],
+            'acc' => $p['acc'] !== null ? (float) $p['acc'] : null, 'at' => $p['at'],
+        ], $pts),
     ]);
 }
 
@@ -183,18 +339,20 @@ switch ($action) {
         }
 
         $token = bin2hex(random_bytes(16));
+        // Strecken-Aufzeichnung ist opt-in pro Sitzung (Haken im Dashboard).
+        $recording = !empty($input['record']) ? 1 : 0;
         // Schreib-Secret für den nativen Upload-Dienst (App): unerratbare
         // Berechtigung, Position zu dieser Sitzung zu melden — OHNE Login/Cookie.
         // Nur der Hash wird gespeichert; der Klartext geht einmalig an den
         // Besitzer zurück und wird dort vom nativen Dienst gehalten.
         $uploadSecret = bin2hex(random_bytes(32));
         $pdo->prepare(
-            'INSERT INTO live_shares (user_id, token, upload_secret, label, expires_at, active, created_at)
-             VALUES (?, ?, ?, ?, ?, 1, ?)'
-        )->execute([$uid, $token, hash('sha256', $uploadSecret), $label !== '' ? $label : null, $expires, now_iso()]);
+            'INSERT INTO live_shares (user_id, token, upload_secret, label, expires_at, active, recording, created_at)
+             VALUES (?, ?, ?, ?, ?, 1, ?, ?)'
+        )->execute([$uid, $token, hash('sha256', $uploadSecret), $label !== '' ? $label : null, $expires, $recording, now_iso()]);
 
         json_out(['ok' => true, 'token' => $token, 'uploadSecret' => $uploadSecret,
-                  'label' => $label, 'expiresAt' => $expires]);
+                  'label' => $label, 'expiresAt' => $expires, 'recording' => $recording === 1]);
     }
 
     case 'ping': {
@@ -209,19 +367,32 @@ switch ($action) {
         }
         $acc = is_numeric($acc) ? max(0.0, (float) $acc) : null;
 
-        // Nur eigene, aktive, nicht abgelaufene Sitzung aktualisieren.
-        $st = db()->prepare(
-            'UPDATE live_shares
-                SET last_lat = ?, last_lng = ?, last_acc = ?, last_at = ?
+        // Eigene, aktive, nicht abgelaufene Sitzung holen (inkl. bisheriger
+        // Position für die Aufzeichnungs-Entprellung).
+        $sel = db()->prepare(
+            'SELECT id, recording, track_points, last_lat, last_lng, last_at FROM live_shares
               WHERE token = ? AND user_id = ? AND active = 1 AND expires_at > ?'
         );
-        $st->execute([(float) $lat, (float) $lng, $acc, now_iso(), $token, $uid, now_iso()]);
-
-        if ($st->rowCount() === 0) {
-            // Nichts aktualisiert → Sitzung abgelaufen/beendet/fremd.
+        $sel->execute([$token, $uid, now_iso()]);
+        $row = $sel->fetch();
+        if (!$row) {
+            // Keine passende Sitzung → abgelaufen/beendet/fremd.
             json_out(['ok' => true, 'active' => false]);
         }
-        json_out(['ok' => true, 'active' => true]);
+
+        // Aufzeichnung: Punkt VOR dem Update entprellen (prev = bisherige Pos).
+        $added = false;
+        if ((int) $row['recording'] === 1) {
+            $added = tl_live_record_point((int) $row['id'], (int) $row['track_points'],
+                $row['last_lat'], $row['last_lng'], $row['last_at'],
+                (float) $lat, (float) $lng, $acc);
+        }
+        db()->prepare(
+            'UPDATE live_shares SET last_lat = ?, last_lng = ?, last_acc = ?, last_at = ? WHERE id = ?'
+        )->execute([(float) $lat, (float) $lng, $acc, now_iso(), (int) $row['id']]);
+
+        json_out(['ok' => true, 'active' => true,
+                  'points' => (int) $row['track_points'] + ($added ? 1 : 0)]);
     }
 
     case 'extend': {
@@ -273,6 +444,20 @@ switch ($action) {
         $token = (string) ($input['token'] ?? '');
         db()->prepare('UPDATE live_shares SET active = 0 WHERE token = ? AND user_id = ?')
             ->execute([$token, $uid]);
+        json_out(['ok' => true]);
+    }
+
+    case 'trackdelete': {
+        // Aufgezeichnete Spur ausdrücklich verwerfen (Punkte + Zähler). Die
+        // Freigabe-Zeile selbst bleibt; nur die Bewegungsdaten verschwinden.
+        $token = (string) ($input['token'] ?? '');
+        $st = db()->prepare('SELECT id FROM live_shares WHERE token = ? AND user_id = ?');
+        $st->execute([$token, $uid]);
+        $row = $st->fetch();
+        if ($row) {
+            db()->prepare('DELETE FROM live_track_points WHERE share_id = ?')->execute([(int) $row['id']]);
+            db()->prepare('UPDATE live_shares SET track_points = 0, recording = 0 WHERE id = ?')->execute([(int) $row['id']]);
+        }
         json_out(['ok' => true]);
     }
 
