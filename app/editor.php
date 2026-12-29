@@ -59,6 +59,11 @@ $csrf = csrf_token();
        das Eingabefeld bleibt nur unsichtbar im DOM, weil editor.js den Wert
        beim Laden/Speichern weiter nutzt. */
     #titleInput{ display:none; }
+    /* Dezente Anzeige, in welcher Präsentation man gerade ist (nur Anzeige,
+       Umbenennen bleibt im Dashboard). Kürzt bei wenig Platz mit Ellipse. */
+    #presTitle{ flex:0 1 auto; min-width:0; max-width:40vw; overflow:hidden;
+                text-overflow:ellipsis; white-space:nowrap; font-size:14px;
+                font-weight:600; color:#4a5568; }
     /* Status füllt die Mitte und schiebt die Buttons nach rechts */
     #saveStatus{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
                  white-space:nowrap; text-align:right; font-size:13px; color:#4a5568; }
@@ -79,6 +84,7 @@ $csrf = csrf_token();
   <div id="tl-editbar">
     <a class="back" href="dashboard.php" title="<?= L('Zurück zum Dashboard', 'Back to the dashboard') ?>"><?= L('‹ Übersicht', '‹ Overview') ?></a>
     <img class="brand-img" src="../img/logo.png" alt="" onerror="this.style.display='none'">
+    <span id="presTitle" title="<?= L('Aktuelle Präsentation', 'Current presentation') ?>"></span>
     <input id="titleInput" type="text" placeholder="<?= L('Titel der Präsentation', 'Presentation title') ?>">
     <span id="saveStatus"></span>
     <button id="shareBtn"><?= L('Teilen', 'Share') ?></button>
