@@ -3,8 +3,8 @@
 // dazu — Bilder werden verkleinert + hochgeladen, der Zustand wird in der
 // Präsentation gespeichert.
 
-import { initMap, fitToMarkers, serializePresentationGeometry, hydrateRouteSegments, setLockedSegment } from '../js/map-core.js';
-import { setupPOIs, createPoi, renumberAndRoute } from '../js/map-pois.js';
+import { initMap, fitToMarkers, serializePresentationGeometry, hydrateRouteSegments } from '../js/map-core.js';
+import { setupPOIs, createPoi, renumberAndRoute, appendLockedTrack } from '../js/map-pois.js';
 import { setupUI } from '../js/map-ui.js';
 import { setupIO } from '../js/map-io.js';
 import { setupStreetviewOverlay } from '../js/map-streetview-overlay.js';
@@ -386,18 +386,11 @@ async function maybeAppendRecordedTrack(map) {
     sessionStorage.removeItem('tlTrackHandoff');
     if (pts.length < 2) { setStatus(T.handoffFail + ' (0)', true); return; }
 
-    // Feste Teilstücke leben in der Route-Abschnittsgeometrie → Route-Modus nötig.
-    if (getSetting('lineMode') !== 'route') {
-      setSetting('lineMode', 'route');
-      if ($('lineModeSel')) $('lineModeSel').value = 'route';
-      if ($('profileSel')) $('profileSel').disabled = false;
-    }
-
-    const s = pts[0], e = pts[pts.length - 1];
-    createPoi(map, { lat: s[0], lng: s[1], name: t('trackStart') });
-    createPoi(map, { lat: e[0], lng: e[1], name: t('trackEnd') });
-    // Das Teilstück Start→Ziel als feste GPX-Linie sperren (nicht routen).
-    setLockedSegment(map, { lat: s[0], lng: s[1] }, { lat: e[0], lng: e[1] }, pts);
+    // Als feste Unter-Spur ans Ende hängen (Route-Modus, Start-/Ziel-Station,
+    // Spur als gelocktes Teilstück) — danach per Doppelklick unterteilbar.
+    appendLockedTrack(map, pts);
+    if ($('lineModeSel')) $('lineModeSel').value = 'route';
+    if ($('profileSel')) $('profileSel').disabled = false;
     renumberAndRoute(map);
     fitToMarkers(map);
     await save(map);

@@ -320,6 +320,11 @@ export function clearLockedSegment(map, a, b) {
 export function isSegmentLocked(map, a, b) {
   return !!lockedSeg(map, a, b);
 }
+// Gespeicherte Geometrie eines festen Teilstücks lesen ({coords, km}) — für das
+// Teilen beim Setzen einer Zwischenstation.
+export function getLockedSegment(map, a, b) {
+  return lockedSeg(map, a, b);
+}
 
 // P3 (Hybrid Region + Fallback) — ein Abschnitt nutzt die PRIMÄR-Engine nur,
 // wenn BEIDE Enden im Abdeckungsbereich liegen (z. B. eigener Regional-Server);
@@ -591,6 +596,8 @@ function drawLockedOverlays(map) {
     if (!lock || !Array.isArray(lock.coords) || lock.coords.length < 2) continue;
     const pl = L.polyline(lock.coords, { weight: 5, color: '#2b6cb0', dashArray: '6,7', opacity: 0.95 })
       .addTo(map.routeLayer);
+
+    // Popup „Teilstrecke routen" (Variante A: Einzeltipp öffnet es).
     const box = document.createElement('div');
     const label = document.createElement('div');
     label.textContent = t('lockedSegment');
@@ -606,6 +613,21 @@ function drawLockedOverlays(map) {
     };
     box.append(label, btn);
     pl.bindPopup(box);
+
+    // Einzelklick = Routen-Popup, Doppelklick = Zwischenstation auf der Spur.
+    // Entprellung: den Popup-Klick verzögern und beim Doppelklick verwerfen,
+    // damit Doppelklick nicht erst das Popup aufreißt.
+    let clickTimer = null;
+    pl.on('click', (e) => {
+      L.DomEvent.stop(e);
+      if (clickTimer) return;
+      clickTimer = setTimeout(() => { clickTimer = null; pl.openPopup(e.latlng); }, 250);
+    });
+    pl.on('dblclick', (e) => {
+      L.DomEvent.stop(e);
+      if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
+      map._addStationOnStretch?.(e.latlng);
+    });
   }
 }
 
