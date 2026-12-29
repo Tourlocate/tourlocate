@@ -38,8 +38,10 @@
     .brand img{width:30px;height:30px;border-radius:50%}
     .nav-links{display:flex;gap:18px;align-items:center;font-size:14px}
     .nav-links a{color:var(--text-muted)}
-    .nav-cta{background:var(--accent);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600}
-    .nav-cta:hover{background:var(--accent-dim);text-decoration:none}
+    /* Höhere Spezifität als „.nav-links a", sonst überschreibt dessen
+       gedämpfte Farbe das Weiß des Buttons (zu wenig Kontrast auf Blau). */
+    .nav-links a.nav-cta{background:var(--accent);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600}
+    .nav-links a.nav-cta:hover{background:var(--accent-dim);text-decoration:none;color:#fff}
     @media(max-width:620px){ .nav-links a.hide-sm{display:none} }
     /* Sprachumschalter */
     .lang-switch{display:flex;gap:4px;align-items:center}
