@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Tourlocate — Touren dokumentieren, präsentieren, teilen</title>
-  <meta name="description" content="Tourlocate: Eine Tour mit Stationen, Fotos und Strecke auf der OpenStreetMap-Karte festhalten und als GeoJSON/GPX oder Offline-HTML exportieren — oder als teilbare Präsentation veröffentlichen. Kostenlos, im Browser und als Android-App.">
+  <meta id="metaDesc" name="description" content="Tourlocate: Eine Tour mit Stationen, Fotos und Strecke auf der OpenStreetMap-Karte festhalten und als GeoJSON/GPX oder Offline-HTML exportieren — oder als teilbare Präsentation veröffentlichen. Kostenlos, im Browser und als Android-App.">
   <link rel="icon" type="image/png" href="img/logo.png">
   <style>
     :root{
@@ -41,6 +41,13 @@
     .nav-cta{background:var(--accent);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600}
     .nav-cta:hover{background:var(--accent-dim);text-decoration:none}
     @media(max-width:620px){ .nav-links a.hide-sm{display:none} }
+    /* Sprachumschalter */
+    .lang-switch{display:flex;gap:4px;align-items:center}
+    .lang-switch button{background:none;border:0;cursor:pointer;font-size:18px;line-height:1;
+      padding:3px;border-radius:6px;opacity:.5;filter:grayscale(.3)}
+    .lang-switch button:hover{opacity:.85}
+    .lang-switch button[aria-pressed="true"]{opacity:1;filter:none;background:var(--chip-bg)}
+    .lang-switch button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
     /* Hero */
     .hero{padding:56px 0 40px}
@@ -49,7 +56,7 @@
     .hero h1{font-size:40px;line-height:1.12;letter-spacing:-.02em;margin-bottom:14px}
     .hero h1 .accent{color:var(--accent)}
     @media(max-width:820px){ .hero h1{font-size:32px} }
-    .hero p.lead{font-size:18px;color:var(--text-muted);max-width:40ch;margin-bottom:18px}
+    .hero p.lead{font-size:18px;color:var(--text-muted);max-width:42ch;margin-bottom:18px}
     .badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
     .badge{background:var(--chip-bg);color:var(--chip-text);font-size:13px;font-weight:600;
       padding:5px 11px;border-radius:999px}
@@ -136,10 +143,16 @@
       Tourlocate
     </a>
     <nav class="nav-links">
-      <a class="hide-sm" href="#features">Funktionen</a>
-      <a class="hide-sm" href="#worlds">Versionen</a>
-      <a class="hide-sm" href="vergleich.html">Vergleich</a>
-      <a class="nav-cta" href="index.html">Planer öffnen</a>
+      <a class="hide-sm" href="#features" data-i18n="nav.features">Funktionen</a>
+      <a class="hide-sm" href="#worlds" data-i18n="nav.versions">Versionen</a>
+      <a class="hide-sm" href="vergleich.html" data-i18n="nav.compare">Vergleich</a>
+      <span class="lang-switch" role="group" aria-label="Sprache / Language">
+        <button type="button" data-lang="de" title="Deutsch">🇩🇪</button>
+        <button type="button" data-lang="en" title="English">🇬🇧</button>
+        <button type="button" data-lang="fr" title="Français">🇫🇷</button>
+        <button type="button" data-lang="es" title="Español">🇪🇸</button>
+      </span>
+      <a class="nav-cta" href="index.html" data-i18n="nav.open">App öffnen</a>
     </nav>
   </div>
 </header>
@@ -148,19 +161,19 @@
 <section class="hero">
   <div class="wrap">
     <div>
-      <h1>Touren dokumentieren, <span class="accent">präsentieren und teilen</span></h1>
-      <p class="lead">Eine Tour mit Stationen, Fotos und Strecke auf der OpenStreetMap-Karte festhalten — als Offline-Datei exportieren oder als teilbare Präsentation veröffentlichen.</p>
+      <h1 data-i18n="hero.h1">Touren dokumentieren, <span class="accent">präsentieren und teilen</span></h1>
+      <p class="lead" data-i18n="hero.lead">Eine Tour mit Stationen, Fotos und Strecke auf der OpenStreetMap-Karte festhalten — als Offline-Datei exportieren oder als teilbare Präsentation veröffentlichen.</p>
       <div class="badges">
-        <span class="badge">Kostenlos</span>
-        <span class="badge">Open Source</span>
-        <span class="badge">Keine Tracker, keine Werbung</span>
-        <span class="badge">Im Browser &amp; als App</span>
+        <span class="badge" data-i18n="badge.free">Kostenlos</span>
+        <span class="badge" data-i18n="badge.oss">Open Source</span>
+        <span class="badge" data-i18n="badge.notrack">Keine Tracker, keine Werbung</span>
+        <span class="badge" data-i18n="badge.browserapp">Im Browser &amp; als App</span>
         <span class="badge">DE · EN · FR · ES</span>
       </div>
       <div class="cta-row">
-        <a class="btn btn-primary" href="index.html">Planer öffnen →</a>
-        <a class="btn btn-ghost" href="https://tourlocate.github.io/docs/" target="_blank" rel="noopener">Auf eigenem Server</a>
-        <a class="btn btn-ghost" href="https://github.com/Tourlocate/tourlocate-android/releases" target="_blank" rel="noopener">Android-App</a>
+        <a class="btn btn-primary" href="index.html" data-i18n="cta.open">App öffnen →</a>
+        <a class="btn btn-ghost" href="https://tourlocate.github.io/docs/" target="_blank" rel="noopener" data-i18n="cta.ownserver">Auf eigenem Server</a>
+        <a class="btn btn-ghost" href="https://github.com/Tourlocate/tourlocate-android/releases" target="_blank" rel="noopener" data-i18n="cta.android">Android-App</a>
       </div>
     </div>
     <div class="hero-art" aria-hidden="true">
@@ -198,16 +211,16 @@
 <section id="features">
   <div class="wrap">
     <div class="section-head">
-      <h2>Was Tourlocate kann</h2>
-      <p>In erster Linie dokumentieren &amp; präsentieren — Verbinden/Routen, Suche und Standort-Teilen runden es ab.</p>
+      <h2 data-i18n="feat.head.h2">Was Tourlocate kann</h2>
+      <p data-i18n="feat.head.p">In erster Linie dokumentieren &amp; präsentieren — Verbinden/Routen, Suche und Standort-Teilen runden es ab.</p>
     </div>
     <div class="features">
-      <div class="card"><span class="ic">📍</span><h3>Dokumentieren</h3><p>Stationen mit Namen, Links und <strong>Fotos</strong> auf der Karte festhalten — lokal, per Drag&amp;Drop oder aus der Cloud (WebDAV/Nextcloud; GPS aus den EXIF-Daten).</p></div>
-      <div class="card"><span class="ic">🔗</span><h3>Präsentieren &amp; teilen</h3><p>Die Tour als öffentliche Präsentation mit Galerie-Ansicht veröffentlichen und per Link teilen (Userversion mit Konto).</p></div>
-      <div class="card"><span class="ic">💾</span><h3>Exportieren</h3><p>GeoJSON, GPX, ein eigenständiges <strong>Offline-HTML</strong>, ZIP mit Bildern oder ein IMS-Paket für Moodle.</p></div>
-      <div class="card"><span class="ic">🧭</span><h3>Verbinden &amp; routen</h3><p>Stationen automatisch per Straßenroute (Auto/Rad/zu Fuß) oder als Luftlinie verbinden — fürs Festlegen der Strecke.</p></div>
-      <div class="card"><span class="ic">🔎</span><h3>Entdecken (Extra)</h3><p>Optional: Suche &amp; „Orte in der Nähe" aus OpenStreetMap, Wikipedia-Artikel, Straßenfotos, Wander-/Radwege.</p></div>
-      <div class="card"><span class="ic">📡</span><h3>Standort teilen &amp; aufzeichnen (Extra)</h3><p>Den eigenen Standort live mit der Gruppe teilen — auf Wunsch die gefahrene/gelaufene Strecke mitaufzeichnen und als Tour weiterverwenden (Userversion / App).</p></div>
+      <div class="card"><span class="ic">📍</span><h3 data-i18n="card1.h3">Dokumentieren</h3><p data-i18n="card1.p">Stationen mit Namen, Links und <strong>Fotos</strong> auf der Karte festhalten — lokal, per Drag&amp;Drop oder aus der Cloud (WebDAV/Nextcloud; GPS aus den EXIF-Daten).</p></div>
+      <div class="card"><span class="ic">🔗</span><h3 data-i18n="card2.h3">Präsentieren &amp; teilen</h3><p data-i18n="card2.p">Die Tour als öffentliche Präsentation mit Galerie-Ansicht veröffentlichen und per Link teilen (Userversion mit Konto).</p></div>
+      <div class="card"><span class="ic">💾</span><h3 data-i18n="card3.h3">Exportieren</h3><p data-i18n="card3.p">GeoJSON, GPX, ein eigenständiges <strong>Offline-HTML</strong>, ZIP mit Bildern oder ein IMS-Paket für Moodle.</p></div>
+      <div class="card"><span class="ic">🧭</span><h3 data-i18n="card4.h3">Verbinden &amp; routen</h3><p data-i18n="card4.p">Stationen automatisch per Straßenroute (Auto/Rad/zu Fuß) oder als Luftlinie verbinden — fürs Festlegen der Strecke.</p></div>
+      <div class="card"><span class="ic">🔎</span><h3 data-i18n="card5.h3">Entdecken (Extra)</h3><p data-i18n="card5.p">Optional: Suche &amp; „Orte in der Nähe" aus OpenStreetMap, Wikipedia-Artikel, Straßenfotos, Wander-/Radwege.</p></div>
+      <div class="card"><span class="ic">📡</span><h3 data-i18n="card6.h3">Standort teilen &amp; aufzeichnen (Extra)</h3><p data-i18n="card6.p">Den eigenen Standort live mit der Gruppe teilen — auf Wunsch die gefahrene/gelaufene Strecke mitaufzeichnen und als Tour weiterverwenden (Userversion / App).</p></div>
     </div>
   </div>
 </section>
@@ -215,81 +228,81 @@
 <section id="indepth">
   <div class="wrap">
     <div class="section-head">
-      <h2>So sieht's in der App aus</h2>
-      <p>Ein Blick in die wichtigsten Funktionen.</p>
+      <h2 data-i18n="indepth.head.h2">So sieht's in der App aus</h2>
+      <p data-i18n="indepth.head.p">Ein Blick in die wichtigsten Funktionen.</p>
     </div>
   </div>
 
   <div class="deepfeat">
     <div class="wrap">
       <div class="txt">
-        <h3>In Sekundenschnelle Stationen anlegen und Fotos importieren</h3>
-        <p>In Sekunden Stationen mit Beschreibung anlegen — mit <strong>Fotos</strong> (eigene Uploads oder Bilder aus Wikimedia&nbsp;Commons), Links und <strong>Wikipedia-Artikeln</strong>. Wikipedia-Artikel zu Orten in der Umgebung finden. Und: ganze <strong>Cloud-Ordner</strong> voller Fotos hochladen und automatisch synchronisieren (sofern Geodaten vorhanden).</p>
+        <h3 data-i18n="df1.h3">In Sekundenschnelle Stationen anlegen und Fotos importieren</h3>
+        <p data-i18n="df1.p">In Sekunden Stationen mit Beschreibung anlegen — mit <strong>Fotos</strong> (eigene Uploads oder Bilder aus Wikimedia&nbsp;Commons), Links und <strong>Wikipedia-Artikeln</strong>. Wikipedia-Artikel zu Orten in der Umgebung finden. Und: ganze <strong>Cloud-Ordner</strong> voller Fotos hochladen und automatisch synchronisieren (sofern Geodaten vorhanden).</p>
       </div>
-      <div class="shotframe"><img src="img/feat-poi.png" alt="Stations-Dialog mit Foto, Link und Wikipedia-Vorschlägen" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot: Stations-Dialog — Name, Foto, Link, Wikipedia'"></div>
+      <div class="shotframe" data-ph="df1.ph"><img src="img/feat-poi.png" alt="" onerror="tlPlaceholder(this)"></div>
     </div>
   </div>
 
   <div class="deepfeat reverse">
     <div class="wrap">
       <div class="txt">
-        <h3>Verbinden &amp; routen</h3>
-        <p>Stationen per <strong>Luftlinie</strong> oder <strong>echter Route</strong> verbinden (Auto, Rad, zu Fuß). Als Admin richtest du die <strong>Routing-Engine deiner Wahl</strong> ein — OSRM, GraphHopper, Valhalla oder BRouter.</p>
+        <h3 data-i18n="df2.h3">Verbinden &amp; routen</h3>
+        <p data-i18n="df2.p">Stationen per <strong>Luftlinie</strong> oder <strong>echter Route</strong> verbinden (Auto, Rad, zu Fuß). Als Admin richtest du die <strong>Routing-Engine deiner Wahl</strong> ein — OSRM, GraphHopper, Valhalla oder BRouter.</p>
       </div>
-      <div class="shotframe"><img src="img/feat-route.png" alt="Karte mit Route zwischen nummerierten Stationen" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot: Karte mit Route zwischen den Stationen'"></div>
+      <div class="shotframe" data-ph="df2.ph"><img src="img/feat-route.png" alt="" onerror="tlPlaceholder(this)"></div>
     </div>
   </div>
 
   <div class="deepfeat">
     <div class="wrap">
       <div class="txt">
-        <h3>In viele Formate exportieren</h3>
-        <p>Sammlungen oder Touren exportieren: als <strong>GeoJSON</strong> (auf Wunsch inkl. Fotos, zum späteren Weiterbearbeiten), als reine <strong>GPX</strong>-Spur, als <strong>Ein-Datei-HTML</strong> (offline in jedem Browser ansehbar, ganz ohne App) oder als <strong>IMS-Paket</strong> für Moodle &amp; Co.</p>
+        <h3 data-i18n="df3.h3">In viele Formate exportieren</h3>
+        <p data-i18n="df3.p">Sammlungen oder Touren exportieren: als <strong>GeoJSON</strong> (auf Wunsch inkl. Fotos, zum späteren Weiterbearbeiten), als reine <strong>GPX</strong>-Spur, als <strong>Ein-Datei-HTML</strong> (offline in jedem Browser ansehbar, ganz ohne App) oder als <strong>IMS-Paket</strong> für Moodle &amp; Co.</p>
       </div>
-      <div class="shotframe"><img src="img/feat-export.png" alt="Export-Menü in der Seitenleiste" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot: Export-Menü (GeoJSON / GPX / HTML / ZIP / Moodle)'"></div>
+      <div class="shotframe" data-ph="df3.ph"><img src="img/feat-export.png" alt="" onerror="tlPlaceholder(this)"></div>
     </div>
   </div>
 
   <div class="deepfeat reverse">
     <div class="wrap">
       <div class="txt">
-        <h3>Präsentieren &amp; teilen</h3>
-        <p>Deine Tour per <strong>Dauerlink</strong> aus deinem Konto teilen — als Präsentation mit Galerie-Ansicht. Du entscheidest, ob Empfänger die Fotos per <strong>Download-Knopf</strong> herunterladen dürfen.</p>
-        <span class="note">Userversion mit Konto</span>
+        <h3 data-i18n="df4.h3">Präsentieren &amp; teilen</h3>
+        <p data-i18n="df4.p">Deine Tour per <strong>Dauerlink</strong> aus deinem Konto teilen — als Präsentation mit Galerie-Ansicht. Du entscheidest, ob Empfänger die Fotos per <strong>Download-Knopf</strong> herunterladen dürfen.</p>
+        <span class="note" data-i18n="df4.note">Userversion mit Konto</span>
       </div>
-      <div class="shotframe"><img src="img/feat-share.png" alt="Geteilte Präsentation in der Galerie-Ansicht" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot: geteilte Präsentation (Galerie) / Teilen-Dialog'"></div>
+      <div class="shotframe" data-ph="df4.ph"><img src="img/feat-share.png" alt="" onerror="tlPlaceholder(this)"></div>
     </div>
   </div>
 
   <div class="deepfeat">
     <div class="wrap">
       <div class="txt">
-        <h3>Vor Ort fotografieren</h3>
-        <p>Mit dem Handy ein Foto aufnehmen und <strong>direkt im DCIM-Ordner</strong> <em>und</em> als neue Station an deinem Standort in der Präsentation speichern.</p>
-        <span class="note">Android-App</span>
+        <h3 data-i18n="df5.h3">Vor Ort fotografieren</h3>
+        <p data-i18n="df5.p">Mit dem Handy ein Foto aufnehmen und <strong>direkt im DCIM-Ordner</strong> <em>und</em> als neue Station an deinem Standort in der Präsentation speichern.</p>
+        <span class="note" data-i18n="df5.note">Android-App</span>
       </div>
-      <div class="shotframe"><img src="img/feat-photo.png" alt="Foto am Standort aufnehmen und als Station speichern" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot (Handy): Foto aufnehmen → neue Station'"></div>
+      <div class="shotframe" data-ph="df5.ph"><img src="img/feat-photo.png" alt="" onerror="tlPlaceholder(this)"></div>
     </div>
   </div>
 
   <div class="deepfeat reverse">
     <div class="wrap">
       <div class="txt">
-        <h3>Standort live teilen &amp; Strecke aufzeichnen</h3>
-        <p>Deinen Standort per <strong>Link</strong> live mit beliebigen Personen teilen — die Empfänger brauchen <strong>keine Tourlocate-App</strong>. Auf Wunsch wird die <strong>zurückgelegte Strecke mitaufgezeichnet</strong> (in der App auch bei gesperrtem Bildschirm), wächst live auf der Karte mit und lässt sich als GPX sichern oder <strong>direkt in eine Tour verwandeln</strong>.</p>
+        <h3 data-i18n="df6.h3">Standort live teilen &amp; Strecke aufzeichnen</h3>
+        <p data-i18n="df6.p">Deinen Standort per <strong>Link</strong> live mit beliebigen Personen teilen — die Empfänger brauchen <strong>keine Tourlocate-App</strong>. Auf Wunsch wird die <strong>zurückgelegte Strecke mitaufgezeichnet</strong> (in der App auch bei gesperrtem Bildschirm), wächst live auf der Karte mit und lässt sich als GPX sichern oder <strong>direkt in eine Tour verwandeln</strong>.</p>
       </div>
-      <div class="shotframe"><img src="img/feat-live.png" alt="Live-Standort-Ansicht im Browser" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot: Live-Standort verfolgen (im Browser)'"></div>
+      <div class="shotframe" data-ph="df6.ph"><img src="img/feat-live.png" alt="" onerror="tlPlaceholder(this)"></div>
     </div>
   </div>
 
   <div class="deepfeat">
     <div class="wrap">
       <div class="txt">
-        <h3>Für Entdecker</h3>
-        <p><strong>a)</strong> Im Kartenausschnitt nach Orten suchen — Museen, Geschäfte, öffentliche Toiletten, Trinkwasser, Defibrillatoren und alles, was OpenStreetMap sonst noch kennt.<br>
+        <h3 data-i18n="df7.h3">Für Entdecker</h3>
+        <p data-i18n="df7.p"><strong>a)</strong> Im Kartenausschnitt nach Orten suchen — Museen, Geschäfte, öffentliche Toiletten, Trinkwasser, Defibrillatoren und alles, was OpenStreetMap sonst noch kennt.<br>
         <strong>b)</strong> Tourlocate zeigt dir, was <strong>Wikimedia</strong> über Orte weiß — zum Entdecken der schönen Welt um dich herum.</p>
       </div>
-      <div class="shotframe"><img src="img/feat-discover.png" alt="Orte in der Nähe (Overpass) und Wikipedia-Infos" onerror="var p=this.parentElement;this.remove();p.classList.add('placeholder');p.textContent='Screenshot: „Orte in der Nähe“ (OSM) + Wikipedia-Infos'"></div>
+      <div class="shotframe" data-ph="df7.ph"><img src="img/feat-discover.png" alt="" onerror="tlPlaceholder(this)"></div>
     </div>
   </div>
 </section>
@@ -297,64 +310,348 @@
 <section id="worlds" class="worlds">
   <div class="wrap">
     <div class="section-head">
-      <h2>Zwei Versionen, dieselbe Karte</h2>
-      <p>Sofort loslegen ohne Server — oder mit eigenem Server für Konten, Teilen und Verwaltung.</p>
+      <h2 data-i18n="worlds.head.h2">Zwei Versionen, dieselbe Karte</h2>
+      <p data-i18n="worlds.head.p">Sofort loslegen ohne Server — oder mit eigenem Server für Konten, Teilen und Verwaltung.</p>
     </div>
     <div class="worlds-grid">
       <div class="world">
-        <span class="tag">Ohne Server</span>
-        <h3>Demo / Standalone</h3>
-        <p>Läuft rein im Browser (auch von GitHub Pages) — kein Konto, keine Installation.</p>
+        <span class="tag" data-i18n="world1.tag">Ohne Server</span>
+        <h3 data-i18n="world1.h3">Demo / Standalone</h3>
+        <p data-i18n="world1.p">Läuft rein im Browser (auch von GitHub Pages) — kein Konto, keine Installation.</p>
         <ul>
-          <li>Stationen anlegen, Einzelfotos importieren, Export (GeoJSON/GPX/Offline-HTML)</li>
-          <li>Suche, Orte in der Nähe, Straßenfotos</li>
-          <li>Nichts wird hochgeladen — alles bleibt lokal</li>
+          <li data-i18n="world1.li1">Stationen anlegen, Einzelfotos importieren, Export (GeoJSON/GPX/Offline-HTML)</li>
+          <li data-i18n="world1.li2">Suche, Orte in der Nähe, Straßenfotos</li>
+          <li data-i18n="world1.li3">Nichts wird hochgeladen — alles bleibt lokal</li>
         </ul>
-        <p style="margin-top:14px"><a class="btn btn-primary" href="index.html">Planer öffnen →</a></p>
+        <p style="margin-top:14px"><a class="btn btn-primary" href="index.html" data-i18n="cta.open">App öffnen →</a></p>
       </div>
       <div class="world">
-        <span class="tag">Mit eigenem Server</span>
-        <h3>Userversion (PHP + SQLite)</h3>
-        <p>Selbst gehostet, für Gruppen/Klassen: Konten, Verwaltung und Teilen.</p>
+        <span class="tag" data-i18n="world2.tag">Mit eigenem Server</span>
+        <h3 data-i18n="world2.h3">Userversion (PHP + SQLite)</h3>
+        <p data-i18n="world2.p">Selbst gehostet, für Gruppen/Klassen: Konten, Verwaltung und Teilen.</p>
         <ul>
-          <li>Touren speichern &amp; als Präsentation veröffentlichen</li>
-          <li>Fotos auch mit WebDAV-Verzeichnissen synchronisieren</li>
-          <li>Live-Standort teilen, Rollen, 2FA</li>
-          <li>Admin wählt Dienste (Routing, Geocoder, Layer …)</li>
+          <li data-i18n="world2.li1">Touren speichern &amp; als Präsentation veröffentlichen</li>
+          <li data-i18n="world2.li2">Fotos auch mit WebDAV-Verzeichnissen synchronisieren</li>
+          <li data-i18n="world2.li3">Live-Standort teilen, Rollen, 2FA</li>
+          <li data-i18n="world2.li4">Admin wählt Dienste (Routing, Geocoder, Layer …)</li>
         </ul>
-        <p style="margin-top:14px"><a class="btn btn-ghost" href="https://tourlocate.github.io/docs/" target="_blank" rel="noopener">Einrichten &amp; betreiben</a></p>
+        <p style="margin-top:14px"><a class="btn btn-ghost" href="https://tourlocate.github.io/docs/" target="_blank" rel="noopener" data-i18n="world2.cta">Einrichten &amp; betreiben</a></p>
       </div>
     </div>
 
     <div class="shots">
-      <div class="shot">Screenshot: Planer mit Stationen &amp; Route<br><small>(echtes Bild kommt nach img/)</small></div>
-      <div class="shot">Screenshot: geteilte Präsentation (Galerie)<br><small>(echtes Bild kommt nach img/)</small></div>
+      <div class="shot" data-i18n="shot1">Screenshot: App mit Stationen &amp; Route<br><small>(echtes Bild kommt nach img/)</small></div>
+      <div class="shot" data-i18n="shot2">Screenshot: geteilte Präsentation (Galerie)<br><small>(echtes Bild kommt nach img/)</small></div>
     </div>
   </div>
 </section>
 
 <section class="final">
   <div class="wrap">
-    <h2>Leg einfach los</h2>
-    <p>Der Planer läuft im Browser — ohne Konto, ohne Installation. (Präsentieren &amp; Teilen gibt es in der Userversion.)</p>
+    <h2 data-i18n="final.h2">Leg einfach los</h2>
+    <p data-i18n="final.p">Die App läuft im Browser — ohne Konto, ohne Installation. (Präsentieren &amp; Teilen gibt es in der Userversion.)</p>
     <div class="cta-row" style="justify-content:center">
-      <a class="btn btn-primary" href="index.html">Planer öffnen →</a>
-      <a class="btn btn-ghost" href="vergleich.html">Versionsvergleich</a>
+      <a class="btn btn-primary" href="index.html" data-i18n="cta.open">App öffnen →</a>
+      <a class="btn btn-ghost" href="vergleich.html" data-i18n="final.cta2">Versionsvergleich</a>
     </div>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL)</span>
+    <span data-i18n="footer.map">Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL)</span>
     <span>·</span>
-    <a href="vergleich.html">Versionsvergleich</a>
+    <a href="vergleich.html" data-i18n="footer.compare">Versionsvergleich</a>
     <span>·</span>
-    <a href="https://tourlocate.github.io/docs/" target="_blank" rel="noopener">Dokumentation</a>
+    <a href="https://tourlocate.github.io/docs/" target="_blank" rel="noopener" data-i18n="footer.docs">Dokumentation</a>
     <span>·</span>
-    <a href="https://github.com/Tourlocate/tourlocate" target="_blank" rel="noopener">Quellcode (GitHub)</a>
+    <a href="https://github.com/Tourlocate/tourlocate" target="_blank" rel="noopener" data-i18n="footer.source">Quellcode (GitHub)</a>
   </div>
 </footer>
+
+<script>
+// Viersprachige Landing-Page (de/en/fr/es). Alle Texte liegen in STRINGS;
+// Elemente mit data-i18n werden per innerHTML gesetzt (die Werte enthalten
+// teils eigenes, vertrauenswürdiges HTML). Sprache aus localStorage 'tl-lang'
+// (derselbe Schlüssel wie App/Vergleich), sonst Browsersprache, sonst Deutsch.
+(function(){
+  var S = {
+    'nav.features': {de:'Funktionen', en:'Features', fr:'Fonctions', es:'Funciones'},
+    'nav.versions': {de:'Versionen', en:'Editions', fr:'Éditions', es:'Versiones'},
+    'nav.compare': {de:'Vergleich', en:'Comparison', fr:'Comparatif', es:'Comparación'},
+    'nav.open': {de:'App öffnen', en:'Open the app', fr:'Ouvrir l’appli', es:'Abrir la app'},
+
+    'hero.h1': {
+      de:'Touren dokumentieren, <span class="accent">präsentieren und teilen</span>',
+      en:'Document tours, <span class="accent">present and share them</span>',
+      fr:'Documenter des parcours, <span class="accent">les présenter et les partager</span>',
+      es:'Documentar recorridos, <span class="accent">presentarlos y compartirlos</span>'
+    },
+    'hero.lead': {
+      de:'Eine Tour mit Stationen, Fotos und Strecke auf der OpenStreetMap-Karte festhalten — als Offline-Datei exportieren oder als teilbare Präsentation veröffentlichen.',
+      en:'Capture a tour with stops, photos and a route on the OpenStreetMap map — export it as an offline file or publish it as a shareable presentation.',
+      fr:'Consignez un parcours avec des points, des photos et un tracé sur la carte OpenStreetMap — exportez-le en fichier hors ligne ou publiez-le comme présentation partageable.',
+      es:'Registra un recorrido con puntos, fotos y una ruta en el mapa de OpenStreetMap — expórtalo como archivo sin conexión o publícalo como presentación para compartir.'
+    },
+    'badge.free': {de:'Kostenlos', en:'Free', fr:'Gratuit', es:'Gratis'},
+    'badge.oss': {de:'Open Source', en:'Open source', fr:'Open source', es:'Código abierto'},
+    'badge.notrack': {de:'Keine Tracker, keine Werbung', en:'No trackers, no ads', fr:'Sans traceurs, sans publicité', es:'Sin rastreadores, sin anuncios'},
+    'badge.browserapp': {de:'Im Browser &amp; als App', en:'In the browser &amp; as an app', fr:'Dans le navigateur et en appli', es:'En el navegador y como app'},
+    'cta.open': {de:'App öffnen →', en:'Open the app →', fr:'Ouvrir l’appli →', es:'Abrir la app →'},
+    'cta.ownserver': {de:'Auf eigenem Server', en:'On your own server', fr:'Sur votre serveur', es:'En tu propio servidor'},
+    'cta.android': {de:'Android-App', en:'Android app', fr:'Appli Android', es:'App de Android'},
+
+    'feat.head.h2': {de:'Was Tourlocate kann', en:'What Tourlocate can do', fr:'Ce que Tourlocate permet', es:'Lo que Tourlocate puede hacer'},
+    'feat.head.p': {
+      de:'In erster Linie dokumentieren &amp; präsentieren — Verbinden/Routen, Suche und Standort-Teilen runden es ab.',
+      en:'First and foremost documenting &amp; presenting — connecting/routing, search and location sharing round it off.',
+      fr:'Avant tout documenter et présenter — relier/calculer l’itinéraire, rechercher et partager sa position complètent l’ensemble.',
+      es:'Ante todo documentar y presentar — conectar/calcular rutas, buscar y compartir la ubicación lo completan.'
+    },
+    'card1.h3': {de:'Dokumentieren', en:'Document', fr:'Documenter', es:'Documentar'},
+    'card1.p': {
+      de:'Stationen mit Namen, Links und <strong>Fotos</strong> auf der Karte festhalten — lokal, per Drag&amp;Drop oder aus der Cloud (WebDAV/Nextcloud; GPS aus den EXIF-Daten).',
+      en:'Capture stops with names, links and <strong>photos</strong> on the map — locally, by drag &amp; drop or from the cloud (WebDAV/Nextcloud; GPS from the EXIF data).',
+      fr:'Consignez des points avec noms, liens et <strong>photos</strong> sur la carte — en local, par glisser-déposer ou depuis le cloud (WebDAV/Nextcloud ; GPS depuis les données EXIF).',
+      es:'Registra puntos con nombres, enlaces y <strong>fotos</strong> en el mapa — en local, arrastrando y soltando o desde la nube (WebDAV/Nextcloud; GPS de los datos EXIF).'
+    },
+    'card2.h3': {de:'Präsentieren &amp; teilen', en:'Present &amp; share', fr:'Présenter et partager', es:'Presentar y compartir'},
+    'card2.p': {
+      de:'Die Tour als öffentliche Präsentation mit Galerie-Ansicht veröffentlichen und per Link teilen (Userversion mit Konto).',
+      en:'Publish the tour as a public presentation with a gallery view and share it via a link (user edition with an account).',
+      fr:'Publiez le parcours comme présentation publique avec galerie et partagez-le par lien (version utilisateur avec compte).',
+      es:'Publica el recorrido como presentación pública con vista de galería y compártelo mediante un enlace (versión de usuario con cuenta).'
+    },
+    'card3.h3': {de:'Exportieren', en:'Export', fr:'Exporter', es:'Exportar'},
+    'card3.p': {
+      de:'GeoJSON, GPX, ein eigenständiges <strong>Offline-HTML</strong>, ZIP mit Bildern oder ein IMS-Paket für Moodle.',
+      en:'GeoJSON, GPX, a standalone <strong>offline HTML</strong>, a ZIP with images or an IMS package for Moodle.',
+      fr:'GeoJSON, GPX, un <strong>HTML hors ligne</strong> autonome, un ZIP avec les images ou un paquet IMS pour Moodle.',
+      es:'GeoJSON, GPX, un <strong>HTML sin conexión</strong> autónomo, un ZIP con imágenes o un paquete IMS para Moodle.'
+    },
+    'card4.h3': {de:'Verbinden &amp; routen', en:'Connect &amp; route', fr:'Relier et calculer l’itinéraire', es:'Conectar y calcular rutas'},
+    'card4.p': {
+      de:'Stationen automatisch per Straßenroute (Auto/Rad/zu Fuß) oder als Luftlinie verbinden — fürs Festlegen der Strecke.',
+      en:'Connect stops automatically by road route (car/bike/foot) or as a straight line — to define the route.',
+      fr:'Reliez les points automatiquement par itinéraire routier (voiture/vélo/à pied) ou à vol d’oiseau — pour définir le tracé.',
+      es:'Conecta los puntos automáticamente por ruta de carretera (coche/bici/a pie) o en línea recta — para definir la ruta.'
+    },
+    'card5.h3': {de:'Entdecken (Extra)', en:'Discover (extra)', fr:'Découvrir (en plus)', es:'Descubrir (extra)'},
+    'card5.p': {
+      de:'Optional: Suche &amp; „Orte in der Nähe" aus OpenStreetMap, Wikipedia-Artikel, Straßenfotos, Wander-/Radwege.',
+      en:'Optional: search &amp; “nearby places” from OpenStreetMap, Wikipedia articles, street photos, hiking/cycling trails.',
+      fr:'En option : recherche et « lieux à proximité » depuis OpenStreetMap, articles Wikipédia, photos de rue, sentiers de randonnée/pistes cyclables.',
+      es:'Opcional: búsqueda y «lugares cercanos» de OpenStreetMap, artículos de Wikipedia, fotos de calle, rutas de senderismo/ciclistas.'
+    },
+    'card6.h3': {de:'Standort teilen &amp; aufzeichnen (Extra)', en:'Share &amp; record location (extra)', fr:'Partager et enregistrer sa position (en plus)', es:'Compartir y grabar la ubicación (extra)'},
+    'card6.p': {
+      de:'Den eigenen Standort live mit der Gruppe teilen — auf Wunsch die gefahrene/gelaufene Strecke mitaufzeichnen und als Tour weiterverwenden (Userversion / App).',
+      en:'Share your own location live with the group — optionally record the track you travel and reuse it as a tour (user edition / app).',
+      fr:'Partagez votre position en temps réel avec le groupe — enregistrez au besoin la trace parcourue et réutilisez-la comme parcours (version utilisateur / appli).',
+      es:'Comparte tu ubicación en tiempo real con el grupo — si quieres, graba la ruta recorrida y reutilízala como recorrido (versión de usuario / app).'
+    },
+
+    'indepth.head.h2': {de:'So sieht\'s in der App aus', en:'How it looks in the app', fr:'Aperçu de l’application', es:'Así se ve en la app'},
+    'indepth.head.p': {de:'Ein Blick in die wichtigsten Funktionen.', en:'A look at the main features.', fr:'Un aperçu des principales fonctions.', es:'Un vistazo a las funciones principales.'},
+
+    'df1.h3': {de:'In Sekundenschnelle Stationen anlegen und Fotos importieren', en:'Create stops and import photos in seconds', fr:'Créez des points et importez des photos en quelques secondes', es:'Crea puntos e importa fotos en segundos'},
+    'df1.p': {
+      de:'In Sekunden Stationen mit Beschreibung anlegen — mit <strong>Fotos</strong> (eigene Uploads oder Bilder aus Wikimedia&nbsp;Commons), Links und <strong>Wikipedia-Artikeln</strong>. Wikipedia-Artikel zu Orten in der Umgebung finden. Und: ganze <strong>Cloud-Ordner</strong> voller Fotos hochladen und automatisch synchronisieren (sofern Geodaten vorhanden).',
+      en:'Create stops with a description in seconds — with <strong>photos</strong> (your own uploads or images from Wikimedia&nbsp;Commons), links and <strong>Wikipedia articles</strong>. Find Wikipedia articles about nearby places. And: upload whole <strong>cloud folders</strong> full of photos and sync them automatically (where geodata is present).',
+      fr:'Créez des points avec description en quelques secondes — avec <strong>photos</strong> (vos envois ou des images de Wikimedia&nbsp;Commons), liens et <strong>articles Wikipédia</strong>. Trouvez des articles Wikipédia sur les lieux alentour. Et : importez des <strong>dossiers cloud</strong> entiers de photos et synchronisez-les automatiquement (si des géodonnées sont présentes).',
+      es:'Crea puntos con descripción en segundos — con <strong>fotos</strong> (tus subidas o imágenes de Wikimedia&nbsp;Commons), enlaces y <strong>artículos de Wikipedia</strong>. Encuentra artículos de Wikipedia sobre lugares cercanos. Y: sube <strong>carpetas de nube</strong> enteras llenas de fotos y sincronízalas automáticamente (si hay geodatos).'
+    },
+    'df1.ph': {de:'Screenshot: Stations-Dialog — Name, Foto, Link, Wikipedia', en:'Screenshot: stop dialog — name, photo, link, Wikipedia', fr:'Capture : boîte de dialogue d’un point — nom, photo, lien, Wikipédia', es:'Captura: diálogo de punto — nombre, foto, enlace, Wikipedia'},
+
+    'df2.h3': {de:'Verbinden &amp; routen', en:'Connect &amp; route', fr:'Relier et calculer l’itinéraire', es:'Conectar y calcular rutas'},
+    'df2.p': {
+      de:'Stationen per <strong>Luftlinie</strong> oder <strong>echter Route</strong> verbinden (Auto, Rad, zu Fuß). Als Admin richtest du die <strong>Routing-Engine deiner Wahl</strong> ein — OSRM, GraphHopper, Valhalla oder BRouter.',
+      en:'Connect stops by <strong>straight line</strong> or <strong>real route</strong> (car, bike, foot). As an admin you set up the <strong>routing engine of your choice</strong> — OSRM, GraphHopper, Valhalla or BRouter.',
+      fr:'Reliez les points à <strong>vol d’oiseau</strong> ou par <strong>itinéraire réel</strong> (voiture, vélo, à pied). En tant qu’admin, configurez le <strong>moteur d’itinéraire de votre choix</strong> — OSRM, GraphHopper, Valhalla ou BRouter.',
+      es:'Conecta los puntos en <strong>línea recta</strong> o por <strong>ruta real</strong> (coche, bici, a pie). Como administrador configuras el <strong>motor de rutas que prefieras</strong> — OSRM, GraphHopper, Valhalla o BRouter.'
+    },
+    'df2.ph': {de:'Screenshot: Karte mit Route zwischen den Stationen', en:'Screenshot: map with a route between the stops', fr:'Capture : carte avec itinéraire entre les points', es:'Captura: mapa con ruta entre los puntos'},
+
+    'df3.h3': {de:'In viele Formate exportieren', en:'Export to many formats', fr:'Exporter vers de nombreux formats', es:'Exportar a muchos formatos'},
+    'df3.p': {
+      de:'Sammlungen oder Touren exportieren: als <strong>GeoJSON</strong> (auf Wunsch inkl. Fotos, zum späteren Weiterbearbeiten), als reine <strong>GPX</strong>-Spur, als <strong>Ein-Datei-HTML</strong> (offline in jedem Browser ansehbar, ganz ohne App) oder als <strong>IMS-Paket</strong> für Moodle &amp; Co.',
+      en:'Export collections or tours: as <strong>GeoJSON</strong> (optionally with photos, for editing later), as a plain <strong>GPX</strong> track, as <strong>single-file HTML</strong> (viewable offline in any browser, no app at all) or as an <strong>IMS package</strong> for Moodle &amp; co.',
+      fr:'Exportez des collections ou des parcours : en <strong>GeoJSON</strong> (avec photos si souhaité, pour retravailler plus tard), en simple trace <strong>GPX</strong>, en <strong>HTML mono-fichier</strong> (consultable hors ligne dans tout navigateur, sans aucune appli) ou en <strong>paquet IMS</strong> pour Moodle et consorts.',
+      es:'Exporta colecciones o recorridos: como <strong>GeoJSON</strong> (con fotos si quieres, para seguir editando luego), como traza <strong>GPX</strong> simple, como <strong>HTML de un solo archivo</strong> (visible sin conexión en cualquier navegador, sin app alguna) o como <strong>paquete IMS</strong> para Moodle y similares.'
+    },
+    'df3.ph': {de:'Screenshot: Export-Menü (GeoJSON / GPX / HTML / ZIP / Moodle)', en:'Screenshot: export menu (GeoJSON / GPX / HTML / ZIP / Moodle)', fr:'Capture : menu d’export (GeoJSON / GPX / HTML / ZIP / Moodle)', es:'Captura: menú de exportación (GeoJSON / GPX / HTML / ZIP / Moodle)'},
+
+    'df4.h3': {de:'Präsentieren &amp; teilen', en:'Present &amp; share', fr:'Présenter et partager', es:'Presentar y compartir'},
+    'df4.p': {
+      de:'Deine Tour per <strong>Dauerlink</strong> aus deinem Konto teilen — als Präsentation mit Galerie-Ansicht. Du entscheidest, ob Empfänger die Fotos per <strong>Download-Knopf</strong> herunterladen dürfen.',
+      en:'Share your tour via a <strong>permanent link</strong> from your account — as a presentation with a gallery view. You decide whether recipients may download the photos via a <strong>download button</strong>.',
+      fr:'Partagez votre parcours par <strong>lien permanent</strong> depuis votre compte — comme présentation avec galerie. Vous décidez si les destinataires peuvent télécharger les photos via un <strong>bouton de téléchargement</strong>.',
+      es:'Comparte tu recorrido mediante un <strong>enlace permanente</strong> desde tu cuenta — como presentación con vista de galería. Tú decides si los destinatarios pueden descargar las fotos con un <strong>botón de descarga</strong>.'
+    },
+    'df4.note': {de:'Userversion mit Konto', en:'User edition with an account', fr:'Version utilisateur avec compte', es:'Versión de usuario con cuenta'},
+    'df4.ph': {de:'Screenshot: geteilte Präsentation (Galerie) / Teilen-Dialog', en:'Screenshot: shared presentation (gallery) / share dialog', fr:'Capture : présentation partagée (galerie) / boîte de partage', es:'Captura: presentación compartida (galería) / diálogo de compartir'},
+
+    'df5.h3': {de:'Vor Ort fotografieren', en:'Take photos on site', fr:'Photographier sur place', es:'Fotografiar in situ'},
+    'df5.p': {
+      de:'Mit dem Handy ein Foto aufnehmen und <strong>direkt im DCIM-Ordner</strong> <em>und</em> als neue Station an deinem Standort in der Präsentation speichern.',
+      en:'Take a photo with your phone and save it <strong>directly to the DCIM folder</strong> <em>and</em> as a new stop at your location in the presentation.',
+      fr:'Prenez une photo avec votre téléphone et enregistrez-la <strong>directement dans le dossier DCIM</strong> <em>et</em> comme nouveau point à votre position dans la présentation.',
+      es:'Haz una foto con el móvil y guárdala <strong>directamente en la carpeta DCIM</strong> <em>y</em> como nuevo punto en tu ubicación dentro de la presentación.'
+    },
+    'df5.note': {de:'Android-App', en:'Android app', fr:'Appli Android', es:'App de Android'},
+    'df5.ph': {de:'Screenshot (Handy): Foto aufnehmen → neue Station', en:'Screenshot (phone): take a photo → new stop', fr:'Capture (téléphone) : prendre une photo → nouveau point', es:'Captura (móvil): hacer una foto → nuevo punto'},
+
+    'df6.h3': {de:'Standort live teilen &amp; Strecke aufzeichnen', en:'Share location live &amp; record a track', fr:'Partager sa position en temps réel et enregistrer la trace', es:'Compartir la ubicación en tiempo real y grabar la ruta'},
+    'df6.p': {
+      de:'Deinen Standort per <strong>Link</strong> live mit beliebigen Personen teilen — die Empfänger brauchen <strong>keine Tourlocate-App</strong>. Auf Wunsch wird die <strong>zurückgelegte Strecke mitaufgezeichnet</strong> (in der App auch bei gesperrtem Bildschirm), wächst live auf der Karte mit und lässt sich als GPX sichern oder <strong>direkt in eine Tour verwandeln</strong>.',
+      en:'Share your location live via a <strong>link</strong> with anyone — recipients need <strong>no Tourlocate app</strong>. Optionally the <strong>track you travel is recorded too</strong> (in the app even with the screen locked), grows live on the map and can be saved as GPX or <strong>turned straight into a tour</strong>.',
+      fr:'Partagez votre position en temps réel par <strong>lien</strong> avec qui vous voulez — les destinataires n’ont <strong>besoin d’aucune appli Tourlocate</strong>. Au besoin, la <strong>trace parcourue est enregistrée</strong> (dans l’appli même écran verrouillé), grandit en direct sur la carte et peut être sauvegardée en GPX ou <strong>transformée directement en parcours</strong>.',
+      es:'Comparte tu ubicación en tiempo real mediante un <strong>enlace</strong> con cualquiera — los destinatarios <strong>no necesitan la app de Tourlocate</strong>. Si quieres, la <strong>ruta recorrida también se graba</strong> (en la app incluso con la pantalla bloqueada), crece en directo en el mapa y puede guardarse como GPX o <strong>convertirse directamente en un recorrido</strong>.'
+    },
+    'df6.ph': {de:'Screenshot: Live-Standort verfolgen (im Browser)', en:'Screenshot: following a live location (in the browser)', fr:'Capture : suivi d’une position en temps réel (dans le navigateur)', es:'Captura: seguimiento de ubicación en tiempo real (en el navegador)'},
+
+    'df7.h3': {de:'Für Entdecker', en:'For explorers', fr:'Pour les explorateurs', es:'Para exploradores'},
+    'df7.p': {
+      de:'<strong>a)</strong> Im Kartenausschnitt nach Orten suchen — Museen, Geschäfte, öffentliche Toiletten, Trinkwasser, Defibrillatoren und alles, was OpenStreetMap sonst noch kennt.<br><strong>b)</strong> Tourlocate zeigt dir, was <strong>Wikimedia</strong> über Orte weiß — zum Entdecken der schönen Welt um dich herum.',
+      en:'<strong>a)</strong> Search for places in the map view — museums, shops, public toilets, drinking water, defibrillators and everything else OpenStreetMap knows.<br><strong>b)</strong> Tourlocate shows you what <strong>Wikimedia</strong> knows about places — to explore the beautiful world around you.',
+      fr:'<strong>a)</strong> Recherchez des lieux dans la vue de la carte — musées, commerces, toilettes publiques, eau potable, défibrillateurs et tout ce que connaît OpenStreetMap.<br><strong>b)</strong> Tourlocate vous montre ce que <strong>Wikimedia</strong> sait des lieux — pour explorer le beau monde autour de vous.',
+      es:'<strong>a)</strong> Busca lugares en la vista del mapa — museos, tiendas, aseos públicos, agua potable, desfibriladores y todo lo demás que conoce OpenStreetMap.<br><strong>b)</strong> Tourlocate te muestra lo que <strong>Wikimedia</strong> sabe sobre los lugares — para descubrir el bello mundo a tu alrededor.'
+    },
+    'df7.ph': {de:'Screenshot: „Orte in der Nähe" (OSM) + Wikipedia-Infos', en:'Screenshot: “nearby places” (OSM) + Wikipedia info', fr:'Capture : « lieux à proximité » (OSM) + infos Wikipédia', es:'Captura: «lugares cercanos» (OSM) + info de Wikipedia'},
+
+    'worlds.head.h2': {de:'Zwei Versionen, dieselbe Karte', en:'Two editions, the same map', fr:'Deux versions, la même carte', es:'Dos versiones, el mismo mapa'},
+    'worlds.head.p': {
+      de:'Sofort loslegen ohne Server — oder mit eigenem Server für Konten, Teilen und Verwaltung.',
+      en:'Get started right away without a server — or with your own server for accounts, sharing and administration.',
+      fr:'Commencez tout de suite sans serveur — ou avec votre propre serveur pour les comptes, le partage et l’administration.',
+      es:'Empieza enseguida sin servidor — o con tu propio servidor para cuentas, compartir y administración.'
+    },
+    'world1.tag': {de:'Ohne Server', en:'No server', fr:'Sans serveur', es:'Sin servidor'},
+    'world1.h3': {de:'Demo / Standalone', en:'Demo / standalone', fr:'Démo / autonome', es:'Demo / autónomo'},
+    'world1.p': {
+      de:'Läuft rein im Browser (auch von GitHub Pages) — kein Konto, keine Installation.',
+      en:'Runs entirely in the browser (also from GitHub Pages) — no account, no installation.',
+      fr:'Fonctionne entièrement dans le navigateur (aussi depuis GitHub Pages) — sans compte, sans installation.',
+      es:'Funciona íntegramente en el navegador (también desde GitHub Pages) — sin cuenta, sin instalación.'
+    },
+    'world1.li1': {de:'Stationen anlegen, Einzelfotos importieren, Export (GeoJSON/GPX/Offline-HTML)', en:'Create stops, import single photos, export (GeoJSON/GPX/offline HTML)', fr:'Créer des points, importer des photos individuelles, exporter (GeoJSON/GPX/HTML hors ligne)', es:'Crear puntos, importar fotos sueltas, exportar (GeoJSON/GPX/HTML sin conexión)'},
+    'world1.li2': {de:'Suche, Orte in der Nähe, Straßenfotos', en:'Search, nearby places, street photos', fr:'Recherche, lieux à proximité, photos de rue', es:'Búsqueda, lugares cercanos, fotos de calle'},
+    'world1.li3': {de:'Nichts wird hochgeladen — alles bleibt lokal', en:'Nothing is uploaded — everything stays local', fr:'Rien n’est envoyé — tout reste en local', es:'No se sube nada — todo permanece en local'},
+    'world2.tag': {de:'Mit eigenem Server', en:'With your own server', fr:'Avec votre serveur', es:'Con tu propio servidor'},
+    'world2.h3': {de:'Userversion (PHP + SQLite)', en:'User edition (PHP + SQLite)', fr:'Version utilisateur (PHP + SQLite)', es:'Versión de usuario (PHP + SQLite)'},
+    'world2.p': {
+      de:'Selbst gehostet, für Gruppen/Klassen: Konten, Verwaltung und Teilen.',
+      en:'Self-hosted, for groups/classes: accounts, administration and sharing.',
+      fr:'Auto-hébergé, pour groupes/classes : comptes, administration et partage.',
+      es:'Autoalojado, para grupos/clases: cuentas, administración y compartir.'
+    },
+    'world2.li1': {de:'Touren speichern &amp; als Präsentation veröffentlichen', en:'Save tours &amp; publish them as a presentation', fr:'Enregistrer des parcours et les publier comme présentation', es:'Guardar recorridos y publicarlos como presentación'},
+    'world2.li2': {de:'Fotos auch mit WebDAV-Verzeichnissen synchronisieren', en:'Sync photos with WebDAV directories too', fr:'Synchroniser aussi les photos avec des dossiers WebDAV', es:'Sincronizar fotos también con directorios WebDAV'},
+    'world2.li3': {de:'Live-Standort teilen, Rollen, 2FA', en:'Share live location, roles, 2FA', fr:'Partage de position en temps réel, rôles, 2FA', es:'Compartir ubicación en tiempo real, roles, 2FA'},
+    'world2.li4': {de:'Admin wählt Dienste (Routing, Geocoder, Layer …)', en:'Admin selects services (routing, geocoder, layers …)', fr:'L’admin choisit les services (itinéraire, géocodeur, couches …)', es:'El administrador elige servicios (rutas, geocodificador, capas …)'},
+    'world2.cta': {de:'Einrichten &amp; betreiben', en:'Set up &amp; operate', fr:'Installer et exploiter', es:'Instalar y operar'},
+
+    'shot1': {
+      de:'Screenshot: App mit Stationen &amp; Route<br><small>(echtes Bild kommt nach img/)</small>',
+      en:'Screenshot: app with stops &amp; route<br><small>(real image goes in img/)</small>',
+      fr:'Capture : appli avec points et itinéraire<br><small>(l’image réelle ira dans img/)</small>',
+      es:'Captura: app con puntos y ruta<br><small>(la imagen real irá en img/)</small>'
+    },
+    'shot2': {
+      de:'Screenshot: geteilte Präsentation (Galerie)<br><small>(echtes Bild kommt nach img/)</small>',
+      en:'Screenshot: shared presentation (gallery)<br><small>(real image goes in img/)</small>',
+      fr:'Capture : présentation partagée (galerie)<br><small>(l’image réelle ira dans img/)</small>',
+      es:'Captura: presentación compartida (galería)<br><small>(la imagen real irá en img/)</small>'
+    },
+
+    'final.h2': {de:'Leg einfach los', en:'Just get started', fr:'Lancez-vous', es:'Empieza sin más'},
+    'final.p': {
+      de:'Die App läuft im Browser — ohne Konto, ohne Installation. (Präsentieren &amp; Teilen gibt es in der Userversion.)',
+      en:'The app runs in the browser — no account, no installation. (Presenting &amp; sharing come with the user edition.)',
+      fr:'L’appli fonctionne dans le navigateur — sans compte, sans installation. (Présenter et partager se trouvent dans la version utilisateur.)',
+      es:'La app funciona en el navegador — sin cuenta, sin instalación. (Presentar y compartir están en la versión de usuario.)'
+    },
+    'final.cta2': {de:'Versionsvergleich', en:'Version comparison', fr:'Comparatif des versions', es:'Comparación de versiones'},
+
+    'footer.map': {
+      de:'Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL)',
+      en:'Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL)',
+      fr:'Données cartographiques © les contributeurs d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)',
+      es:'Datos cartográficos © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)'
+    },
+    'footer.compare': {de:'Versionsvergleich', en:'Version comparison', fr:'Comparatif des versions', es:'Comparación de versiones'},
+    'footer.docs': {de:'Dokumentation', en:'Documentation', fr:'Documentation', es:'Documentación'},
+    'footer.source': {de:'Quellcode (GitHub)', en:'Source code (GitHub)', fr:'Code source (GitHub)', es:'Código fuente (GitHub)'}
+  };
+
+  // Titel + Meta-Beschreibung je Sprache (nicht über data-i18n).
+  var META = {
+    title: {
+      de:'Tourlocate — Touren dokumentieren, präsentieren, teilen',
+      en:'Tourlocate — document, present and share tours',
+      fr:'Tourlocate — documenter, présenter et partager des parcours',
+      es:'Tourlocate — documentar, presentar y compartir recorridos'
+    },
+    desc: {
+      de:'Tourlocate: Eine Tour mit Stationen, Fotos und Strecke auf der OpenStreetMap-Karte festhalten und als GeoJSON/GPX oder Offline-HTML exportieren — oder als teilbare Präsentation veröffentlichen. Kostenlos, im Browser und als Android-App.',
+      en:'Tourlocate: capture a tour with stops, photos and a route on the OpenStreetMap map and export it as GeoJSON/GPX or offline HTML — or publish it as a shareable presentation. Free, in the browser and as an Android app.',
+      fr:'Tourlocate : consignez un parcours avec points, photos et tracé sur la carte OpenStreetMap et exportez-le en GeoJSON/GPX ou HTML hors ligne — ou publiez-le comme présentation partageable. Gratuit, dans le navigateur et en appli Android.',
+      es:'Tourlocate: registra un recorrido con puntos, fotos y una ruta en el mapa de OpenStreetMap y expórtalo como GeoJSON/GPX o HTML sin conexión — o publícalo como presentación para compartir. Gratis, en el navegador y como app de Android.'
+    }
+  };
+
+  var LANGS = ['de','en','fr','es'];
+  var current = 'de';
+
+  function initial(){
+    var l;
+    try { l = localStorage.getItem('tl-lang'); } catch(e){}
+    if (LANGS.indexOf(l) === -1) {
+      var nav = (navigator.language || 'de').slice(0,2).toLowerCase();
+      l = LANGS.indexOf(nav) !== -1 ? nav : 'de';
+    }
+    return l;
+  }
+
+  // Platzhalter für fehlende Screenshots (Bild lädt nicht → Rahmen + Text).
+  window.tlPlaceholder = function(img){
+    var p = img.parentElement;
+    img.remove();
+    p.classList.add('placeholder');
+    setPlaceholderText(p);
+  };
+  function setPlaceholderText(p){
+    var key = p.getAttribute('data-ph');
+    if (key && S[key]) p.textContent = S[key][current] || S[key].de;
+  }
+
+  function render(lang){
+    current = lang;
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(function(el){
+      var k = el.getAttribute('data-i18n');
+      if (S[k]) el.innerHTML = S[k][lang] || S[k].de;
+    });
+    // Platzhalter (nur die bereits eingeblendeten) neu beschriften
+    document.querySelectorAll('.shotframe.placeholder[data-ph]').forEach(setPlaceholderText);
+    // Titel + Beschreibung
+    document.title = META.title[lang] || META.title.de;
+    var m = document.getElementById('metaDesc');
+    if (m) m.setAttribute('content', META.desc[lang] || META.desc.de);
+    // Umschalter-Zustand
+    document.querySelectorAll('.lang-switch button').forEach(function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-lang') === lang ? 'true' : 'false');
+    });
+    try { localStorage.setItem('tl-lang', lang); } catch(e){}
+  }
+
+  document.querySelectorAll('.lang-switch button').forEach(function(b){
+    b.addEventListener('click', function(){ render(b.getAttribute('data-lang')); });
+  });
+
+  render(initial());
+})();
+</script>
 
 </body>
 </html>

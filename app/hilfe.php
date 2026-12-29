@@ -52,8 +52,8 @@ if (tl_handle_lang_switch()) {
   <div class="card">
     <h1><?= L('Hilfe &amp; Anleitung', 'Help &amp; Guide') ?></h1>
     <p><?= L(
-      'Tourlocate ist ein Werkzeug, um Touren als Folge von Stationen auf einer Karte zu planen, mit Fotos zu versehen und als Präsentation zu teilen oder zu exportieren.',
-      'Tourlocate is a tool for planning tours as a sequence of stops on a map, adding photos, and sharing or exporting them as a presentation.') ?></p>
+      'Tourlocate ist ein Werkzeug, um Touren als Folge von Stationen auf einer Karte zu dokumentieren, mit Fotos zu versehen und als Präsentation zu teilen oder zu exportieren.',
+      'Tourlocate is a tool for documenting tours as a sequence of stops on a map, adding photos, and sharing or exporting them as a presentation.') ?></p>
     <p class="toc">
       <a href="#konto">1. <?= L('Konto &amp; Dashboard', 'Account &amp; Dashboard') ?></a><br>
       <a href="#karte">2. <?= L('Karte &amp; Stationen', 'Map &amp; Stops') ?></a><br>
