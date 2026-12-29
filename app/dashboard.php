@@ -116,7 +116,7 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
 <div class="wrap">
   <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px">
     <span style="display:flex;flex-direction:column;gap:3px">
-      <a href="../index.html?app=1" id="mapBtn" class="primary"><?= L('Karte kompakt', 'Compact map') ?></a>
+      <a href="../index.html?app=1" id="mapBtn" class="primary" style="align-self:flex-start"><?= L('Karte kompakt', 'Compact map') ?></a>
       <span style="font-size:11px;color:#8a94a6;max-width:220px;line-height:1.35"><?= L('(Demoversion; Vollversion nach Konvertierung in Präsentation)', '(Demo version; full version after converting to a presentation)') ?></span>
     </span>
     <label style="font-size:13px;color:#555"><?= L('Beim Start zeigen:', 'Show at startup:') ?>
