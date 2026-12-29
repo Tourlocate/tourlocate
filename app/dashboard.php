@@ -187,7 +187,8 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
       <div id="liveRecDone" style="display:none;margin-top:14px;padding:12px;border:1px solid #d7e3ef;border-radius:8px;background:#f7fafc">
         <div class="sub" style="margin-bottom:8px" id="liveRecDoneText"><?= L('Zuletzt aufgezeichnete Strecke', 'Last recorded track') ?></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="primary" id="liveRecDownload2"><?= L('Als GPX herunterladen', 'Download as GPX') ?></button>
+          <button class="primary" id="liveRecToEditor"><?= L('Als neue Präsentation öffnen', 'Open as new presentation') ?></button>
+          <button id="liveRecDownload2"><?= L('Als GPX herunterladen', 'Download as GPX') ?></button>
           <button class="danger" id="liveRecDiscard"><?= L('Verwerfen', 'Discard') ?></button>
         </div>
       </div>
@@ -414,6 +415,8 @@ const T = {
   recDoneText:   <?= json_encode(L('Zuletzt aufgezeichnete Strecke — jetzt noch sichern, sonst verschwindet sie.', 'Last recorded track — save it now, otherwise it will be gone.')) ?>,
   recDiscardAsk: <?= json_encode(L('Aufgezeichnete Strecke wirklich verwerfen?', 'Really discard the recorded track?')) ?>,
   recEmpty:      <?= json_encode(L('Es wurden keine Punkte aufgezeichnet.', 'No points were recorded.')) ?>,
+  recSaved:      <?= json_encode(L('In „Download" gespeichert:', 'Saved to “Download”:')) ?>,
+  recShare:      <?= json_encode(L('Teilen', 'Share')) ?>,
   extended:      <?= json_encode(L('Verlängert ✓', 'Extended ✓')) ?>,
   liveMaxReached:<?= json_encode(L('Maximale Dauer erreicht — nicht weiter verlängerbar.', 'Maximum duration reached — cannot extend further.')) ?>,
   copied:        <?= json_encode(L('Kopiert ✓', 'Copied ✓')) ?>,
@@ -751,10 +754,56 @@ async function liveApi(action, body) {
   return res.json().catch(() => ({}));
 }
 function trackGpxUrl(tok) { return 'api/live.php?action=track&t=' + encodeURIComponent(tok) + '&format=gpx'; }
-function downloadTrack(tok) {
+function gpxFilename() { return 'tourlocate-strecke-' + new Date().toISOString().slice(0, 10) + '.gpx'; }
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = reject; r.readAsDataURL(blob);
+  });
+}
+// Teilen der gespeicherten Datei (Filesystem-CACHE + Share-Plugin der App).
+async function nativeShareGpx(fn, blob) {
+  const { Filesystem, Share } = window.Capacitor.Plugins;
+  const b64 = await blobToBase64(blob);
+  const res = await Filesystem.writeFile({ path: fn, data: b64, directory: 'CACHE' });
+  await Share.share({ title: fn, files: [res.uri] });
+}
+// Bestätigungs-Overlay „In Downloads gespeichert" mit „Teilen" (wie die Exporte).
+function showGpxSaved(fn, blob) {
+  document.getElementById('tl-recdl')?.remove();
+  const box = document.createElement('div');
+  box.id = 'tl-recdl';
+  box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#111;color:#fff;border-radius:10px;padding:12px;font:14px/1.35 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:8px';
+  const msg = document.createElement('div');
+  msg.innerHTML = '<strong>' + T.recSaved + '</strong> ' + fn;
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;align-items:center';
+  const mk = (label, bg, ml) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'padding:8px 12px;border:0;border-radius:8px;background:' + (bg || '#2b6cb0') + ';color:#fff;font:inherit;cursor:pointer' + (ml ? ';margin-left:auto' : ''); return b; };
+  const canShare = !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share);
+  if (canShare) { const sb = mk(T.recShare); sb.onclick = () => nativeShareGpx(fn, blob).catch(() => {}); row.appendChild(sb); }
+  const cb = mk('×', '#444', true); cb.onclick = () => box.remove(); row.appendChild(cb);
+  box.append(msg, row); document.body.appendChild(box);
+  setTimeout(() => box.remove(), 12000);
+}
+// GPX herunterladen — in der nativen App in den Download-Ordner (die WebView
+// kann blob-/<a download>-Exporte nicht speichern), sonst normaler Browser-Download.
+async function downloadTrack(tok) {
   if (!tok) return;
+  const cap = window.Capacitor;
+  const native = cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins;
+  if (native && cap.Plugins.SaveToDownloads) {
+    try {
+      const res = await fetch(trackGpxUrl(tok), { cache: 'no-store' });
+      const blob = await res.blob();
+      const fn = gpxFilename();
+      await cap.Plugins.SaveToDownloads.save({ fileName: fn, data: await blobToBase64(blob), mimeType: 'application/gpx+xml' });
+      showGpxSaved(fn, blob);
+      return;
+    } catch (e) { /* Rückfall: Browser-Download */ }
+  }
   const a = document.createElement('a');
-  a.href = trackGpxUrl(tok); a.download = '';
+  a.href = trackGpxUrl(tok); a.download = gpxFilename();
   document.body.appendChild(a); a.click(); a.remove();
 }
 function recCountText(points, km) {
@@ -823,6 +872,16 @@ setInterval(() => { const st = TLLiveShare.getState(); if (st.active && st.recor
 document.getElementById('liveRecView').onclick = () => document.getElementById('livePreviewBtn').click();
 document.getElementById('liveRecDownload').onclick = () => { const st = TLLiveShare.getState(); if (st.token) downloadTrack(st.token); };
 document.getElementById('liveRecDownload2').onclick = () => downloadTrack(lastRecToken());
+// Aufzeichnung als neue Präsentation im Editor öffnen (Track-Übergabe per
+// sessionStorage; der Editor holt die Punkte selbst vom Server und legt
+// Start-/Ziel-Station + die Spur als Verbindung an).
+document.getElementById('liveRecToEditor').onclick = () => {
+  const tok = lastRecToken();
+  if (!tok) return;
+  try { sessionStorage.setItem('tlTrackHandoff', JSON.stringify({ token: tok })); }
+  catch (e) { liveMsg.style.color = '#c0392b'; liveMsg.textContent = T.error; return; }
+  location.href = 'editor.php?new=1';
+};
 document.getElementById('liveRecDiscard').onclick = async () => {
   const tok = lastRecToken();
   if (!tok || !confirm(T.recDiscardAsk)) return;
