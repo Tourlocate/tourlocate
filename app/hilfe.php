@@ -249,6 +249,25 @@ if (tl_handle_lang_switch()) {
     <p class="tip"><?= L(
       'Teile Live-Links nur mit Personen, denen du vertraust — jeder mit dem Link sieht deine Position, solange die Freigabe läuft.',
       'Only share live links with people you trust — anyone with the link sees your position as long as sharing is active.') ?></p>
+
+    <h3><?= L('Strecke aufzeichnen', 'Record a track') ?></h3>
+    <p><?= L(
+      'Beim Start kannst du <strong>„Strecke dabei aufzeichnen"</strong> ankreuzen: Dann wird der tatsächlich zurückgelegte Weg mitgeschrieben. In der App läuft das — wie das Teilen — auch bei gesperrtem Bildschirm (die Benachrichtigung zeigt dann „+ Strecke wird aufgezeichnet"). Die Aufzeichnung gehört nur dir und verschwindet mit der Teilen-Sitzung.',
+      'When starting you can tick <strong>“Record the track too”</strong>: the path you actually travel is then logged. In the app this — like sharing — continues even with the screen locked (the notification then shows “+ track is being recorded”). The recording is yours only and is removed together with the sharing session.') ?></p>
+    <ul>
+      <li><?= L(
+        '<strong>Live mitverfolgen:</strong> In der Ansicht („Ansicht öffnen" bzw. „Spur live auf Karte ansehen") wächst die aufgezeichnete Strecke als Linie mit.',
+        '<strong>Follow live:</strong> in the view (“Open view” or “View track live on map”) the recorded track grows as a line.') ?></li>
+      <li><?= L(
+        '<strong>Als GPX herunterladen:</strong> während oder nach der Aufzeichnung. In der Android-App landet die Datei im Download-Ordner (mit „Teilen"), im Browser als normaler Download.',
+        '<strong>Download as GPX:</strong> during or after recording. In the Android app the file goes to the Download folder (with “Share”), in the browser as a normal download.') ?></li>
+      <li><?= L(
+        '<strong>Als Tour weiterverwenden:</strong> „Als neue Präsentation öffnen" macht aus der Strecke eine bearbeitbare Tour (Start-/Ziel-Station, die Spur als feste Verbindung — über „Verbindung" jederzeit auf Route umstellbar).',
+        '<strong>Reuse as a tour:</strong> “Open as new presentation” turns the track into an editable tour (start/finish stop, the track as a fixed connection — switchable to routing anytime via “Connection”).') ?></li>
+      <li><?= L(
+        '<strong>An eine bestehende Präsentation anhängen:</strong> die Strecke wird ans Ende gehängt (fortgesetzte Nummerierung); das angehängte Teilstück bleibt eine feste GPX-Linie, während der Rest geroutet wird. Über einen Klick auf die gestrichelte Linie lässt es sich später „neu routen".',
+        '<strong>Append to an existing presentation:</strong> the track is appended at the end (continuing the numbering); the appended section stays a fixed GPX line while the rest is routed. Clicking the dashed line lets you “re-route” it later.') ?></li>
+    </ul>
   </div>
 
   <div class="card" id="sicherheit">
@@ -279,8 +298,11 @@ if (tl_handle_lang_switch()) {
         'Mit <strong>Foto vom Standort aufnehmen</strong> geschossene Bilder landen zusätzlich im Geräte-Album <code>DCIM/Tourlocate</code>.',
         'Images taken with <strong>Take photo at location</strong> are additionally saved to the device album <code>DCIM/Tourlocate</code>.') ?></li>
       <li><?= L(
-        'Der <strong>Live-Standort</strong> läuft in der App auch bei gesperrtem Bildschirm weiter (Benachrichtigung beachten).',
-        'The <strong>live location</strong> continues in the app even with the screen locked (watch for the notification).') ?></li>
+        'Der <strong>Live-Standort</strong> läuft in der App auch bei gesperrtem Bildschirm weiter (Benachrichtigung beachten) — ebenso die <strong>Strecken-Aufzeichnung</strong>, falls aktiviert.',
+        'The <strong>live location</strong> continues in the app even with the screen locked (watch for the notification) — as does <strong>track recording</strong>, if enabled.') ?></li>
+      <li><?= L(
+        'Exporte und die <strong>GPX-Aufzeichnung</strong> werden in den <strong>Download-Ordner</strong> gespeichert (mit „Teilen"), da die App-Ansicht keine Browser-Downloads ablegt.',
+        'Exports and the <strong>GPX recording</strong> are saved to the <strong>Download folder</strong> (with “Share”), since the app view cannot store browser downloads.') ?></li>
       <li><?= L(
         'Unter <strong>Beim Start zeigen</strong> (Dashboard) stellst du ein, ob die App mit dem Dashboard, der Karte oder der zuletzt geöffneten Ansicht startet.',
         'Under <strong>Show on start</strong> (dashboard) you set whether the app starts with the dashboard, the map or the most recently opened view.') ?></li>
