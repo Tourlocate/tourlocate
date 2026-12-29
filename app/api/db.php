@@ -155,6 +155,19 @@ function tl_migrate(PDO $pdo): void
     } catch (PDOException $e) {
         // Spalte existiert bereits oder Tabelle noch nicht da — ok
     }
+    // live_shares: Strecken-Aufzeichnung (opt-in beim Start). recording = 1 →
+    // jede gemeldete Position wird zusätzlich in live_track_points abgelegt;
+    // track_points zählt die abgelegten Punkte (Obergrenze + Anzeige ohne COUNT).
+    try {
+        $pdo->exec('ALTER TABLE live_shares ADD COLUMN recording INTEGER NOT NULL DEFAULT 0');
+    } catch (PDOException $e) {
+        // Spalte existiert bereits oder Tabelle noch nicht da — ok
+    }
+    try {
+        $pdo->exec('ALTER TABLE live_shares ADD COLUMN track_points INTEGER NOT NULL DEFAULT 0');
+    } catch (PDOException $e) {
+        // Spalte existiert bereits oder Tabelle noch nicht da — ok
+    }
 
     // Audit-Log: protokolliert Admin-Zugriffe auf fremde Inhalte (wer,
     // wann, was) — Beleg für anlassbezogene statt wahlloser Einsicht.
@@ -269,11 +282,29 @@ function tl_migrate(PDO $pdo): void
             last_acc   REAL,
             last_at    TEXT,
             expires_at TEXT NOT NULL,
-            active     INTEGER NOT NULL DEFAULT 1,
-            paused     INTEGER NOT NULL DEFAULT 0,
+            active       INTEGER NOT NULL DEFAULT 1,
+            paused       INTEGER NOT NULL DEFAULT 0,
+            recording    INTEGER NOT NULL DEFAULT 0,
+            track_points INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL
         );
     SQL);
+
+    // Aufgezeichnete Streckenpunkte einer live_shares-Sitzung (nur wenn
+    // recording = 1). Hängen per CASCADE an der Freigabe: endet/verschwindet
+    // die Freigabe, verschwindet auch die Spur (keine dauerhafte Bewegungs-
+    // historie über die Teilen-Sitzung hinaus).
+    $pdo->exec(<<<'SQL'
+        CREATE TABLE IF NOT EXISTS live_track_points (
+            id       INTEGER PRIMARY KEY AUTOINCREMENT,
+            share_id INTEGER NOT NULL REFERENCES live_shares(id) ON DELETE CASCADE,
+            lat      REAL NOT NULL,
+            lng      REAL NOT NULL,
+            acc      REAL,
+            at       TEXT NOT NULL
+        );
+    SQL);
+    $pdo->exec('CREATE INDEX IF NOT EXISTS idx_track_points_share ON live_track_points(share_id, id)');
 
     $pdo->exec(<<<'SQL'
         CREATE TABLE IF NOT EXISTS webdav_connections (
