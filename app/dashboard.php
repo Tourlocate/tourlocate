@@ -187,7 +187,8 @@ try { localStorage.setItem('tl-lang', <?= json_encode(tl_lang()) ?>); } catch(e)
       <div id="liveRecDone" style="display:none;margin-top:14px;padding:12px;border:1px solid #d7e3ef;border-radius:8px;background:#f7fafc">
         <div class="sub" style="margin-bottom:8px" id="liveRecDoneText"><?= L('Zuletzt aufgezeichnete Strecke', 'Last recorded track') ?></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="primary" id="liveRecDownload2"><?= L('Als GPX herunterladen', 'Download as GPX') ?></button>
+          <button class="primary" id="liveRecToEditor"><?= L('Als neue Präsentation öffnen', 'Open as new presentation') ?></button>
+          <button id="liveRecDownload2"><?= L('Als GPX herunterladen', 'Download as GPX') ?></button>
           <button class="danger" id="liveRecDiscard"><?= L('Verwerfen', 'Discard') ?></button>
         </div>
       </div>
@@ -871,6 +872,16 @@ setInterval(() => { const st = TLLiveShare.getState(); if (st.active && st.recor
 document.getElementById('liveRecView').onclick = () => document.getElementById('livePreviewBtn').click();
 document.getElementById('liveRecDownload').onclick = () => { const st = TLLiveShare.getState(); if (st.token) downloadTrack(st.token); };
 document.getElementById('liveRecDownload2').onclick = () => downloadTrack(lastRecToken());
+// Aufzeichnung als neue Präsentation im Editor öffnen (Track-Übergabe per
+// sessionStorage; der Editor holt die Punkte selbst vom Server und legt
+// Start-/Ziel-Station + die Spur als Verbindung an).
+document.getElementById('liveRecToEditor').onclick = () => {
+  const tok = lastRecToken();
+  if (!tok) return;
+  try { sessionStorage.setItem('tlTrackHandoff', JSON.stringify({ token: tok })); }
+  catch (e) { liveMsg.style.color = '#c0392b'; liveMsg.textContent = T.error; return; }
+  location.href = 'editor.php?new=1';
+};
 document.getElementById('liveRecDiscard').onclick = async () => {
   const tok = lastRecToken();
   if (!tok || !confirm(T.recDiscardAsk)) return;

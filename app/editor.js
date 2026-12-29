@@ -13,6 +13,7 @@ import { setupOverpassControl } from '../js/map-overpass-ui.js';
 import { setupOsmInteractive } from '../js/map-osm-interactive.js';
 import { getSetting, setSetting } from '../js/map-settings.js';
 import { fileToTargetJpeg, dataURLToBytes } from '../js/map-utils.js';
+import { t } from '../js/map-i18n.js';
 
 // pid ist wandelbar: im „Neu"-Modus (?new=1) wird die Präsentation erst beim
 // Speichern/Übernehmen angelegt und die id dann hier eingetragen.
@@ -253,6 +254,11 @@ async function uploadBase64Images(map) {
 }
 
 async function initNewPresentation(map) {
+  // Übergabe einer aufgezeichneten Live-Strecke (Dashboard „Als neue
+  // Präsentation öffnen") hat Vorrang vor der POI-Übergabe der Kompaktkarte.
+  const rawTrack = sessionStorage.getItem('tlTrackHandoff');
+  if (rawTrack) { await initFromRecordedTrack(map, rawTrack); return; }
+
   const raw = sessionStorage.getItem('tlHandoff');
   if (!raw) { markSaved(); return; }   // leerer neuer Editor (ohne Übergabe)
 
@@ -296,6 +302,50 @@ async function initNewPresentation(map) {
     await save(map);
     if (dirty) return; // save() ist gescheitert (Status zeigt den Fehler)
     sessionStorage.removeItem('tlHandoff');
+    location.replace('editor.php?id=' + pid);
+  } catch (e) {
+    setStatus(T.handoffFail + (e?.message || e), true);
+  }
+}
+
+// Aufgezeichnete Live-Strecke als neue Präsentation anlegen: Punkte vom Server
+// holen, in den Track-Modus schalten (Spur = Verbindung), Start-/Ziel-Station
+// setzen — wie der GPX-Import, nur ohne Datei. Die Verbindungsart lässt sich
+// später wie gewohnt auf „Route" stellen (dann wird zwischen den POIs geroutet).
+async function initFromRecordedTrack(map, raw) {
+  let hand;
+  try { hand = JSON.parse(raw); }
+  catch { sessionStorage.removeItem('tlTrackHandoff'); markSaved(); return; }
+
+  try {
+    setStatus(T.creatingPres);
+    const res = await fetch('api/live.php?action=track&t=' + encodeURIComponent(hand.token || ''), { cache: 'no-store' });
+    const d = await res.json().catch(() => ({}));
+    const pts = (d && d.ok && Array.isArray(d.points))
+      ? d.points.map(p => [p.lat, p.lng]) : [];
+    if (pts.length < 2) {
+      setStatus(T.handoffFail + ' (0)', true);
+      sessionStorage.removeItem('tlTrackHandoff');
+      return;
+    }
+
+    // Track-Modus: die Spur ist die Verbindung; Stationen rasten darauf ein.
+    setSetting('lineMode', 'track');
+    if ($('lineModeSel')) $('lineModeSel').value = 'track';
+    map.state.track = pts;
+    map.onTrackChanged?.();
+
+    const s = pts[0], e = pts[pts.length - 1];
+    createPoi(map, { lat: s[0], lng: s[1], name: t('trackStart') });
+    createPoi(map, { lat: e[0], lng: e[1], name: t('trackEnd') });
+    renumberAndRoute(map);
+    fitToMarkers(map);
+
+    $('titleInput').value = (d.label && d.label.trim()) ? d.label.trim() : '';
+    await ensurePid($('titleInput').value);
+    await save(map);
+    if (dirty) return; // save() ist gescheitert (Status zeigt den Fehler)
+    sessionStorage.removeItem('tlTrackHandoff');
     location.replace('editor.php?id=' + pid);
   } catch (e) {
     setStatus(T.handoffFail + (e?.message || e), true);
