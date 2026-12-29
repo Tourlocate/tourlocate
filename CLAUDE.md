@@ -4,7 +4,7 @@ Guidance for Claude Code (claude.ai/code) when working in this repository.
 
 ## Project
 
-Tourlocate is a static, no-build, client-side web app for documenting a tour: double-click (mobile: tap/long-press) the map to drop numbered POIs ("Stationen"), auto-route between them (own router adapter `map-routing.js`: FOSSGIS-OSRM default, optional self-hosted OSRM/GraphHopper/Valhalla — **no** Leaflet Routing Machine anymore), and export/import as GeoJSON, GPX, or a single self-contained HTML file that works offline. Plain HTML/CSS/JS (ES modules) from CDNs (jsDelivr) — no `package.json`, bundler, linter, or test suite.
+Tourlocate is a static, no-build, client-side web app for recording a tour: double-click (mobile: tap/long-press) the map to drop numbered POIs ("Stationen"), auto-route between them (own router adapter `map-routing.js`: FOSSGIS-OSRM default, optional self-hosted OSRM/GraphHopper/Valhalla — **no** Leaflet Routing Machine anymore), and export/import as GeoJSON, GPX, or a single self-contained HTML file that works offline. Plain HTML/CSS/JS (ES modules) from CDNs (jsDelivr) — no `package.json`, bundler, linter, or test suite.
 
 There is also a multi-user server version under `app/` (PHP + SQLite) that reuses the same `js/` modules; its architecture/security model is in `app/DESIGN.md`, its operation in the [docs site](https://tourlocate.github.io/docs/). **This file covers the static core.**
 
