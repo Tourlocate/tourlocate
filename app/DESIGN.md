@@ -179,8 +179,12 @@ das nur als **SHA-256-Hash** gespeichert und per `hash_equals` geprüft wird.
 dem Beenden nicht mehr. Der Besitzer holt die ganze Spur über `action=track`
 (JSON oder GPX-Download) oder verwirft sie (`trackdelete`). Die Punkte hängen per
 CASCADE an der Freigabe → keine dauerhafte Bewegungshistorie. Aus einer
-Aufzeichnung wird direkt eine Präsentation (neu oder an eine bestehende
-angehängt, siehe `js/map-core.js` Segment-Lock in der CLAUDE.md).
+Aufzeichnung wird direkt eine Präsentation (neu oder — mit fortlaufender
+Nummerierung — an eine bestehende angehängt). Die angehängte Strecke ist eine
+**unterteilbare Unter-Spur**: Doppelklick setzt Zwischenstationen (einrastend),
+Einzelklick auf die gestrichelte Linie bietet „Teilstrecke routen" (dasselbe gilt
+für GPX-Import in eine nicht-leere Präsentation). Technik: Segment-Lock in
+`js/map-core.js`/`map-pois.js`, siehe CLAUDE.md.
 
 **Audit-Log & Manipulationsschutz.** Jede Verwaltungsaktion/jeder Einblick in
 fremde Inhalte wird protokolliert. Drei Schichten:
