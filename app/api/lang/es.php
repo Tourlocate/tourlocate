@@ -118,6 +118,7 @@ return [
     'Code bestätigen' => 'Confirmar código',
     '2FA ist aktiv.' => 'La autenticación en dos pasos está activada.',
     'Ohne Konto ausprobieren' => 'Probar sin cuenta',
+    'Was ist Tourlocate?' => '¿Qué es Tourlocate?',
     'Nicht gespeichert' => 'Sin guardar',
 
     // Präsentationen / Editor
