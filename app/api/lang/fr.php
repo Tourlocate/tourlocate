@@ -123,6 +123,7 @@ return [
     'Code bestätigen' => 'Confirmer le code',
     '2FA ist aktiv.' => 'L’authentification à deux facteurs est activée.',
     'Ohne Konto ausprobieren' => 'Essayer sans compte',
+    'Was ist Tourlocate?' => 'Qu’est-ce que Tourlocate ?',
     'Nicht gespeichert' => 'Non enregistré',
 
     // Präsentationen / Editor

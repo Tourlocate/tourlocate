@@ -105,6 +105,9 @@ $canRegister = $regMode === 'open' || ($regMode === 'invite' && $inviteValid);
     <?php endif; ?>
   </div>
   <div class="switch" id="forgotLine"><a id="forgotLink"><?= L('Passwort vergessen?', 'Forgot password?') ?></a></div>
+  <!-- Produkt-/Empfangsseite (instanz-unabhängig, auf GitHub Pages): erklärt
+       Tourlocate, verlinkt Demo, Doku und Versionsvergleich. -->
+  <div class="switch" id="aboutLine"><a href="https://tourlocate.github.io/tourlocate/start.html" target="_blank" rel="noopener"><?= L('Was ist Tourlocate?', 'What is Tourlocate?') ?> →</a></div>
   <!-- Kostenlose, konten­lose Demo (statische Planer-App auf GitHub Pages). -->
   <div class="switch" id="demoLine"><a href="https://tourlocate.github.io/tourlocate/" target="_blank" rel="noopener"><?= L('Ohne Konto ausprobieren', 'Try it without an account') ?> →</a></div>
   <!-- Online-Dokumentation (Starlight auf GitHub Pages): Anleitung + Betrieb. -->
